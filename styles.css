@@ -1,0 +1,23 @@
+body {
+  margin: 0 auto;
+  max-width: 42rem;
+  padding: 1.5rem;
+  background: #f5f8fa;
+  color: #162630;
+  font: 1.125rem/1.6 system-ui, sans-serif;
+}
+h1, h2 { line-height: 1.2; }
+section { margin-block: 2rem; }
+a { color: #064c78; text-underline-offset: 0.15em; }
+a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+[aria-current="page"] { font-weight: bold; }
+@media (forced-colors: active) {
+  a:focus-visible { outline-color: Highlight; }
+}

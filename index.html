@@ -3,49 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Yet Another Controller is a keyboard-operated amateur radio controller with speech and braille access.">
+  <meta name="description" content="Yet Another Controller (YAC) lets you operate a compatible amateur radio transceiver from your computer keyboard, with speech and braille feedback through your screen reader.">
   <title>Introducing Yet Another Controller | M0EBP</title>
-  <style>
-    body {
-      margin: 0 auto;
-      max-width: 42rem;
-      padding: 1.5rem;
-      background: #f5f8fa;
-      color: #162630;
-      font: 1.125rem/1.6 system-ui, sans-serif;
-    }
-    h1, h2 { line-height: 1.2; }
-    section { margin-block: 2rem; }
-    a { color: #064c78; text-underline-offset: 0.15em; }
-    a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
-    @media (forced-colors: active) {
-      a:focus-visible { outline-color: Highlight; }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <nav aria-label="Language">
+    <ul class="languages" role="list">
+      <li><span lang="en" aria-current="page">English</span></li>
+      <li><a href="de.html" lang="de" hreflang="de">Deutsch</a></li>
+      <li><a href="es.html" lang="es" hreflang="es">Español</a></li>
+      <li><a href="pl.html" lang="pl" hreflang="pl">Polski</a></li>
+    </ul>
+  </nav>
   <main>
     <h1>Introducing Yet Another Controller</h1>
-    <p>Yet Another Controller (YAC) lets you operate a compatible amateur radio
-      transceiver from your computer keyboard, with speech and braille feedback
-      through your screen reader.</p>
-    <p>I'm M0EBP, and I continue to develop YAC with substantial help from AI.</p>
+    <p>Yet Another Controller (YAC) lets you operate a compatible amateur radio transceiver from your computer keyboard, with speech and braille feedback through your screen reader.</p>
+    <p>I’m M0EBP, and I continue to develop YAC with substantial help from AI.</p>
+
+    <section id="latest-news">
+      <h2>Latest YAC news</h2>
+      <p>YAC now supports DX spots. You can fetch spots and tune to a station you select.</p>
+      <p>YAC also has an experimental FT8 and FT4 decoder. Press <kbd>d</kbd> for Decoders, then <kbd>a</kbd> to select your audio device. From Decoders, press <kbd>f</kbd> for FT8 and FT4. There are several levels of controls, and <kbd>h</kbd> is your friend for help at each level. To download the optional decoder, go to Settings, then Update (<kbd>s</kbd>, then <kbd>u</kbd>).</p>
+      <p>I’ve also worked with AI to build a YAC image for the Raspberry Pi 4, 5, 400 and 500. On first boot, eSpeak reads the language choices aloud. Once you’ve chosen your language, you can preview and select a Piper voice.</p>
+      <p>Use a spare SD card of at least 16 GB. Writing the image erases the card. The first-start guide covers writing the image and starting YAC.</p>
+      <ul>
+        <li><a href="https://github.com/m0ebp-Gena/YAC/releases/download/v001-2026-11-25-r1/rpi-yac-2026-11-26-r7.img.gz">Download the Raspberry Pi image</a></li>
+        <li><a href="https://github.com/m0ebp-Gena/YAC/releases/download/v001-2026-11-25-r1/rpi-yac-2026-11-26-r7-start-here.txt">Raspberry Pi first-start guide</a> (<span lang="en">English</span>, <span lang="de">Deutsch</span>, <span lang="es">Español</span>, <span lang="pl">Polski</span>)</li>
+      </ul>
+    </section>
 
     <section>
       <h2>What YAC can do</h2>
-      <p>Check your signal strength, frequency and mode, or tune to another
-        frequency. Depending on your radio, you can also adjust gain, squelch,
-        power, filters, noise reduction, split, offsets and antenna selection.</p>
-      <p>YAC can fetch DX spots and tune to a selected station. Its decoder
-        tools include CW, RTTY and FT8/FT4 reception on supported setups.</p>
+      <p>Check your signal strength, frequency and mode, or tune to another frequency. Depending on your radio, you can also adjust gain, squelch, power, filters, noise reduction, split, offsets and antenna selection. YAC also includes CW and RTTY reception on supported setups.</p>
     </section>
 
     <section>
       <h2>Radio support and downloads</h2>
+      <p>I’ve tested the Windows demo with the Icom IC-705, Yaesu FTX-1 and Yaesu FT-DX10.</p>
+      <p>If you’d like YAC to support your radio, please <a href="mailto:m0ebp.gena@gmail.com">email me</a> with its make and exact model. Let me know if you’d be willing to help test it.</p>
       <ul>
+        <li><a href="https://github.com/m0ebp-Gena/YAC/releases/download/v001-2026-11-25-r1/yac-win-2026-11-25-r1.zip">Download YAC for Windows (ZIP)</a></li>
+        <li><a href="https://github.com/m0ebp-Gena/YAC/releases/download/v001-2026-11-25-r1/yac-mac-linux-2026-11-25-r1.zip">Download YAC for macOS and Linux (ZIP)</a></li>
         <li><a href="https://github.com/m0ebp-Gena/YAC#readme">YAC project and radio support information</a></li>
-        <li><a href="https://github.com/m0ebp-Gena/YAC/releases/download/v001-2026-11-17-r4/yac-win-2026-11-17-r4.zip">Download YAC for Windows (ZIP)</a></li>
-        <li><a href="https://github.com/m0ebp-Gena/YAC/releases/download/v001-2026-11-17-r4/yac-mac-linux-2026-11-17-r4.zip">Download YAC for macOS and Linux (ZIP)</a></li>
         <li><a href="https://github.com/m0ebp-Gena/YAC/releases">YAC release notes and other releases</a></li>
       </ul>
     </section>
@@ -57,8 +57,10 @@
 
     <section>
       <h2>Podcast</h2>
-      <p>I'm planning a series of audio episodes to demonstrate how to use YAC.</p>
+      <p>I’m planning a series of audio episodes to demonstrate how to use YAC.</p>
     </section>
+
+    <p>Good DX, 73<br>M0EBP</p>
   </main>
 </body>
 </html>
