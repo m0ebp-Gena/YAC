@@ -8,6 +8,13 @@ body {
 }
 h1, h2 { line-height: 1.2; }
 section { margin-block: 2rem; }
+.wspr-screenshot { margin: 1rem 0; }
+.wspr-screenshot img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.wspr-screenshot figcaption { margin-top: 0.5rem; }
 a { color: #064c78; text-underline-offset: 0.15em; }
 a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
 .languages {
