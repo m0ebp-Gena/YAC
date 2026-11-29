@@ -2,7 +2,9 @@ Ayuda para seleccionar la banda en modo digital
 
 Al abrir se anuncian la banda y la frecuencia actuales. El punto sintoniza
 la frecuencia predefinida de la banda siguiente para el modo digital.
-La coma selecciona la anterior. q conserva la frecuencia y vuelve.
+La coma selecciona la anterior. Intro conserva la frecuencia y vuelve.
+
+Punto o flecha arriba avanza. Coma o flecha abajo retrocede.
 
 ***
 Fin de la ayuda

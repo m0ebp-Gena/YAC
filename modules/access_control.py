@@ -138,14 +138,14 @@ def control(root, language, read_key, watch, *, modes=False):
         key = key.casefold()
         if key == 'h':
             chat_int.show_response(help_int.get_help(root, language, 'h024' if modes else 'h025'))
-        elif key == 'q':
+        elif key in {'\r', '\n'}:
             if modes and selected_mode != mode:
                 apply_mode_selection()
             chat_int.show_done(root, language)
             return
-        elif modes and key in {'b', '.', ','}:
+        elif modes and key in {'b', '.', ',', 'up', 'down'}:
             choices = list(MODES)
-            direction = -1 if key == ',' else 1
+            direction = -1 if key in {',', 'down'} else 1
             selected_mode = choices[(choices.index(selected_mode) + direction) % len(choices)]
             say(MODES[selected_mode])
         elif not modes and key == 'o':
@@ -155,8 +155,8 @@ def control(root, language, read_key, watch, *, modes=False):
         elif not modes and key in FIELDS:
             selected = FIELDS[key][0]
             announce(selected)
-        elif not modes and key in {'.', ','}:
-            direction = 1 if key == '.' else -1
+        elif not modes and key in {'.', ',', 'up', 'down'}:
+            direction = 1 if key in {'.', 'up'} else -1
             if selected == 'speech-punctuation':
                 choices = list(PUNCT_LABELS)
                 value = choices[max(0, min(3, choices.index(current[selected]) + direction))]
@@ -170,3 +170,5 @@ def control(root, language, read_key, watch, *, modes=False):
                 say('l316')
         elif not modes and key == 't':
             chat_int.show_response(help_int.get_help(root, language, 'h032'))
+        else:
+            chat_int.show_invalid(root, language)

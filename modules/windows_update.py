@@ -13,6 +13,7 @@ import tempfile
 import zipfile
 
 from modules.update_control import REQUEST
+from modules.nexus_ft8 import COUNTRY_DATA, SUPPORT_DIR
 
 DATA_NAMES = {'_internal', 'lang', 'rad_cmds', 'doc', 'LICENSE', 'COPYING', 'changelog.txt',
               'yac.ini.example', 'error-codes.txt',
@@ -76,6 +77,9 @@ def installer_script(destination, source, stage, executable, old_executable, pid
     names = sorted(p.name for p in source.iterdir() if p.name != 'yac.ini')
     if old_executable not in names:
         names.append(old_executable)
+    if SUPPORT_DIR.name in names:
+        names.remove(SUPPORT_DIR.name)
+        names.append(SUPPORT_DIR.name)
     # Paths are literal PowerShell strings; user directory names cannot become code.
     parameters = ('$Destination = ' + literal(destination) + '\n$Source = ' + literal(source) +
                   '\n$Stage = ' + literal(stage) + '\n$Program = ' + literal(executable) +
@@ -211,7 +215,7 @@ if ($Success) {
 '''
 
 
-def run(destination, *, selected_release=None):
+def run(destination, *, selected_release=None, prepare_support=None):
     import os
     import update_yac as updater
     if sys.platform != 'win32' or not getattr(sys, 'frozen', False):
@@ -256,6 +260,13 @@ def run(destination, *, selected_release=None):
             source, program = extract(data, stage)
             (source / 'release.json').write_text(json.dumps({'tag': release['tag_name'],
                                                            'published_at': release['published_at']}))
+            for relative in (COUNTRY_DATA, Path('_internal/nexus')):
+                existing, incoming = destination / relative, source / relative
+                if (existing.is_dir() and not existing.is_symlink()
+                        and not existing.parent.is_symlink() and not incoming.exists()):
+                    shutil.copytree(existing, incoming, symlinks=True)
+            if prepare_support is not None:
+                prepare_support(source)
             script = installer_script(destination, source, stage, program, Path(sys.executable).name, os.getpid())
             encoded = base64.b64encode(script.encode('utf-16le')).decode('ascii')
             powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'

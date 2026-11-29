@@ -1,11 +1,10 @@
 Region help
 
-1) Europe, Africa, the Middle East and northern Asia.
-2) The Americas.
-3) Other parts of Asia and the Pacific.
+Comma or Down Arrow selects the previous choice.
+Full stop or Up Arrow selects the next choice.
+Enter applies the choice and leaves the control.
 
-r) Select the next region. Changes save immediately.
-q) Finish and return to Settings. Changes are kept.
+Q and unmapped keys report Invalid.
 
 ***
 End of help

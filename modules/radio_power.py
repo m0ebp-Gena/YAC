@@ -6,7 +6,7 @@ import re
 import time
 from typing import Any
 
-from modules import chat_int, help_int, find_rad
+from modules import chat_int, find_rad, setting_selector
 
 
 LOG = logging.getLogger('yac')
@@ -48,22 +48,18 @@ def setting(settings):
     return value if value in OPTIONS else 'off'
 
 
-def control(app, root, language, read_key):
+def control(app, root, language, read_key, watch=None):
     ini = root / 'yac.ini'
-    index = OPTIONS.index(setting(app._read_settings(ini)))
-    while True:
-        chat_int.show_response(chat_int.label(root, language, *LABELS[index]))
-        while True:
-            key = read_key().casefold()
-            if key == 'q':
-                chat_int.show_done(root, language)
-                return
-            if key == 'h':
-                chat_int.show_response(help_int.get_help(root, language, 'h079'))
-            if key in {'o', '.', ','}:
-                break
-        index = (index + (-1 if key == ',' else 1)) % len(OPTIONS)
-        app._set_yac_value(ini, 'radio_power', OPTIONS[index])
+
+    def describe(value):
+        return chat_int.label(root, language, *LABELS[OPTIONS.index(value)])
+
+    def apply(target):
+        app._set_yac_value(ini, 'radio_power', target)
+        return describe(target)
+
+    setting_selector.control(root, language, OPTIONS, setting(app._read_settings(ini)),
+                             describe, apply, read_key, watch, 'h079')
 
 
 def _civ_packet(address, on):

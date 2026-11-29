@@ -1,0 +1,50 @@
+On the Pi image, choose your language first. Before the callsign, YAC
+offers the matching Piper voice. Press Enter to preview it, then Y to
+keep it. Full stop and comma browse voices. After setup, use Settings,
+Speech (s l), then m for More Voices. Downloads require internet.
+
+Optional Piper speech for YAC
+
+This initial Linux module speaks YAC's terminal responses while preserving
+text for braille. It does not read the Linux login prompt, shell or other
+applications, and does not replace a console screen reader.
+
+It is off unless explicitly enabled. Existing desktop and console speech
+remain the default. It never changes Speakup, BRLTTY, services, Windows sound
+settings or system audio defaults. Do not enable two readers for the same
+YAC output. Keep existing access available during the first live test.
+
+Implementation: modules/piper_speech.py. YAC uses the existing Piper Python
+environment as a separate helper, so Piper need not be installed in YAC's
+Python environment. The voice loads once per YAC session. Playback uses
+aplay with the selected output device. Synthesis and playback run in the
+background. Up to 16 announcements can wait; if full, the oldest pending
+announcement is dropped. Long speech is stopped when YAC finishes. Speech
+failures retain terminal text and are recorded in logs/yac-piper.log and the
+YAC debug log when enabled. No speech text is deliberately logged.
+
+Configuration is under [yac] in yac.ini. These are the paths/rate of the
+Pi 400 voice trial; verify them on the intended Pi before enabling:
+
+speech_backend=piper
+piper_python=~/.local/piper-venv/bin/python
+piper_model=~/.local/share/piper/en_GB-southern_english_female-low.onnx
+piper_length_scale=0.9
+piper_volume=1
+piper_device=default
+
+The model's .onnx.json file must be beside it. No models or packages are
+downloaded automatically. A lower length scale is faster; 0.9 is the
+selected starting point, not a measured words-per-minute value. An explicit
+ALSA output can replace default without changing the system default.
+Set speech_backend=terminal to return to the existing text/screen-reader
+path. No automatic voice switching by YAC language is implemented; a tested
+voice must be explicitly selected for the required language.
+
+The module and transport have automated checks with mocked speech/audio.
+The existing voice sample was tested separately on the Pi. Live integrated
+YAC speech, timing under FT8 load, pronunciation and braille behaviour are
+not yet hardware-verified. The optional launcher uses the existing YAC installation and configures no services.
+
+Piper's official API:
+https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/API_PYTHON.md

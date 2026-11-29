@@ -168,12 +168,14 @@ def control(yac, root, radio, language, read_key, watch):
             return None
         if watch.lost: return key or 'w'
         if not key: continue
-        if key == 'q':
-            chat_int.show_done(root,language)
+        if key in {'\r', '\n'}:
+            chat_int.show_back(root, language)
             return None
         if key == 'h':
             chat_int.show_response(help_int.get_help(root,language,'h012'))
         elif key in {'x','r'}:
             chat_int.show_response(operate(yac,root,radio,language,key))
+        elif key in {'k', 'q'}:
+            chat_int.show_invalid(root, language)
         else:
             return key

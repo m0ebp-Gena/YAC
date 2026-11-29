@@ -1,7 +1,10 @@
 Break-in-Hilfe
 
-Beim Öffnen wird die aktuelle Einstellung ohne Änderung vorgelesen. Aus: Tasten schaltet nicht automatisch auf Senden. Semi: Nach dem letzten Zeichen wird vor dem Empfang kurz gewartet. Voll, auch QSK: Empfang ist zwischen Morsezeichen-Elementen möglich. Verfügbare Optionen hängen vom Funkgerät ab.
-b oder Punkt wählt die nächste Option, Komma die vorherige. Änderungen werden sofort übernommen und vorgelesen. h liest diese Hilfe. q behält die Auswahl, meldet Fertig und kehrt zu CW zurück.
+Komma oder Pfeil nach unten wählt den vorherigen Eintrag.
+Punkt oder Pfeil nach oben wählt den nächsten Eintrag.
+Eingabe übernimmt die Auswahl und beendet die Einstellung.
+
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

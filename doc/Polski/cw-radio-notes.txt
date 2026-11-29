@@ -1,8 +1,8 @@
 Uwagi radiowe CW
 
-FT-DX10, FT-710 i FTX-1: c b łączy BI Włączony/Wyłączony z oddzielnym ustawieniem Pół/Pełny. Wyłączenie zachowuje typ. Włączenie najpierw ustawia żądany typ. Polecenia menu: odpowiednio EX020113, EX020116 i EX020115. c i używa KR do niezależnego klucza wewnętrznego; nie zmienia typu, tempa, tonu ani głośności.
+FT-DX10, FT-710 i FTX-1: c n łączy BI Włączony/Wyłączony z oddzielnym ustawieniem Pół/Pełny. Wyłączenie zachowuje typ. Włączenie najpierw ustawia żądany typ. Polecenia menu: odpowiednio EX020113, EX020116 i EX020115. c i używa KR do niezależnego klucza wewnętrznego; nie zmienia typu, tempa, tonu ani głośności.
 
-IC-705, IC-7300, IC-7300MK2, IC-7600 i IC-9700: c b używa CI-V 16 47: 00 Wyłączony, 01 Pół, 02 Pełny. c i obecnie zgłasza brak obsługi. Wybór klucza sztorcowego, Bug lub manipulatora nie jest niezależnym przełącznikiem klucza wewnętrznego. YAC nie zgaduje typu manipulatora.
+IC-705, IC-7300, IC-7300MK2, IC-7600 i IC-9700: c n używa CI-V 16 47: 00 Wyłączony, 01 Pół, 02 Pełny. c i obecnie zgłasza brak obsługi. Wybór klucza sztorcowego, Bug lub manipulatora nie jest niezależnym przełącznikiem klucza wewnętrznego. YAC nie zgaduje typu manipulatora.
 
 Kenwood i QMX: Break-in i klucz wewnętrzny obecnie nie są obsługiwane. Tempo opisano oddzielnie poniżej. W TS-590SG polecenie VX poza CW steruje VOX. YAC nie wysyła ogólnych poleceń BI/KR do tych urządzeń. Jest to ograniczenie YAC, a nie brak funkcji CW w radiu.
 

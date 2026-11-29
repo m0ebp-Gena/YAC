@@ -51,21 +51,34 @@ def _icom_write(radio: RadioConnection, name: str, data: bytes) -> bytes:
     return _civ_send(radio, command[0], command[1:] + data)
 
 
-def _icom_select_vfo(root: Path, radio: RadioConnection, language: str) -> str:
+def _icom_active_vfo(radio: RadioConnection) -> int | None:
+    command = _icom_profile(radio)["commands"]["read"].get("vfo_selection")
+    if command is None:
+        return None
+    response = _icom_read(radio, "vfo_selection")
+    data = _civ_response_data(response, radio.civ_address, *command)
+    return data[0] if data in (b"\x00", b"\x01") else None
+
+
+def _icom_select_vfo(root: Path, radio: RadioConnection, language: str, *, selected=None) -> str:
     """Select the first VFO/band, then alternate after acknowledgements."""
     key = (radio.port, radio.civ_address)
-    selected = 1 - _ICOM_VFO_SELECTION[key] if key in _ICOM_VFO_SELECTION else 0
+    if selected is None:
+        selected = 1 - _ICOM_VFO_SELECTION[key] if key in _ICOM_VFO_SELECTION else 0
     response = _icom_write(radio, "vfo_b" if selected else "vfo_a", b"")
     acknowledgement = bytes((0xFE, 0xFE, 0xE0, radio.civ_address, 0xFB, 0xFD))
     if acknowledgement not in response:
         return _read_label(root, language, "l072", "NOT Understood.")
+    if ("vfo_selection" in _icom_profile(radio)["commands"]["read"]
+            and _icom_active_vfo(radio) != selected):
+        return _radio_error(root, radio, language)
     _ICOM_VFO_SELECTION[key] = selected
     frequency = _current_frequency(root, radio)
     mode = _current_mode(radio)
     if frequency is None or mode is None:
         return _radio_error(root, radio, language)
     labels = _icom_profile(radio).get("vfo_labels", ["VFO A", "VFO B"])
-    return f"{labels[selected]} {frequency} {_spoken_mode(mode)}"
+    return f"{labels[selected]} {frequency} {_spoken_mode(mode, root, language)}"
 
 
 def _ftx1(radio: RadioConnection) -> bool:
@@ -662,7 +675,7 @@ def _set_tone(
 
 
 def _edit_tone(selection: str, initial: str = "") -> tuple[str, str]:
-    """Restricted editable field; i, h and q remain commands while editing."""
+    """Edit a restricted numeric field and return the action and current text."""
     from modules import name_call_sel
 
     previous_settings = None
@@ -729,9 +742,9 @@ def _tone_control(root: Path, radio: RadioConnection, language: str, call: str) 
         chat_int.show_response(_read_label(root, language, labels[selection], selection))
         action, value = _edit_tone(selection, value)
         if action == "q":
-            chat_int.show_done(root, language)
-            chat_int.show_request(call, action)
-            return
+            sys.stdout.write("\n")
+            chat_int.show_invalid(root, language)
+            continue
         if action == "i":
             chat_int.show_request(call, action)
             index = (index + 1) % len(selections)
@@ -744,7 +757,8 @@ def _tone_control(root: Path, radio: RadioConnection, language: str, call: str) 
             continue
         if not value:
             sys.stdout.write("\n")
-            continue
+            chat_int.show_back(root, language)
+            return
         parsed = _tone_value(value, kind in {"ftx1", "ic705", "ic9700"}, selection)
         if parsed is None or (kind in {"ts590", "ts480"} and parsed[1] not in TS590_CTCSS):
             sys.stdout.write("\n")
@@ -759,13 +773,16 @@ def _tone_control(root: Path, radio: RadioConnection, language: str, call: str) 
             else:
                 chat_int.show_response(_read_label(root, language, "l101", "TX/Both: t/b"))
                 key = lang_sel.read_key().casefold()
-            if key not in {"t", "b", "q", "h", "i"}:
+            if key in {"\r", "\n", "enter"}:
+                chat_int.show_back(root, language)
+                return
+            if key == "q":
+                chat_int.show_invalid(root, language)
+                continue
+            if key not in {"t", "b", "h", "i"}:
                 continue
             if not automatic_both:
                 chat_int.show_request(call, key)
-            if key == "q":
-                chat_int.show_done(root, language)
-                return
             if key == "h":
                 chat_int.show_response(help_int.get_help(root, language, "h004"))
                 sys.stdout.write("\n")
@@ -938,9 +955,17 @@ STEP_SIZE_DEFAULTS = {
 }
 
 
-def _spoken_mode(mode: str) -> str:
+def _spoken_mode(mode: str, root: Path | None = None, language: str = "en") -> str:
     """Format a mode for speech and braille at the point of display."""
-    return SPOKEN_MODE_LABELS.get(mode.replace('-', ''), mode.replace('-', ' '))
+    name = SPOKEN_MODE_LABELS.get(mode.replace('-', ''), mode.replace('-', ' '))
+    from modules import chat_int
+    labels = {"AM": "l481", "FM": "l482"}
+    words = name.split(" ")
+    if any(word in labels for word in words):
+        root = root or project_root()
+        name = " ".join(chat_int.label(root, language, labels[word], " ".join(word))
+                        if word in labels else word for word in words)
+    return name
 
 
 def _step_size_key(mode: str | None) -> tuple[str, str] | None:
@@ -1091,7 +1116,7 @@ def _offset_action(
     return f"{_offset_label(root, language, selection)} {sign_label} {abs(target_offset)} {hz_label}"
 
 
-def _round_frequency_to_khz(
+def _round_frequency_to_500_hz(
     root: Path, radio: RadioConnection, language: str,
 ) -> str:
     """Round the underlying VFO frequency, leaving clarifier offsets intact."""
@@ -1133,7 +1158,7 @@ def _round_frequency_to_khz(
             result = _radio_error(root, radio, language)
         else:
             current_hz = round(float(current_frequency) * 1_000_000)
-            target_hz = ((current_hz + 500) // 1_000) * 1_000
+            target_hz = ((current_hz + 250) // 500) * 500
             if target_hz == current_hz:
                 result = current_frequency
             else:
@@ -1178,9 +1203,10 @@ def _icom_band_change(radio: RadioConnection, direction: int) -> bool:
     next_index = max(0, min(len(centers) - 1, index + direction))
     if next_index == index:
         return False
+    active_vfo = _icom_active_vfo(radio)
     radio_key = (
         radio.port, radio.civ_address, radio.model_id.casefold(),
-        _ICOM_VFO_SELECTION.get((radio.port, radio.civ_address), -1),
+        active_vfo if active_vfo is not None else _ICOM_VFO_SELECTION.get((radio.port, radio.civ_address), -1),
     )
     mode_data = _civ_response_data(_icom_read(radio, "mode"), radio.civ_address, 0x04)
     if not mode_data or mode_data[0] not in _icom_profile(radio)["modes"]:
@@ -1359,49 +1385,30 @@ def _frequency_entry(root, radio, language):
         chat_int.show_response(help_int.get_help(root, language, "h033"))
 
 
-def _radio_mode_control(root, radio, language, call, read_radio_key, watch, on_change=None):
-    from modules import chat_int, help_int
+def _radio_mode_control(root, radio, language, call, read_radio_key, watch, on_change=None, *, top_level=False,
+                        exit_commands=(), help_id="h003", forward_command=True):
+    from modules import chat_int
 
     modes = _available_modes(radio)
-    current_mode = _current_mode_code(radio)
-    if not modes or current_mode is None:
-        chat_int.show_response(
-            _read_label(root, language, "l057", "Missing Handler")
-            if not modes else _radio_error(root, radio, language)
-        )
-        return None
-    mode_index = next((i for i, (code, _) in enumerate(modes) if code == current_mode), 0)
-    mode_select_label = _read_label(root, language, "l088", "Mode Select")
-    chat_int.show_response(f"{mode_select_label} {_mode_name(radio, modes[mode_index][0])}")
-    while True:
-        try:
-            mode_key = read_radio_key().casefold()
-        except (RuntimeError, OSError) as error:
-            print(f"\n{error}", file=sys.stderr)
-            return None
-        if watch.lost:
-            return mode_key or "w"
-        if not mode_key:
-            continue
-        chat_int.show_request(call, mode_key)
-        if mode_key in {UP_KEY, DOWN_KEY}:
-            direction = 1 if mode_key == UP_KEY else -1
-            next_index = (mode_index + direction) % len(modes)
-            if not _set_mode(radio, modes[next_index][0]):
-                chat_int.show_response(_radio_error(root, radio, language))
-                continue
-            if next_index != mode_index and on_change is not None:
-                on_change()
-            mode_index = next_index
-            chat_int.show_response(_mode_name(radio, modes[mode_index][0]))
-        elif mode_key == "h":
-            chat_int.show_response(help_int.get_help(root, language, "h003"))
-        elif mode_key == "q":
-            chat_int.show_done(root, language)
-            return None
-        else:
-            DEBUG_LOG.debug("Leaving mode selection and queueing command key=%r", mode_key)
-            return mode_key
+    current = _current_mode_code(radio)
+    choices = tuple(code for code, _ in modes)
+    if current not in choices:
+        chat_int.show_response(_radio_error(root, radio, language))
+        return
+
+    def describe(code):
+        return _mode_name(radio, code, root, language)
+
+    def apply(code):
+        if not _set_mode(radio, code):
+            return _radio_error(root, radio, language)
+        if on_change is not None:
+            on_change()
+        return describe(code)
+
+    return setting_selector.control(root, language, choices, current, describe,
+                                    apply, read_radio_key, watch, help_id, forward_command=forward_command,
+                                    top_level=top_level, exit_commands=exit_commands)
 
 
 def _tune_dx_spot(root, radio, language, frequency, mode):
@@ -1427,13 +1434,13 @@ def _tune_dx_spot(root, radio, language, frequency, mode):
     if not codes:
         return f'{result}, {_read_label(root, language, "l129", "Not Supported")}'
     if current == codes[0] or (mode in {"CW", "RTTY"} and current in codes):
-        return f"{result}, {_mode_name(radio, current)}"
+        return f"{result}, {_mode_name(radio, current, root, language)}"
     if not _set_mode(radio, codes[0]):
         return f"{result}, {_radio_error(root, radio, language)}"
-    return f"{result}, {_mode_name(radio, codes[0])}"
+    return f"{result}, {_mode_name(radio, codes[0], root, language)}"
 
 
-def _mode_name(radio: RadioConnection, mode_code: int | str) -> str:
+def _mode_name(radio: RadioConnection, mode_code: int | str, root=None, language="en") -> str:
     if _icom_supported(radio):
         mode = _icom_profile(radio)["modes"][int(mode_code)]
     elif radio.manufacturer_key == "elecraft":
@@ -1442,7 +1449,7 @@ def _mode_name(radio: RadioConnection, mode_code: int | str) -> str:
         mode = KENWOOD_MODE_LABELS[str(mode_code)]
     else:
         mode = MODE_LABELS[str(mode_code)]
-    return _spoken_mode(mode)
+    return _spoken_mode(mode, root, language)
 
 
 def _band_name(root: Path, language: str, frequency: str) -> str:
@@ -1458,7 +1465,7 @@ def _band_name(root: Path, language: str, frequency: str) -> str:
 
 def _band_status(root: Path, language: str, frequency: str, mode: str | None) -> str:
     """Format compact band, frequency, and mode status for chat_int."""
-    return " ".join((_band_name(root, language, frequency), frequency, _spoken_mode(mode or "?")))
+    return " ".join((_band_name(root, language, frequency), frequency, _spoken_mode(mode or "?", root, language)))
 
 
 def _band_change(root: Path, radio: RadioConnection, language: str, direction: int) -> str:
@@ -1590,7 +1597,7 @@ def _icom_status(root: Path, radio: RadioConnection, language: str, command_path
     signal_raw = _civ_bcd_value(signal_data)
     if frequency and mode and signal_raw is not None:
         signal = format_s_meter(int(signal_raw), radio.model_id)
-        return f"{signal} {frequency} {_spoken_mode(mode)}"
+        return f"{signal} {frequency} {_spoken_mode(mode, root, language)}"
     return _radio_error(root, radio, language)
 
 
@@ -1747,7 +1754,7 @@ def _radio_status(root: Path, radio: RadioConnection, language: str) -> str:
         mode = _current_mode(radio)
         if frequency and mode:
             signal = elecraft_kx2.signal(_cat_exchange, radio)
-            return f"{signal} {frequency} {_spoken_mode(mode)}"
+            return f"{signal} {frequency} {_spoken_mode(mode, root, language)}"
         return _radio_error(root, radio, language)
     if _icom_supported(radio):
         command_path = _radio_command_file(root, radio, "read", "w")
@@ -1775,7 +1782,7 @@ def _radio_status(root: Path, radio: RadioConnection, language: str) -> str:
         else:
             DEBUG_LOG.warning("FTX-1 S-meter response did not match expected side=%s response=%r", side, signal_response)
         signal = format_s_meter(int(meter_match.group(1)), radio.model_id) if meter_match else "S ?"
-        return f"{signal} {frequency} {_spoken_mode(mode)}" if frequency and mode else _radio_error(root, radio, language)
+        return f"{signal} {frequency} {_spoken_mode(mode, root, language)}" if frequency and mode else _radio_error(root, radio, language)
     if radio.manufacturer_key == "kenwood":
         if radio.model_id == "020":
             frequency = _current_frequency(root, radio)
@@ -1796,7 +1803,7 @@ def _radio_status(root: Path, radio: RadioConnection, language: str) -> str:
             else:
                 match = re.search(r'SM0(\d{4});', _cat_exchange(radio, 'SM0;'))
                 signal = f'S {int(match.group(1))}' if match else 'S ?'
-            return f'{signal} {frequency} {_spoken_mode(mode)}' if frequency and mode else _radio_error(root, radio, language)
+            return f'{signal} {frequency} {_spoken_mode(mode, root, language)}' if frequency and mode else _radio_error(root, radio, language)
         command_path = _radio_command_file(root, radio, "read", "w")
         if command_path is None:
             return _radio_error(root, radio, language)
@@ -1814,7 +1821,7 @@ def _radio_status(root: Path, radio: RadioConnection, language: str) -> str:
         # calibrated raw strength scale; retain the reading without conversion.
         signal = f"S {int(meter_match.group(1))}" if meter_match else "S ?"
         if frequency and mode:
-            return f"{signal} {frequency} {_spoken_mode(mode)}"
+            return f"{signal} {frequency} {_spoken_mode(mode, root, language)}"
         return _radio_error(root, radio, language)
     command_path = _radio_command_file(root, radio, "read", "w")
     if command_path is None:
@@ -1838,7 +1845,7 @@ def _radio_status(root: Path, radio: RadioConnection, language: str) -> str:
         if meter_match else "S ?"
     )
     if frequency and mode:
-        return f"{signal} {frequency} {_spoken_mode(mode)}"
+        return f"{signal} {frequency} {_spoken_mode(mode, root, language)}"
     return _radio_error(root, radio, language)
 
 
@@ -1887,11 +1894,14 @@ def connect_radio(ini_path: Path | None = None) -> RadioConnection | None:
     from modules.name_call_sel import collect_locator, collect_name
 
     saved_call = settings.get("call", "").strip()
+    if not saved_call and getattr(sys.stdout, "speech", None) is not None:
+        from modules import piper_levels
+        piper_levels.choose_voice(root, language, lang_sel.read_key, sys.stdout, first_run=True)
     _show_welcome(root, language, saved_call)
     time.sleep(1)
     if not saved_call:
         collect_name(root, ini_path, language)
-        collect_locator(root, ini_path, language, settings.get('ft_grid', ''), _set_yac_value)
+        collect_locator(root, ini_path, language, _set_yac_value)
     from modules import region_plan, hints
     region = region_plan.selected(_read_settings(ini_path))
     hint = hints.get_hint(root, language, 'm000', region=region)
@@ -1986,12 +1996,15 @@ def _main(argv: list[str] | None = None) -> int:
     radio._yac_connection_watch = watch
     from modules.decoder_control import DecoderManager
     decoders = DecoderManager(sys.modules[__name__], root, radio, language)
+    check_speech = getattr(sys.stdout, 'check_speech', None)
 
     def read_radio_key(idle_callback=None):
         watch.tick()
-        if radio.is_dummy and decoders.session is None and idle_callback is None:
+        if radio.is_dummy and decoders.session is None and idle_callback is None and check_speech is None:
             return lang_sel.read_key()
         def idle():
+            if check_speech is not None:
+                check_speech()
             decoders.tick()
             watch.tick()
             if idle_callback is not None:
@@ -2048,7 +2061,8 @@ def _main(argv: list[str] | None = None) -> int:
                 elif key == "e":
                     response = _frequency_entry(root, radio, language)
                 elif key == "m":
-                    pending_key = _radio_mode_control(root, radio, language, call, read_radio_key, watch)
+                    pending_key = _radio_mode_control(root, radio, language, call, read_radio_key, watch,
+                                                      top_level=True)
                     response = None
                 elif key == "b":
                     frequency = _current_frequency(root, radio)
@@ -2071,23 +2085,24 @@ def _main(argv: list[str] | None = None) -> int:
                         band_key = band_key.casefold()
                         if not band_key:
                             continue
-                        if band_key in {UP_KEY, DOWN_KEY}:
-                            direction = 1 if band_key == UP_KEY else -1
+                        if band_key in {UP_KEY, DOWN_KEY, "up", "down"}:
+                            direction = 1 if band_key in {UP_KEY, "up"} else -1
                             DEBUG_LOG.debug("Band adjustment key=%r", band_key)
                             chat_int.show_request(call, band_key)
-                            chat_int.show_response(_band_change(root, radio, language, direction))
+                            chat_int.show_adjustment(root, language, _band_change(root, radio, language, direction))
                         elif band_key == "h":
                             from modules import help_int
                             chat_int.show_request(call, band_key)
                             chat_int.show_response(help_int.get_help(root, language, "h002"))
-                        elif band_key == "q":
-                            chat_int.show_done(root, language)
-                            chat_int.show_request(call, band_key)
+                        elif band_key in {"\r", "\n"}:
+                            chat_int.show_back(root, language)
                             break
-                        else:
+                        elif band_key in chat_int.TOP_LEVEL_COMMANDS:
                             DEBUG_LOG.debug("Leaving band adjustment and queueing command key=%r", band_key)
                             pending_key = band_key
                             break
+                        else:
+                            chat_int.show_invalid(root, language)
                     response = None
                 elif key == "c":
                     from modules import cw_control
@@ -2107,23 +2122,16 @@ def _main(argv: list[str] | None = None) -> int:
                 elif key == "v":
                     response = verify_settings.verify(sys.modules[__name__], root, radio, language)
                 elif key in {"p", "u"}:
-                    name = "preamp" if key == "p" else "attenuator"
-                    spec = verify_settings.catalog(root, radio, sys.modules[__name__]).get(name)
-                    if spec is None:
-                        response = _read_label(root, language, "l129", "Not Supported")
-                    else:
-                        pending_key = setting_selector.control(
-                            root, language,
-                            lambda: verify_settings.describe(sys.modules[__name__], root, radio, language, name, spec),
-                            lambda direction: verify_settings.cycle(sys.modules[__name__], root, radio, language, name, direction=direction),
-                            read_radio_key, watch, key,
-                            help_id="h071" if key == "p" else "h072", forward_command=True)
-                        response = None
+                    name, help_id = ("preamp", "h071") if key == "p" else ("attenuator", "h072")
+                    pending_key = verify_settings.select(
+                        sys.modules[__name__], root, radio, language, name, read_radio_key,
+                        watch, help_id, forward_command=True)
+                    response = None
                 elif key == "s":
                     response = _read_label(root, language, "l068", "Settings")
                     chat_int.show_response(response)
                     response = None
-                    agc_selected = False
+                    recovery_selected = False
                     while True:
                         try:
                             settings_key = read_radio_key()
@@ -2137,78 +2145,104 @@ def _main(argv: list[str] | None = None) -> int:
                         if not settings_key:
                             continue
                         settings_key = settings_key.casefold()
-                        if settings_key not in {"a", "h", "q"}:
-                            agc_selected = False
+                        if settings_key not in {"k", "h", "b", "q"}:
+                            recovery_selected = False
                         if settings_key == "w":
                             wifi_control.control(root, language, read_radio_key, watch)
-                            continue
+                            break
+                        if settings_key == "c" and wifi_control.enabled():
+                            from modules import pi_password
+                            pi_password.control(root, language, read_radio_key, watch)
+                            break
                         if settings_key == "r":
                             from modules import region_control
                             region_control.control(sys.modules[__name__], root, language,
                                                    read_radio_key, watch)
-                            continue
+                            break
                         if settings_key == "i":
                             from modules import radio_info
                             radio_info.control(sys.modules[__name__], root, radio, language)
-                            continue
+                            break
                         if settings_key == "u":
                             if update_control.confirm(root, language, read_radio_key):
                                 return update_control.REQUEST
-                            continue
-                        if settings_key in {"b", "l"}:
+                            break
+                        if settings_key == "g":
+                            from modules import general_volume
+                            if general_volume.available():
+                                general_volume.control(root, language, read_radio_key, watch)
+                                break
+                        if settings_key == "k":
+                            from modules import braille_recovery
+                            if braille_recovery.available():
+                                braille_recovery.control(root, language, toggle=recovery_selected)
+                                recovery_selected = True
+                                continue
+                        if settings_key == "l":
+                            if getattr(sys.stdout, "speech", None) is not None:
+                                from modules import piper_levels
+                                if piper_levels.choose_voice(root, language, read_radio_key, sys.stdout,
+                                                             watch=watch):
+                                    pending_key = "w"
+                                break
+                        if settings_key in {"y", "l"}:
                             access_control.control(root, language, read_radio_key, watch,
-                                                   modes=settings_key == "b")
-                            continue
+                                                   modes=settings_key == "y")
+                            break
                         if settings_key == "o":
-                            radio_power.control(sys.modules[__name__], root, language, read_radio_key)
-                            continue
+                            radio_power.control(sys.modules[__name__], root, language, read_radio_key, watch)
+                            break
                         if settings_key == "s":
                             DEBUG_LOG.debug("Settings key=%r", settings_key)
                             chat_int.show_request(call, settings_key)
                             from modules import step_control
                             step_control.control(sys.modules[__name__], root, radio, language, settings)
-                            response = None
-                            continue
+                            break
                         if settings_key == "e":
                             speech_processor.control(sys.modules[__name__], root, radio, language, read_radio_key, watch)
-                            continue
+                            break
                         if settings_key == "a":
-                            chat_int.show_response(agc_control.cycle(sys.modules[__name__], root, radio, language,
-                                                                    advance=agc_selected))
-                            agc_selected = True
-                            continue
+                            chat_int.show_response(agc_control.cycle(
+                                sys.modules[__name__], root, radio, language,
+                                read_key=read_radio_key, watch=watch))
+                            break
                         if settings_key == "h":
                             from modules import help_int
-                            chat_int.show_response(help_int.get_help(root, language, "h009"))
+                            help_id = "h088" if recovery_selected else "h009"
+                            chat_int.show_response(help_int.get_help(root, language, help_id))
                             continue
                         if settings_key == "m":
                             mic_gain.control(sys.modules[__name__], root, radio, language, read_radio_key, watch)
-                            continue
+                            break
+                        if settings_key == "n":
+                            from modules import monitor_control
+                            pending_key = monitor_control.control(
+                                sys.modules[__name__], root, radio, language, read_radio_key, watch)
+                            break
                         if settings_key == "p":
                             chat_int.show_request(call, settings_key)
                             power_control.edit(sys.modules[__name__], root, radio, language)
-                            continue
+                            break
                         if settings_key == "t":
                             chat_int.show_request(call, settings_key)
                             from modules import tuner_control
                             tuner_control.control(sys.modules[__name__], root, radio, language,
                                                   read_radio_key, watch)
-                            continue
+                            break
                         if settings_key == "v":
                             setting_selector.vfo(sys.modules[__name__], root, radio, language, read_radio_key, watch)
-                            continue
-                        if settings_key == "q":
-                            if agc_selected:
-                                chat_int.show_done(root, language)
-                            else:
-                                chat_int.show_back(root, language)
-                            chat_int.show_request(call, settings_key)
-                            response = None
                             break
+                        if settings_key == "b":
+                            break
+                        if settings_key in {"k", "q"}:
+                            chat_int.show_invalid(root, language)
+                            continue
                         DEBUG_LOG.debug("Leaving Settings and queueing command key=%r", settings_key)
                         pending_key = settings_key
                         response = None
                         break
+                    if pending_key is None and not watch.lost:
+                        chat_int.show_back(root, language)
                 elif key == "g":
                     from modules import swr_control
                     swr_control.control(sys.modules[__name__], root, radio, language,
@@ -2225,9 +2259,7 @@ def _main(argv: list[str] | None = None) -> int:
                                                  else _tune_dx_spot(root, radio, language, frequency, mode)),
                         region_plan.selected(_read_settings(root / "yac.ini")),
                         lambda: (_read_label(root, language, 'l109', 'Reconnecting') if watch.lost
-                                 else _dispatch(root, radio, language, "w", None) or ""),
-                        lambda: _radio_mode_control(root, radio, language, call, read_radio_key, watch)
-                        if not watch.lost else None)
+                                 else _dispatch(root, radio, language, "w", None) or ""))
                     response = None
                 elif key == "k":
                     from modules import lock_control
@@ -2253,13 +2285,13 @@ def _main(argv: list[str] | None = None) -> int:
                     pending_key = offset_control.control(sys.modules[__name__], root, radio, language,
                                                          call, read_radio_key, watch)
                     response = None
-                elif key in {UP_KEY, DOWN_KEY}:
-                    response = _step_frequency(
-                        root, radio, language, settings,
-                        1 if key == UP_KEY else -1,
-                    )
+                elif key in {UP_KEY, DOWN_KEY, "up", "down"}:
+                    direction = 1 if key in {UP_KEY, "up"} else -1
+                    chat_int.show_adjustment(root, language, _step_frequency(
+                        root, radio, language, settings, direction))
+                    response = None
                 elif key == "z":
-                    response = _round_frequency_to_khz(root, radio, language)
+                    response = _round_frequency_to_500_hz(root, radio, language)
                 else:
                     response = _dispatch(root, radio, language, key, None)
                 chat_int.show_response(response or "")
@@ -2287,18 +2319,23 @@ def _main(argv: list[str] | None = None) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     from modules.update_lock import application_lock
+    from modules.piper_speech import output as speech_output
+    root = project_root()
     try:
-        with application_lock(project_root()):
-            result = _main(argv)
-        if result == update_control.REQUEST:
-            return update_control.run(project_root())
-        return result
-    except IniError as error:
-        print(_read_label(project_root(), error.language, 'l025', 'INI Error'))
-        return 1
+        with speech_output(root):
+            try:
+                with application_lock(root):
+                    result = _main(argv)
+                if result == update_control.REQUEST:
+                    return update_control.run(root)
+                return result
+            except IniError as error:
+                print(_read_label(root, error.language, 'l025', 'INI Error'))
+            except RuntimeError as error:
+                print(str(error), file=sys.stderr)
     except RuntimeError as error:
         print(str(error), file=sys.stderr)
-        return 1
+    return 1
 
 
 if __name__ == "__main__":

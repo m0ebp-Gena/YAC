@@ -2,7 +2,9 @@ Digital Band help
 
 Opening announces the current band and frequency. Full stop tunes to
 the next band’s preset for the selected digital mode. Comma tunes to
-the previous one. q keeps the frequency and returns to the decoder.
+the previous one. Enter keeps the frequency and returns to the decoder.
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
 
 ***
 End of help

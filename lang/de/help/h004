@@ -7,7 +7,7 @@ Wenn YAC nach TX oder beiden fragt:
 t) Nur beim Senden anwenden.
 b) Beim Senden und Empfangen anwenden.
 
-q) Abbrechen und zur Hauptebene zurückkehren.
+Leeres Enter bei der Zahleneingabe oder Enter bei TX/Beide bricht ab und kehrt zur Hauptebene zurück. Q meldet Ungültig.
 
 ***
 Ende der Hilfe

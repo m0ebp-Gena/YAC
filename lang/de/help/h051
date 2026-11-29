@@ -1,10 +1,14 @@
 AM-Mikrofonverstärkung
 
-Sprache mit einer Gegenstation oder einem unterstützten Monitor prüfen. Wenn unterstützt, öffnet Leertaste die optionale ALC-Vorbereitung: y startet, n oder q bricht die Vorbereitung ab. Nach dem Sprechen PTT loslassen, um den abgetasteten Spitzenwert zu hören; Leertaste löscht ihn danach. Rohwerte bewerten die Audioqualität nicht. Sonst wiederholt Leertaste diese Hilfe. Verfahren in den separaten Funkgeräthinweisen beachten.
+Sprache mit einer Gegenstation oder einem unterstützten Monitor prüfen. Wenn unterstützt, öffnet Leertaste die optionale ALC-Vorbereitung: y startet, n bricht die Vorbereitung ab. Nach dem Sprechen PTT loslassen, um den abgetasteten Spitzenwert zu hören; Leertaste löscht ihn danach. Rohwerte bewerten die Audioqualität nicht. Sonst wiederholt Leertaste diese Hilfe. Verfahren in den separaten Funkgeräthinweisen beachten.
 
-Bei losgelassener PTT erhöht Punkt die Verstärkung; Komma verringert sie. Die Endwerte werden nicht überschritten. h Hilfe; q beendet mit Fertig und behält den Wert; v liest ihn. Öffnen ändert nichts. Ein Betriebsartwechsel beendet die Einstellung; erneut öffnen. YAC startet keine Sendung.
+Bei losgelassener PTT erhöht Punkt die Verstärkung; Komma verringert sie. Die Endwerte werden nicht überschritten. h Hilfe; Eingabe beendet mit Fertig und behält den Wert; v liest ihn. Öffnen ändert nichts. Ein Betriebsartwechsel beendet die Einstellung; erneut öffnen. YAC startet keine Sendung.
 
 Vor dem Senden geeignete Antenne oder Abschlusslast anschließen und passende Leistung selbst einstellen. Kleine Leistung macht eine ungeeignete Last nicht sicher. Physische PTT benutzen und normal sprechen.
+
+Punkt oder Pfeil nach oben geht weiter. Komma oder Pfeil nach unten geht zurück.
+Eingabe behält die Einstellung und kehrt zur Hauptebene zurück.
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

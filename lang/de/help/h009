@@ -3,13 +3,18 @@ Hilfe zu Einstellungen
 h) Dieses Hilfedokument.
 Für Hilfe zu einer bestimmten Einstellung öffnen Sie sie und rufen die Hilfe auf.
 
-q) Zur Hauptebene zurückkehren.
+b) Zur Hauptebene zurückkehren.
+Nach einer Einstellung kehrt YAC ebenfalls zur Hauptebene zurück.
 
 a) Automatische Verstärkungsregelung
+c) Passwort ändern (Pi-Image)
 e) Sprachprozessor
+g) Gesamtlautstärke (Pi)
 i) Funkgeräteinformationen
+k) Braille-Wiederverbindung (Pi)
 l) Sprachausgabe (Pi-Image)
 m) Mikrofonverstärkung
+n) Sendemonitor
 o) Automatische Funkgerätesteuerung
 p) Ausgangsleistung
 r) Region
@@ -17,6 +22,7 @@ s) Abstimmschritt
 t) Tunerauswahl
 u) YAC aktualisieren
 v) VFO/Empfänger
+y) Sprache und Braille
 
 Die Verfügbarkeit hängt von Ihrem Funkgerät ab.
 

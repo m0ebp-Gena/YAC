@@ -101,7 +101,7 @@ def describe(yac, root, radio, language):
         return label(yac, root, language, 'l128')
 
 
-def cycle(yac, root, radio, language, *, direction=1):
+def cycle(yac, root, radio, language, *, direction=1, expected=None, selected=None):
     try:
         ac = status(yac, radio)
         if busy(ac):
@@ -113,7 +113,9 @@ def cycle(yac, root, radio, language, *, direction=1):
         if not 0.03 <= float(frequency) <= 54:
             return label(yac, root, language, 'l129')
         choices = ('0', '1', '2', '3') if before.power == '2' else ('2', '3')
-        target = choices[(choices.index(before.selected) + direction) % len(choices)]
+        if expected is not None and before != expected:
+            raise Unknown
+        target = choices[(choices.index(before.selected) + direction) % len(choices)] if selected is None else selected
         saved_type = menu(yac, radio, before.setting) if before.setting else None
         changed = []
         try:
@@ -143,6 +145,25 @@ def cycle(yac, root, radio, language, *, direction=1):
         return label(yac, root, language, LABELS[target])
     except (Unknown, ValueError):
         return label(yac, root, language, 'l128')
+
+
+def select(yac, root, radio, language, read_key, watch, help_id):
+    from modules import chat_int, setting_selector
+
+    try:
+        before = context(yac, radio)
+        if busy(status(yac, radio)):
+            chat_int.show_response(label(yac, root, language, 'l130'))
+            return
+    except Unknown:
+        chat_int.show_response(label(yac, root, language, 'l128'))
+        return
+    choices = ('0', '1', '2', '3') if before.power == '2' else ('2', '3')
+    setting_selector.control(
+        root, language, choices, before.selected,
+        lambda value: label(yac, root, language, LABELS[value]),
+        lambda target: cycle(yac, root, radio, language, expected=before, selected=target),
+        read_key, watch, help_id)
 
 
 def tune(yac, root, radio, language, *, polls=120, interval=0.5):

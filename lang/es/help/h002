@@ -1,11 +1,13 @@
 Ayuda de selección de banda
 
-Punto) Seleccionar la banda siguiente.
-Coma) Seleccionar la banda anterior.
+Coma o flecha abajo retrocede. Punto o flecha arriba avanza.
+Intro conserva la banda y vuelve al nivel principal.
+
 Tras un cambio, YAC anuncia la banda, la frecuencia y el modo.
 
-q) Volver al nivel principal. Se conserva la banda seleccionada.
 Otra tecla de comando sale de la selección de banda y ejecuta ese comando.
+
+Q y las teclas sin función indican Inválido.
 
 ***
 Fin de la ayuda

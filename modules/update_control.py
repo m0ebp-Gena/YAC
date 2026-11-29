@@ -36,7 +36,8 @@ def lookup(root):
     if update_yac.release_is_newer(root, release):
         update_yac.asset_pair(release, windows=sys.platform == 'win32')
         return release
-    return release if ft_engine_update.offer(root, release) else None
+    return release if (ft_engine_update.offer(root, release, refresh=True)
+                       or ft_engine_update.offer(root, release)) else None
 
 
 def _lookup_while_cancellable(root, read_key):
@@ -58,7 +59,7 @@ def _lookup_while_cancellable(root, read_key):
             key = read_key(idle_callback=poll).casefold()
         except LookupFinished:
             break
-        if key in {'q', '\x03', '\x04'}:
+        if key in {'b', '\x03', '\x04'}:
             return False, None
     if 'error' in result:
         raise result['error']
@@ -81,21 +82,25 @@ def ask_engine(root, language, read_key):
         key = read_key().casefold()
         if key in ('y', 'n'):
             return key
-        if key in ('', 'q', '\x03', '\x04'):
-            return 'q'
+        if key in ('', 'b', '\x03', '\x04'):
+            return None
         if key == 'h':
             chat_int.show_response(help_int.get_help(root, language, 'h027'))
             chat_int.show_response(prompt)
+        elif key == 'q':
+            chat_int.show_invalid(root, language)
 
 
-def install_engine(root, language, engine):
+def install_engine(root, language, engine, *, staging=None, replace=False):
     chat_int.show_response(chat_int.label(root, language, 'l364'))
     try:
-        ft_engine_update.install(root, *engine)
+        ft_engine_update.install(staging or root, *engine, **({'replace': True} if replace else {}))
     except (OSError, ValueError, KeyError, RuntimeError, zipfile.BadZipFile):
         LOG.exception('Optional FT decoder installation failed')
         chat_int.show_response(hints.get_hint(root, language, 'm013'))
     else:
+        if staging is not None:
+            return
         chat_int.show_response(hints.get_hint(root, language, 'm012'))
 
 
@@ -130,24 +135,25 @@ def confirm(root, language, read_key):
     if newer:
         say('l359')
         choice = ask_update(root, language, read_key, release, say)
-        if choice == 'q':
+        if choice is None:
             chat_int.show_done(root, language)
             return False
     else:
         say('l358')
-    engine = ft_engine_update.offer(root, release)
-    if engine:
+    refresh = ft_engine_update.offer(root, release, refresh=True) if choice == 'y' or not newer else None
+    engine = refresh or ft_engine_update.offer(root, release)
+    if engine and (not refresh or choice != 'y'):
         engine_choice = ask_engine(root, language, read_key)
-        if engine_choice == 'q':
+        if engine_choice is None:
             chat_int.show_done(root, language)
             return False
         if engine_choice == 'n':
             engine = None
     if choice == 'y':
-        _pending = (root.resolve(), release, language, engine)
+        _pending = (root.resolve(), release, language, engine, bool(refresh))
         return True
     if engine:
-        install_engine(root, language, engine)
+        install_engine(root, language, engine, replace=bool(refresh))
     if newer:
         chat_int.show_done(root, language)
     return False
@@ -162,14 +168,16 @@ def ask_update(root, language, read_key, release, say):
         key = read_key().casefold()
         if notes_question and key in {'y', 'n'}:
             if key == 'y':
-                help_int.show_paged(root, language, clean_changes(release.get('body') or ''), read_key)
+                help_int.show_paged(root, language, clean_changes(release.get('body') or ''),
+                                    read_key)
             notes_question = False
             say('l326')
             continue
         if key in ('y', 'n'):
             return key
         if key == 'r':
-            help_int.show_paged(root, language, clean_changes(release.get('body') or ''), read_key)
+            help_int.show_paged(root, language, clean_changes(release.get('body') or ''),
+                                read_key)
             notes_question = False
             say('l326')
             continue
@@ -177,8 +185,10 @@ def ask_update(root, language, read_key, release, say):
             chat_int.show_response(help_int.get_help(root, language, 'h027'))
             say('l366' if notes_question else 'l326')
             continue
-        if key in ('', 'q', '\x03', '\x04'):
-            return 'q'
+        if key in ('', 'b', '\x03', '\x04'):
+            return None
+        if key == 'q':
+            chat_int.show_invalid(root, language)
 
 
 def run(root):
@@ -186,7 +196,7 @@ def run(root):
     global _pending
     plan, _pending = _pending, None
     if plan is not None:
-        destination, release, language, engine = plan
+        destination, release, language, engine, replace = plan
         if destination != root.resolve():
             raise RuntimeError('Update selection belongs to another installation')
         import update_yac
@@ -196,7 +206,13 @@ def run(root):
         try:
             if sys.platform == 'win32':
                 from modules import windows_update
-                result = windows_update.run(root, selected_release=release)
+                if engine:
+                    def prepare_support(source):
+                        install_engine(root, language, engine, staging=source, replace=replace)
+                    result = windows_update.run(root, selected_release=release,
+                                                prepare_support=prepare_support)
+                else:
+                    result = windows_update.run(root, selected_release=release)
             else:
                 result = update_yac.run(root, selected_release=release)
         except (OSError, ValueError, KeyError, RuntimeError):
@@ -207,7 +223,7 @@ def run(root):
         LOG.info('Update installation finished: tag=%s result=%s', release.get('tag_name', '?'), result)
         chat_int.show_response(outcomes['l365' if not result else 'l361'])
         if not result and engine:
-            install_engine(root, language, engine)
+            install_engine(root, language, engine, replace=replace)
         chat_int.finish_response()
         os.execv(sys.executable, [sys.executable,
                                  *([] if sys.platform == 'win32' else [str(root / 'yac.py')]),

@@ -1,5 +1,5 @@
 """Receive/transmit offset selection; clearing is always explicit."""
-from modules import chat_int, help_int, hints, ts480_control
+from modules import chat_int, help_int, ts480_control
 
 
 def verify(yac, root, radio, language):
@@ -24,7 +24,6 @@ def verify(yac, root, radio, language):
 def control(yac, root, radio, language, call, read_key, watch):
     selection = 0
     chat_int.show_response(yac._offset_label(root, language, selection))
-    chat_int.show_response(hints.get_hint(root, language, 'm005'))
     while True:
         try:
             key = read_key().casefold()
@@ -34,8 +33,8 @@ def control(yac, root, radio, language, call, read_key, watch):
             return key or 'w'
         if not key:
             continue
-        if key == 'q':
-            chat_int.show_done(root, language)
+        if key in {'\r', '\n'}:
+            chat_int.show_back(root, language)
             return None
         if key == 'o':
             selection = 1 - selection
@@ -44,10 +43,13 @@ def control(yac, root, radio, language, call, read_key, watch):
             chat_int.show_response(help_int.get_help(root, language, 'h040'))
         elif key == 'v':
             chat_int.show_response(verify(yac, root, radio, language))
-        elif key in {'c', '.', ','}:
+        elif key in {'c', '.', ',', 'up', 'down'}:
             chat_int.show_request(call, key)
-            chat_int.show_response(yac._offset_action(root, radio, language,
-                                                    2 if key == 'c' else selection,
-                                                    -1 if key == ',' else 1))
+            response = yac._offset_action(root, radio, language, 2 if key == 'c' else selection,
+                                          -1 if key in {',', 'down'} else 1)
+            if key == 'c':
+                chat_int.show_response(response)
+            else:
+                chat_int.show_adjustment(root, language, response)
         else:
-            return key
+            chat_int.show_response(chat_int.label(root, language, 'l356', 'Invalid'))

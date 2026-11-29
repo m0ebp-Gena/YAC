@@ -281,7 +281,7 @@ def _rank_ports(ports: list[Any], preferred_ports: tuple[str, ...] = ()) -> list
 
 def _is_icom_candidate(port: Any, paired_silabs: bool) -> bool:
     text = _port_text(port)
-    if any(word in text for word in ("icom", "ci-v", "ic-705", "ic-7300", "ic-9700", "ic-7600")):
+    if any(word in text for word in ("icom", "ci-v", "ic-705", "ic-7300", "ic-9700", "ic-7600", "ic-7610")):
         return True
     # A Silicon Labs bridge is a useful radio clue; a second matching COM port
     # raises its ranking, but a single bridge can still be the radio CAT port.
@@ -928,7 +928,8 @@ def find_radio(
     selection = 1
     if sys.stdin.isatty():
         try:
-            entered = input(f"Select a radio [1-{len(radios)}]: ").strip()
+            print(f"Select a radio [1-{len(radios)}]:", end=' ', flush=True)
+            entered = input().strip()
             if entered:
                 selection = int(entered)
         except (EOFError, ValueError):

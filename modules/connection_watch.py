@@ -52,6 +52,7 @@ class ConnectionWatch:
         self.recovery_deadline = None
         self.read_recovery_state = read_recovery_state or read_frequency
         self.expired = False
+        self.serial_handed_off = False
 
     @contextmanager
     def command(self):
@@ -87,6 +88,8 @@ class ConnectionWatch:
             raise RecoveryExpired
 
     def tick(self):
+        if self.serial_handed_off:
+            return
         self._check_deadline()
         if self.radio.is_dummy or self.clock() < self.next_check:
             return

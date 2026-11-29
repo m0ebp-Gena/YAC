@@ -98,8 +98,6 @@ def edit(yac, root, radio, language):
         if not entered.strip():
             chat_int.show_response(settings._label(yac, root, language, 'l355'))
             return
-        if entered.strip().casefold() == 'q':
-            return
         if entered.strip().casefold() == 'h':
             chat_int.show_response(help_int.get_help(root, language, 'h006'))
             # Re-read limits after help: supply, band or mode may have changed.

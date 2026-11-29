@@ -1,11 +1,13 @@
 Band Select help
 
-Full stop) Select the next band.
-Comma) Select the previous band.
+Comma or Down Arrow steps back. Full stop or Up Arrow steps forward.
+Enter keeps the band and returns to Top Level.
+
 YAC announces the band, frequency, and mode after a change.
 
-q) Return to Top Level. The selected band is kept.
 Another command key leaves Band Select and runs that command.
+
+Q and unmapped keys report Invalid.
 
 ***
 End of help

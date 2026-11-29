@@ -1,0 +1,38 @@
+En la imagen del Pi, elija primero el idioma. Antes del indicativo, YAC
+ofrece la voz Piper correspondiente. Pulse Intro para oírla y Y para
+guardarla. El punto y la coma recorren las voces. Tras la configuración,
+pulse s l para abrir los ajustes de voz y m para ver más voces.
+Las descargas requieren Internet.
+
+Voz Piper opcional para YAC
+
+El módulo inicial de Linux lee respuestas de YAC conservando texto para
+braille. No lee el inicio de sesión, la consola ni otras aplicaciones y
+no sustituye al lector de consola. Está desactivado por defecto. No cambia
+Speakup, BRLTTY, servicios ni dispositivos predeterminados. Evite dos lectores
+para la misma salida YAC; conserve el acceso existente durante la primera prueba.
+
+Un proceso auxiliar usa el entorno Python de Piper ya instalado y carga la
+voz una vez por sesión. Síntesis y reproducción aplay se ejecutan en segundo
+plano. Pueden esperar 16 anuncios; si se llena, se descarta el pendiente más
+antiguo. La voz larga se detiene al cerrar YAC. Los fallos conservan texto
+y se registran en logs/yac-piper.log y en el registro de depuración si está
+activo. No se registra deliberadamente el texto hablado.
+
+Configuración explícita bajo [yac] en yac.ini; verificar rutas antes de activar:
+speech_backend=piper
+piper_python=~/.local/piper-venv/bin/python
+piper_model=~/.local/share/piper/en_GB-southern_english_female-low.onnx
+piper_length_scale=0.9
+piper_volume=1
+piper_device=default
+
+El archivo .onnx.json debe estar junto al modelo. No hay descargas automáticas.
+Un length_scale menor habla más rápido. 0.9 es el punto inicial de la prueba
+Pi 400, no una velocidad medida. Puede indicar un dispositivo ALSA sin cambiar
+el predeterminado del sistema. speech_backend=terminal restaura la salida
+anterior. La voz no cambia con el idioma de YAC: elija una voz probada adecuada.
+
+Pruebas automáticas con voz/audio simulados. La muestra de voz se oyó por
+separado. La integración YAC, carga FT8, pronunciación y braille siguen sin
+validar en hardware. El lanzador opcional usa la instalación YAC existente y no configura servicios.

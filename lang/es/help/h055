@@ -1,8 +1,11 @@
 Ayuda: Supresor de impulsos
 
-b) Activar o desactivar el supresor de impulsos.
+k) Activar o desactivar el supresor de impulsos.
 Mientras está activado, coma reduce el nivel; punto lo aumenta.
-q) Terminar y volver a Filtros. Los cambios se conservan.
+Intro) Terminar y volver a Filtros. Los cambios se conservan.
+
+Punto o flecha arriba avanza. Coma o flecha abajo retrocede.
+Q y las teclas sin función indican Inválido.
 
 ***
 Fin de la ayuda

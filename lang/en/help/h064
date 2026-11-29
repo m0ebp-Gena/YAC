@@ -1,7 +1,10 @@
 Filter help: not supported
 
 This control is not supported by the current radio and mode.
-q) Finish and return to Filters. Changes are kept.
+Enter) Finish and return to Filters. Changes are kept.
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Q and unmapped keys report Invalid.
 
 ***
 End of help

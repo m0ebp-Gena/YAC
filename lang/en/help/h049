@@ -2,7 +2,11 @@ FM microphone gain help
 
 With PTT released, comma decreases gain; full stop increases it.
 v) Read the current gain.
-q) Finish and return to Settings. Changes are kept.
+Enter) Finish and return to Top Level. Changes are kept.
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Enter keeps the setting and returns to Top Level.
+Q and unmapped keys report Invalid.
 
 ***
 End of help

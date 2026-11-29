@@ -113,8 +113,7 @@ def read_key(idle_callback=None) -> str:
 
         key = msvcrt.getwch()
         if key in ("\x00", "\xe0"):
-            msvcrt.getwch()  # Consume the second byte of an extended key.
-            return ""
+            return {"H": "up", "P": "down"}.get(msvcrt.getwch(), "")
         return key
 
     import termios
@@ -137,7 +136,20 @@ def read_key(idle_callback=None) -> str:
             termios.tcsetattr(descriptor, termios.TCSANOW, raw_settings)
             while not select.select([descriptor], [], [], 0.1)[0]:
                 idle_callback()
-        return sys.stdin.read(1)
+        key = os.read(descriptor, 1).decode(sys.stdin.encoding or "utf-8", errors="replace")
+        if key != "\x1b":
+            return key
+        import select
+        if not select.select([descriptor], [], [], 0.05)[0]:
+            return key
+        prefix = os.read(descriptor, 1)
+        if prefix not in (b"[", b"O"):
+            return ""
+        while select.select([descriptor], [], [], 0.05)[0]:
+            suffix = os.read(descriptor, 1)
+            if not suffix or b"@" <= suffix <= b"~":
+                return {b"A": "up", b"B": "down"}.get(suffix, "")
+        return ""
     finally:
         termios.tcsetattr(descriptor, termios.TCSADRAIN, previous_settings)
 
@@ -153,8 +165,11 @@ def show_language_menu(root: Path) -> str | None:
         confirmations[code] = read_label(root, code, "l007")
 
     choices = {str(number): code for number, code in enumerate(LANGUAGE_CODES, start=1)}
+    set_speech_language = getattr(sys.stdout, 'set_speech_language', None)
     while True:
         for number, code in enumerate(LANGUAGE_CODES, start=1):
+            if set_speech_language is not None:
+                set_speech_language(code)
             print(f"{number} {prompts[code]} {names[code]}",
                   end="" if number == len(LANGUAGE_CODES) else "\n", flush=True)
         while True:
@@ -163,6 +178,8 @@ def show_language_menu(root: Path) -> str | None:
                 return None
             if key in choices:
                 selected = choices[key]
+                if set_speech_language is not None:
+                    set_speech_language(selected)
                 print()
                 # Keep the prompt under the terminal cursor, matching the main
                 # interface's speech/braille feedback. Flush before raw input.

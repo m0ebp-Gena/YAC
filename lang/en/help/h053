@@ -1,9 +1,9 @@
 Help For RTTY Decoding
 
-Comma reads earlier text; period reads later text, in 60-character chunks.
+Comma or Down Arrow reads earlier text. Full stop or Up Arrow reads later text, in 60-character chunks.
 h Shows this help.
 n Clears received text.
-q Returns to the decoder menu; capture continues.
+b Returns to the decoder menu; capture continues.
 s Starts or stops decoding.
 v Reads the latest received text.
 

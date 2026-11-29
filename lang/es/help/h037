@@ -1,13 +1,10 @@
 Ayuda de selección del sintonizador
 
-Al abrir este control se anuncia el ajuste actual del sintonizador sin cambiarlo. Las opciones disponibles dependen de la radio.
+Coma o flecha abajo selecciona la opción anterior.
+Punto o flecha arriba selecciona la opción siguiente.
+Intro aplica la opción y sale del control.
 
-Punto) Seleccionar la opción siguiente.
-Coma) Seleccionar la opción anterior.
-Cada selección se aplica inmediatamente y se comprueba. Seleccionar un sintonizador no inicia la sintonización.
-
-h) Leer esta ayuda.
-q) Salir y guardar.
+Q y las teclas sin función indican Inválido.
 
 ***
 Fin de la ayuda

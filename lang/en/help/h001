@@ -4,8 +4,8 @@ For help with a control or submenu, open it and press h.
 
 Frequency navigation
 
-Comma) Tune down
-Full stop) Tune up
+Comma or Down Arrow) Tune down
+Full stop or Up Arrow) Tune up
 Set the tuning step by pressing s s.
 
 Submenus
@@ -35,7 +35,7 @@ u) Attenuator
 v) Verify status
 w) Where am I? Read signal, frequency and mode.
 x) Antennas
-z) Round frequency to the nearest kHz
+z) Round frequency to the nearest 500 Hz
 
 ***
 End of help

@@ -6,6 +6,14 @@ call=
 # Choose the region for the radio's location with Settings, r. Repeat r to cycle.
 region=1
 debug=0
+# Optional Linux-only Piper speech; off by default. See doc/English/piper-speech.txt.
+speech_backend=terminal
+# Use the already tested interpreter and model; never download a voice on startup.
+piper_python=~/.local/piper-venv/bin/python
+piper_model=
+piper_length_scale=0.9
+piper_volume=1
+piper_device=default
 # Automatic radio power. Settings, o selects off, start, stop, or both.
 radio_power=off
 step_ssb=1000

@@ -17,7 +17,7 @@ def main():
         from modules import name_call_sel
         settings = yac._read_settings(root / 'yac.ini')
         assert not settings.get('lang') and not settings.get('call'), 'Use a fresh disposable package'
-        keys = iter(['1', 'y', 'y', 'y', 'n', 'y', 'k', 'k', 'q', 'y'])
+        keys = iter(['1', 'y', 'y', 'y', 'n', 'y', 'k', 'up', '\r', 'k', 'down', '\r', 'q', 'y'])
         with patch.object(yac, 'find_radios', return_value=[]), \
              patch.object(name_call_sel, '_edit_line', side_effect=['TEST', 'io83', 'io83ps']) as edit, \
              patch.object(yac.lang_sel, 'read_key', side_effect=lambda **kwargs: next(keys)), \
@@ -27,13 +27,13 @@ def main():
         settings = yac._read_settings(root / 'yac.ini')
         assert settings['lang'] == 'en' and settings['call'] == 'TEST'
         assert settings['ft_grid'] == 'IO83PS'
-        assert edit.call_args.args == ('IO83',)
+        assert edit.call_args.args == ('',)
         print('Fresh first-run language, name, locator, demo, lock and exit checks passed. No radio ports were opened.')
         return result
     if '--check-demo-session' in sys.argv:
         from unittest.mock import patch
         from modules.dummy_radio import create_dummy_radio
-        keys = iter(['w', 'b', 'q', 'q', 'y'])
+        keys = iter(['w', 'b', 'q', '\r', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=create_dummy_radio()), \
              patch.object(yac, '_configure_debug'), \
              patch.object(yac.lang_sel, 'read_key', side_effect=lambda **kwargs: next(keys)):
@@ -143,22 +143,25 @@ def main():
         for language in yac.lang_sel.LANGUAGE_CODES:
             for help_id in ('h034', 'h035', 'h036'):
                 assert (root / 'lang' / language / 'help' / help_id).is_file()
-            assert (root / 'lang' / language / 'hints/m000').is_file()
+            for hint_id in ('m000', 'm097', 'm112'):
+                hint = (root / 'lang' / language / 'hints' / hint_id).read_text(encoding='utf-8-sig').strip()
+                assert hint
+                if hint_id != 'm000':
+                    assert len(hint) <= 50
+            assert (root / 'lang' / language / 'help/h091').is_file()
         assert (root / 'doc/swr-controls.txt').is_file()
         from modules import lock_control
         import io
         from contextlib import redirect_stdout
         from types import SimpleNamespace
-        def no_key():
-            raise AssertionError('Top-level lock must not read another key')
         output = io.StringIO()
         with redirect_stdout(output):
-            lock_control.control(yac, root, radio, 'en', no_key, SimpleNamespace(lost=False))
-        assert output.getvalue().strip() == 'Lock On'
+            lock_control.control(yac, root, radio, 'en', iter(('up', '\r')).__next__, SimpleNamespace(lost=False))
+        assert output.getvalue().splitlines()[-2] == 'Lock On'
         assert radio.serial.lock == '1'
         with redirect_stdout(output):
-            lock_control.control(yac, root, radio, 'en', no_key, SimpleNamespace(lost=False))
-        assert output.getvalue().splitlines() == ['Lock On', 'Lock Off']
+            lock_control.control(yac, root, radio, 'en', iter(('up', '\r')).__next__, SimpleNamespace(lost=False))
+        assert output.getvalue().splitlines()[-2] == 'Lock Off'
         assert radio.serial.lock == '0'
         for language in yac.lang_sel.LANGUAGE_CODES:
             assert (root / 'lang' / language / 'help/h038').is_file()

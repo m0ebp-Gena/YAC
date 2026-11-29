@@ -1,0 +1,13 @@
+Voice selection help
+
+Full stop and comma browse voices.
+i reads region, quality, gender and size.
+Voice suffixes: l low, m medium, h high, x extra low.
+s chooses a speaker in a multi-speaker model.
+Enter or a number previews a voice.
+Y keeps it. N returns to the chooser.
+b keeps the current voice.
+
+***
+End of help
+***

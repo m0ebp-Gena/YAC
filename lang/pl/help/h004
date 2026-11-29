@@ -7,7 +7,7 @@ Jeśli YAC pyta o TX lub oba:
 t) Zastosuj tylko przy nadawaniu.
 b) Zastosuj przy nadawaniu i odbiorze.
 
-q) Anuluj i wróć do poziomu głównego.
+Puste Enter przy wpisywaniu liczby lub Enter przy pytaniu TX/Oba anuluje i wraca do poziomu głównego. Q zgłasza Nieprawidłowe.
 
 ***
 Koniec pomocy

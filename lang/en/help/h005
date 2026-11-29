@@ -1,8 +1,10 @@
 AF Gain help
 
-Comma decreases. Full stop increases. YAC announces the new percentage.
+Comma or Down Arrow decreases. Full stop or Up Arrow increases. YAC announces the new percentage.
 s) Hear the current step. Enter 1 to 100 percentage points and press Enter to save and use the new step. Blank Enter cancels.
-q) Return to Top Level. Changes are kept.
+Enter) Return to Top Level. Changes are kept.
+
+Q and unmapped keys report Invalid.
 
 ***
 End of help

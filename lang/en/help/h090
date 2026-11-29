@@ -1,0 +1,11 @@
+Change System Password help
+
+Y changes the password. Enter the current password, then the new one twice.
+A blank field and Enter cancel. Passwords stay hidden.
+s toggles SSH password sign-in. Enter your current password when asked.
+Change the starter password before enabling SSH.
+N cancels. Finishing returns to Top Level.
+
+***
+End of help
+***

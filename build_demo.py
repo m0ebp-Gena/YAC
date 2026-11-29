@@ -10,6 +10,7 @@ import json
 import ssl
 from datetime import date
 from modules.package_layout import copy_documents
+from modules.nexus_ft8 import COUNTRY_DATA
 
 root = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
@@ -49,7 +50,8 @@ subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
 destination = root / args.dist_dir / "YAC"
 for language in ("en", "de", "pl", "es"):
     shutil.copytree(root / "lang" / language, destination / "lang" / language, dirs_exist_ok=True)
-shutil.copytree(root / "rad_cmds", destination / "rad_cmds", dirs_exist_ok=True)
+shutil.copytree(root / "rad_cmds", destination / "rad_cmds", dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns(COUNTRY_DATA.name))
 shutil.copytree(root / "doc/supported-radios", destination / "doc/supported-radios", dirs_exist_ok=True)
 shutil.copyfile(root / "doc/CWKit-LICENSE.txt", destination / "doc/CWKit-LICENSE.txt")
 shutil.copyfile(root / "doc/decoder-controls.md", destination / "doc/decoder-controls.md")

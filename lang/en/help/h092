@@ -1,0 +1,21 @@
+WSPR help
+
+Use the radio’s WSPR dial frequency and receive mode before opening WSPR. YAC leaves the frequency and mode as set. A full receive cycle takes two minutes.
+
+s) Start or stop receiving.
+v) Read the latest decode.
+Comma or Down Arrow) Earlier decode.
+Full stop or Up Arrow) Later decode.
+c) Clear results.
+w) Read signal, frequency and mode.
+h) Read this help.
+b) Change to a WSPR band preset. Enter keeps it.
+q) Stop and return to Decoders.
+
+i) I was heard. Look up the last hour.
+k) Queue one beacon. Set power to 5 W or less.
+x) Cancel or stop the beacon.
+
+***
+End of help
+***

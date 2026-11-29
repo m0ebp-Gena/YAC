@@ -1,0 +1,148 @@
+YAC — Key bindings
+
+Confirmed selectors: open to read the current setting. Full stop or Up Arrow browses forward; comma or Down Arrow browses back. Enter applies and returns to Top Level. Q reports Invalid and leaves the pending choice unapplied.
+k, m, p, u, s a, s o, s r, s t, s v, c n, c i
+
+c p: CW Pitch. Full stop raises; comma lowers; p reads again.
+c v: Sidetone Volume. Full stop increases; comma decreases; v reads again. Automatically selects CW when needed. Enter keeps the mode and returns to Top Level.
+
+c k: Keyer Speed. Enter up to two digits; Enter applies. h gives help immediately. Clear any digits with Backspace and press Enter to cancel.
+
+c d: Break-in Delay. Full stop increases; comma decreases; d reads again. Enter keeps the setting and returns to Top Level.
+
+c: CW. n opens Break-in (Charlie November); i opens Internal Keyer (Charlie India); h gives help. From the CW menu, b (Bravo) returns to Top Level.
+
+Main v also reports Lock On, Dial Lock or Panel Lock when active. Lock Off is omitted. An unreadable supported lock reports Lock Unknown. Verify changes nothing.
+
+Opening a filter reads its current state without changing it. Off reports only Off. On reports its active adjustment value where applicable. Only a subsequent command changes the setting.
+
+
+
+Press one key at a time. Most commands do not need Enter.
+Commands depend on the connected radio's supported features.
+
+TOP LEVEL
+a          AF Gain
+b          Band selection
+c          CW menu
+d          Decoders: a Audio Setup, c CW, f FT8/FT4, r RTTY, w WSPR, h help, b Back to Top Level
+e          New frequency in MHz; type a value such as 7.103, then Enter
+f          Open Filters
+g          Get SWR: g measures once, then returns to top level; h gives help. Enter leaves without measuring. Connect an antenna first.
+h          Help
+i          Tone/code input (CTCSS/DCS where supported). h gives help. Blank Enter at number entry, or Enter at TX/Both, cancels.
+j          DX Spots: Enter tunes to the selected spot. b (Bravo) leaves the list for Top Level.
+k          Lock (Kilo, Top Level only)
+l          Split/repeater setup; l again turns it off. h then Enter inside for help
+m          Mode selection
+o          Offset: o alternates Receive and Transmit. c clears both; v verifies both; h helps; Enter keeps settings and returns.
+p          Preamplifier
+q          Open the quit prompt. Yankee quits. November cancels.
+r          RF Gain; Squelch in FM
+s          Open Settings
+t          Start tuning with the configured tuner
+u          Attenuator
+v          Verify attenuator, preamp, power and supported tuner status
+w          Where am I? Signal strength, frequency, mode and active FM tone/code
+x          Antennas: entry reads routing; repeat x cycles main antenna, r receive path, h help, Enter keeps routing and returns to Top Level
+Repeat w   Split/repeater receive/transmit frequencies and active FM tone/code; alternates with normal status
+z          Round frequency to the nearest 500 Hz
+Full stop  Increase frequency by the configured step
+Comma      Decrease frequency by the configured step
+
+SETTINGS — press s first
+s then p   Edit output power; type a value, then Enter. Blank cancels.
+s then r   Region
+s then s   Set the current mode's tuning step in hertz. Enter saves a number. Blank Enter cancels.
+s then t   Tuner
+s then v   Select VFO A/B or Main/Sub, where supported
+s then y   Speech and Braille
+b          Return from the Settings menu to Top Level
+
+INSIDE BAND SELECTION
+Full stop or Up Arrow    Move up
+Comma or Down Arrow      Move down
+h                       Help
+Enter                   Keep the band and return to Top Level
+Q or Kilo reports Invalid. Other supported command keys can leave the selection and start that command.
+
+Band selection starts at the current band. Icom and Kenwood band selection
+stops at each end; Yaesu follows the radio's band behavior.
+At an upper band limit, use comma to go down, or e to enter a frequency.
+
+INSIDE OFFSET CONTROL
+o          Offset: o alternates Receive and Transmit. c clears both; v verifies both; h helps; Enter keeps settings and returns.
+Full stop  Add 10 hertz
+Comma      Subtract 10 hertz
+Opening selects Receive without changing the radio. Full stop or Up Arrow adds 10 hertz. Comma or Down Arrow subtracts. Only c clears both offsets. v reads both effective values; an inactive side reports 0. Enter preserves current settings.
+
+Enter      Return to the top level
+
+
+NOTES
+From the Filters, CW, Decoders and Settings menus, b (Bravo) returns to Top Level and YAC announces Top Level. Q reports Invalid in those menus. At Top Level, q (Quebec) opens quit confirmation.
+Default steps: SSB 1000 Hz, CW 500 Hz, AM 2500 Hz, FM 12500 Hz.
+Tuner status describes the radio setting; independent tuners are not detected.
+Selecting a tuner does not start tuning. Turning ATAS off deselects ATAS.
+Power: configured watts for Yaesu/Kenwood; relative percentage for Icom.
+Unknown means the setting could not be read. Unsupported tuners are omitted.
+Only implemented commands are listed. Press h for help. In long help, Space advances and b (Bravo) returns to the current screen.
+
+a adjusts AF Gain. r adjusts Squelch in FM, RF Gain in other modes. Starts at the current radio value, shown as a rounded percentage. Full stop increases; comma decreases. In AF or RF Gain, s asks for the step in percentage points (1 to 100). Enter saves it for immediate use. Blank Enter cancels the step entry. Defaults are 6 for AF and 5 for RF. Squelch uses its own fixed step. Stops at each end without looping. Enter keeps the setting and returns to Top Level. Another command key leaves and starts that command.
+
+Power edit: whole watts; h then Enter for help; blank Enter cancels. Icom watt entries are estimated and converted to a relative percentage; v reports that percentage. Successful changes repeat the entered value, for example 33W Set, after write and readback. This confirms the requested setting, not measured output watts. After the power edit, use v at Top Level.
+
+FILTERS — press f first
+f then a   Auto Notch
+f then c   Contour
+f then k   Noise Blanker (Foxtrot Kilo)
+f then l   Low Cut
+f then n   Manual Notch
+f then p   Passband width
+f then r   Noise Reduction
+f then u   Upper Cut
+f then v   Verify active filters
+Full stop or Up Arrow    Increase the selected value
+Comma or Down Arrow      Decrease the selected value
+h                       Filter help
+Enter                   Finish the adjustment and stay in Filters
+b                       Return from the Filters menu to Top Level
+
+Noise Blanker: f then k reads the current On/Off state and, when On, its level without changing either. Inside the control, k toggles On/Off. Full stop increases level; comma decreases it. When off, navigation reports Off and leaves the level unchanged. Enter returns to Filters. Bravo returns from Filters to Top Level. h gives help. Levels use the radio scale, or percent where defined. Unknown status prevents a toggle. FTX-1 remembers the last on level observed by YAC, separately for Main/Sub; when none is known, On uses level 1. TS-590SG remembers the last observed NB1/NB2 selection; when none is known, On selects NB1. Unsupported radios or modes report Not supported.
+
+Noise Reduction: f then r reads the current state without changing it; r inside toggles. Full stop increases the setting; comma decreases it; endpoints do not loop. While Off, navigation leaves the setting unchanged and reports Off. Enter returns to Filters. Bravo returns from Filters to Top Level. h gives help. FTDX10/FT-710 levels are 1-15; FTX-1 levels 1-10, remembered separately per Main/Sub, with level 1 used if no previous on level is known. Icom levels are reported as percentages. Kenwood retains the last observed NR1/NR2 type; if unknown, On selects NR1. TS-590SG NR1 levels are 1-10. TS-480 NR1 offers Auto then 1-9; comma from 1 selects Auto. NR2 following time is 2-20 milliseconds. Nav follows the radio current NR type; it does not select the other type. Choose a different type on the radio if needed. Unsupported radios or modes report Not supported; unknown state prevents a toggle.
+
+In Kenwood FM mode, switching On selects NR1.
+
+Notch: f then a reads Auto Notch without changing it; a inside toggles. TS-480 uses Beat Cancel instead, retaining the last observed BC1/BC2 type, defaulting to BC1. f then n reads Manual Notch without changing it; n inside toggles. Full stop/comma raise/lower its frequency or position while On, stopping at endpoints. w inside Manual Notch cycles width. While Off, movement and w keep settings unchanged. Enter returns to Filters. Bravo returns from Filters to Top Level; h gives help. Yaesu reports 10-3200 hertz; Icom reports position 0-255; TS-590SG reports position 0-127. Width choices follow manufacturer names. Where Auto/Manual are mutually exclusive, switching one On switches the other Off. TS-590SG restores the last manual width observed by YAC; if none is known, first On uses and announces Normal. Select BC1/BC2 on the TS-480 radio if a different type is needed. Unsupported functions/modes report Not supported; unknown status prevents toggling. QMX has no documented notch control.
+
+Contour: f c reads current state without changing it; when On, reads frequency. Inside, c toggles On/Off. Navigation adjusts current frequency (10-3200 hertz). Inside Contour, l selects Contour level (-40 to +20, spoken as Dip/Neutral/Peak); w selects Contour width (1-11); c returns to frequency. When already on frequency, c toggles On/Off. Full stop increases and comma decreases the selected setting, stopping at endpoints. Off leaves settings unchanged. Enter returns to Filters, where l means Low Cut. Bravo returns from Filters to Top Level. Current settings are preserved on switching. FT-DX10, FT-710 and FTX-1 only; FTX-1 frequency/state follow selected Main/Sub, level/width are shared menu settings. APF is separate and is not altered.
+
+Filter Verify: f v lists switchable filters currently On for the current mode/receiver, using live readback. v inside any filter adjustment gives the same report without leaving the control. Off and unsupported filters are omitted; unreadable states are announced as unknown. If every applicable state is known and Off, says No switchable filters On. Passband width/low/upper cuts have no switchable On/Off state and are not included. FTX-1 reports Main or Sub. Verify changes no settings.
+
+Repeated v review: first v gives the filters-On summary. Further consecutive v presses show one applicable filter at a time, including Off or unknown, then return to the summary. Each status is read live. Any other command restarts the next v at the summary; a receive-mode or receiver change also restarts review. Bravo leaves the Filters menu. Inside an adjustment, Enter returns to Filters. Main v is unchanged.
+
+s then m   Mic Gain for current mode: full stop/comma adjust; v reads; h mode-specific help; Space opens optional ALC preparation where supported. November cancels preparation. Enter keeps gain. Manual PTT.
+
+s then a   AGC
+
+s then e   Speech Processor: read-only entry; e toggles; full stop/comma adjust while On. Kenwood i/o Input/Output. Space opens optional meter preparation. November cancels the preparation. In the processor control, November cancels and restores, and Enter keeps the setting. h gives help.
+
+In FM, w also reads active CTCSS/DCS on radios supported by i: tone/code, TX or Both, and DCS polarity. Off adds nothing. Unreadable signalling reports Tone/code unknown. FTX-1 follows Main/Sub. No settings are changed.
+
+d then a: Audio Setup. Down Arrow or comma cycles Receive, Playback and Drive Set. Up Arrow or full stop cycles in reverse. Enter opens the announced item. Romeo opens Receive, Papa opens Playback and Delta opens Drive Set directly. Drive Set uses the selected or saved playback device. In Drive Set, Charlie enables drive adjustment and Tango transmits the test. X-ray stops it early. Enter in a device list or Drive Set asks Save Changes Y/N? Yankee saves and November discards. Both close Audio Setup and leave you in Decoders. Bravo from a device list stages the selection and returns to Audio Setup. Bravo at Audio Setup discards pending choices and returns to Decoders. From the Decoders menu, b returns to Top Level. In FT8/FT4 (Delta Foxtrot), b (Bravo) opens Digital Band. Full stop or Up Arrow tunes the next band preset for the selected mode. Comma or Down Arrow tunes the previous preset. Enter keeps the frequency and returns to FT8/FT4. In FT8/FT4 or WSPR (Delta Whiskey), q (Quebec) returns to Decoders. Native CW: TS-590SG. Native RTTY: IC-705. Audio CW is experimental; see doc/decoder-controls.md.
+
+s y: Speech and Braille. Full stop, Up Arrow or b browses forward. Comma or Down Arrow browses back. Enter applies and saves the selected mode for future boots. h gives help.
+s l: Choose a speech voice. Enter previews it. Yankee keeps the previewed voice. November returns to the chooser. Bravo leaves the chooser with the saved voice. During first-run setup, use Quebec to leave and continue setup. Mike opens More Voices. Bravo returns to installed voices from the list or download prompt. Sierra opens speaker selection for a multi-speaker voice. Bravo goes back during normal operation, and Quebec goes back during first-run setup.
+s o: Automatic radio power.
+h Help; r Rate; v Volume; p Pitch; u Punctuation; . increase; , decrease; t Test; d Defaults; q Back. Every adjustment applies and saves immediately. Rate is selected on entry. Rate and pitch range from 0 to 9; volume from 1 to 9. Punctuation is None, Some, Most or All. q returns and keeps changes. d immediately restores YAC defaults: rate 2, volume 5, pitch 5, punctuation Some. t displays a test sentence using the current settings. System volume, braille and other Speakup preferences are unchanged.
+
+s u: Update YAC. Announces Looking. No Internet or No Update returns to Top Level. Update Found asks Read Notes Y/N?, then Update Y/N?. y accepts; n skips notes or declines installation. b cancels the check or prompt. In long release notes, Space advances and b returns to the update prompt.
+
+s c: Change System Password on the Raspberry Pi image. At the opening prompt, November cancels.
+
+s w: Wi-Fi setup is available only on the Raspberry Pi image. Use your operating system Wi-Fi settings here. Wi-Fi setup. Country, network name and password. Blank Enter at the network name cancels. At the password, press Enter to reach confirmation. Punctuation and letters are literal. At Connect Y/N?, November cancels and returns to Top Level. Press Sierra Whiskey to start again.
+
+s i: Radio info. Reads identity and connection details, one value per line. The report appears at Top Level. No settings change.
+
+CW decoder: z requests Zero In where supported, matches decoder pitch to the radio, and announces frequency/pitch. Retuning is kept; signal lock is not confirmed.

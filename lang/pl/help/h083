@@ -1,0 +1,15 @@
+Pomoc wyboru głosu
+
+Kropka i przecinek przewijają głosy.
+i odczytuje region, jakość, płeć i rozmiar.
+Skróty głosów: l niska, m średnia, h wysoka, x bardzo niska.
+s wybiera mówcę w modelu z kilkoma mówcami.
+Enter lub cyfra odtwarza głos.
+Y zapisuje głos i odczytuje stan radia. N wraca do wyboru.
+b zachowuje obecny głos.
+m otwiera więcej głosów. Pobieranie wymaga Internetu.
+l otwiera poziomy aktywnej mowy.
+
+***
+Koniec pomocy
+***

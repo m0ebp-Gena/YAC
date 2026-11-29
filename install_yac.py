@@ -122,14 +122,20 @@ def main(source=None, home=None, update=False, pi=False):
     try:
         destination.mkdir(parents=True, exist_ok=True)
         copy_changed(source / "yac.py", destination / "yac.py")
-        from modules.nexus_ft8 import BUNDLED_ENGINES, engine_target
+        from modules.nexus_ft8 import BUNDLED_ENGINES, BUNDLED_WSPR_ENGINES, engine_target
         target = engine_target()
-        excluded = {source / path.parent for name, path in BUNDLED_ENGINES.items() if name != target}
+        engines = set(BUNDLED_ENGINES.items()) | set(BUNDLED_WSPR_ENGINES.items())
+        excluded = {source / path.parent for name, path in engines if name != target}
         copy_changed(source / 'modules', destination / 'modules', excluded=excluded)
         for name in ("lang", "rad_cmds"):
             copy_changed(source / name, destination / name)
-        if (engine := BUNDLED_ENGINES.get(target)) and (source / engine).is_file():
-            (destination / engine).chmod(0o755)
+        for name, engine in engines:
+            if name == target and (source / engine).is_file():
+                (destination / engine).chmod(0o755)
+                for tool in ('rigctl', 'rigctld'):
+                    relative = engine.parent / 'hamlib' / tool
+                    if (source / relative).is_file():
+                        (destination / relative).chmod(0o755)
         if (source / 'doc/supported-radios').is_dir():
             copy_changed(source / 'doc/supported-radios', destination / 'doc/supported-radios')
         for directory in ('English', 'Deutsch', 'Espanol', 'Polski'):

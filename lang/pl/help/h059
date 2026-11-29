@@ -2,7 +2,10 @@ Pomoc: Redukcja szumów
 
 r) Włącz lub wyłącz redukcję szumów.
 Gdy jest włączona, przecinek zmniejsza poziom; kropka go zwiększa.
-q) Zakończ i wróć do Filtrów. Zmiany zostają zachowane.
+Enter) Zakończ i wróć do Filtrów. Zmiany zostają zachowane.
+
+Kropka lub strzałka w górę przechodzi dalej. Przecinek lub strzałka w dół cofa.
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
 
 ***
 Koniec pomocy

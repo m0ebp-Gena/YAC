@@ -5,3 +5,5 @@ Again, not necessary to press enter unless it is at the end of a frequency / ton
 Perhaps indicate an edit field by presenting a letter e as the prompt.
 This may mean creating a new yac.py, if so call it yac-lite.py
 Same for ini
+
+Movement controls follow general.rules 4b–4c for full stop, comma, arrows, Enter, Invalid and contextual help.

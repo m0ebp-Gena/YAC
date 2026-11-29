@@ -1,0 +1,13 @@
+Ayuda para elegir voz
+
+Punto y coma recorren las voces.
+i lee región, calidad, género y tamaño.
+Sufijos de voz: l baja, m media, h alta, x muy baja.
+s elige un locutor en un modelo con varios locutores.
+Intro o un número reproduce la voz.
+Y la guarda. N vuelve al selector.
+q conserva la voz actual.
+
+***
+Fin de la ayuda
+***

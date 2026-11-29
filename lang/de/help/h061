@@ -2,7 +2,10 @@ Hilfe: Beat Cancel
 
 a) Beat Cancel ein- oder ausschalten.
 Beat Cancel unterdrückt Dauertöne. Der gewählte Typ bleibt beim Aus- und Einschalten erhalten.
-q) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+Eingabe) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+
+Punkt oder Pfeil nach oben geht weiter. Komma oder Pfeil nach unten geht zurück.
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

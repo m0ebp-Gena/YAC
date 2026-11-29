@@ -1,19 +1,19 @@
 Ayuda: Actualizaciones de YAC
 
 Actualizar YAC
-Se requiere una conexión a internet. YAC busca en GitHub la última versión. Si hay una versión más reciente, puede leer sus notas y decidir si desea descargarla e instalarla. Si ya tiene la última versión, YAC anuncia Sin novedades y vuelve a Ajustes.
+Se requiere una conexión a internet. YAC busca en GitHub la última versión. Si hay una versión más reciente, puede leer sus notas y decidir si desea descargarla e instalarla. Si ya tiene la última versión, YAC anuncia Sin novedades y vuelve al nivel principal.
 
-YAC pregunta primero por su propia actualización. Después ofrece un decodificador FT8 y FT4 compatible si no hay ninguno configurado, incluso si YAC está al día. Pulse y para descargarlo y verificarlo, o n para omitirlo. Si acepta ambos, YAC instala primero su actualización. Pulse q para cancelar.
+Al aceptar una actualización de YAC también se actualiza Nexus, si ya está instalado y hay una versión nueva. Nexus sigue siendo opcional. YAC pide confirmación antes de instalarlo por primera vez o de actualizar solo Nexus.
 
 Buscando: comprobando si hay actualización.
 Nueva versión: pregunta Notas Y/N?. Tras leer u omitir las notas, pregunta Update Y/N?.
-Sin internet: no se pudo acceder a GitHub; vuelve a Ajustes.
-Sin novedades: no hay versión posterior; vuelve a Ajustes.
+Sin internet: no se pudo acceder a GitHub; vuelve al nivel principal.
+Sin novedades: no hay versión posterior; vuelve al nivel principal.
 
 h: leer esta ayuda de nuevo.
-n: omitir notas en Notas Y/N?; rechazar instalación y volver a Ajustes en Update Y/N?.
-q: cancelar y volver a Ajustes. En las notas, q solo sale de las notas.
-r: leer las notas otra vez. En notas largas, Espacio avanza y q sale. Después aparece Update Y/N?.
+n: omitir notas en Notas Y/N?; rechazar instalación y volver al nivel principal en Update Y/N?.
+b: cancelar la búsqueda o la pregunta y volver al nivel principal. En las notas, b vuelve a la pregunta de actualización.
+r: leer las notas otra vez. En notas largas, Espacio avanza y b sale. Después aparece Update Y/N?.
 y: leer notas en Notas Y/N?. En Update Y/N?, descargar, verificar e instalar, y reiniciar YAC.
 
 La radio sigue conectada hasta iniciar la instalación. Se conservan los ajustes. No permite instalar archivos locales. En el Pi no actualiza auxiliares separados ni el arranque.

@@ -2,7 +2,10 @@ Low Cut help
 
 Comma lowers the lower edge; full stop raises it.
 p) Select Upper Cut.
-q) Finish and return to Filters. Changes are kept.
+Enter) Finish and return to Filters. Changes are kept.
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Q and unmapped keys report Invalid.
 
 ***
 End of help

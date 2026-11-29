@@ -32,4 +32,4 @@ YAC utiliza su lector de pantalla y línea braille habituales en el terminal. La
 
 Actualizaciones: s y después u. Puede leer u omitir las novedades antes de aceptar. Si algo falla, anote versión de prueba, plataforma, radio y lo ocurrido. Contacto: m0ebp.gena@gmail.com. Revise los datos personales de los registros antes de compartirlos.
 
-Región: predeterminada 1. s y r elige la ubicación de la radio; r recorre 1, 2, 3 y guarda. q vuelve a Ajustes. SWR: g abre, otra g mide. Conecte antes una antena y compruebe que la frecuencia esté libre. h ayuda; q vuelve.
+Región: predeterminada 1. s y luego r abre la selección de ubicación. Punto o flecha arriba avanza. Coma o flecha abajo retrocede. Intro guarda y vuelve al nivel principal. SWR: g abre, otra g mide. Conecte antes una antena y compruebe que la frecuencia esté libre. h ayuda. Intro sale sin medir.

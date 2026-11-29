@@ -55,16 +55,35 @@ def show_step_size_prompt(root: Path, language: str, mode: str, value: int) -> N
     sys.stdout.flush()
 
 
-def show_response(response: str) -> None:
+def show_response(response: str, *, movement: bool = False) -> None:
     global _response_open
     if response:
         # Keep the terminal cursor on the response so cursor-following braille
         # displays leave that response under the user's fingertips. The next
         # request starts a new transcript line after its key has been read.
         finish_response()
-        sys.stdout.write(response)
+        write_movement = getattr(sys.stdout, "write_movement", None) if movement else None
+        if write_movement is None:
+            sys.stdout.write(response)
+        else:
+            write_movement(response)
         sys.stdout.flush()
         _response_open = True
+
+
+TOP_LEVEL_COMMANDS = frozenset('abcdefgijlmoprstuvwxz')
+
+
+def show_invalid(root: Path, language: str) -> None:
+    show_response(label(root, language, 'l356', 'Invalid'))
+
+
+def show_adjustment(root, language, response):
+    """Replace older adjustment speech while keeping status errors in the queue."""
+    if response:
+        failures = (label(root, language, key)
+                    for key in ('l050', 'l061', 'l072', 'l127', 'l129', 'l356', 'l373', 'l374'))
+        show_response(response, movement=not any(text and response.startswith(text) for text in failures))
 
 
 def show_stream(text: str) -> None:

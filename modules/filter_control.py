@@ -207,10 +207,10 @@ def control(yac, root, radio, language, call, read_key, watch):
             continue
         if key != 'v':
             filter_review.reset()
-        if key == 'q':
-            if not adjusting:
-                chat_int.show_back(root, language)
-                return None
+        if key == 'b' and not adjusting:
+            chat_int.show_back(root, language)
+            return None
+        if adjusting and key in {'\r', '\n'}:
             chat_int.show_done(root, language)
             adjusting = None
         elif key == 'h':
@@ -218,7 +218,7 @@ def control(yac, root, radio, language, call, read_key, watch):
             chat_int.show_response(help_int.get_help(root, language, topic))
         elif key == 'v':
             chat_int.show_response(filter_review.next(yac, root, radio, language))
-        elif key == 'b' and adjusting in {None, 'b'}:
+        elif key == 'k' and adjusting in {None, 'b'}:
             toggle = adjusting == 'b'
             adjusting = 'b'
             chat_int.show_response(noise_blanker.operate(yac, root, radio, language, toggle=toggle))
@@ -245,7 +245,7 @@ def control(yac, root, radio, language, call, read_key, watch):
             spec, error = _profile(yac, radio, feature) if feature else (None, 'l129')
             if error:
                 # Keep the same nesting as every other filter, even when
-                # unsupported or unreadable. q must finish this control first.
+                # unsupported or unreadable. Enter must finish this control first.
                 adjusting = adjusting or 'p'
                 response = yac._radio_error(root, radio, language) if error == 'l050' else settings._label(yac, root, language, error)
             else:
@@ -255,8 +255,8 @@ def control(yac, root, radio, language, call, read_key, watch):
         elif not adjusting and key in {'l', 'u'}:
             adjusting = key
             chat_int.show_response(adjust(yac, root, radio, language, key=key))
-        elif adjusting and key in {yac.UP_KEY, yac.DOWN_KEY}:
-            direction = 1 if key == yac.UP_KEY else -1
+        elif adjusting and key in {yac.UP_KEY, yac.DOWN_KEY, "up", "down"}:
+            direction = 1 if key in {yac.UP_KEY, "up"} else -1
             if adjusting in {'b', 'r'}:
                 module = noise_blanker if adjusting == 'b' else noise_reduction
                 response = module.operate(yac, root, radio, language, direction=direction)
@@ -266,6 +266,8 @@ def control(yac, root, radio, language, call, read_key, watch):
                 response = notch_control.operate(yac, root, radio, language, adjusting, direction=direction)
             else:
                 response = adjust(yac, root, radio, language, direction, key=adjusting)
-            chat_int.show_response(response)
-        else:
+            chat_int.show_adjustment(root, language, response)
+        elif not adjusting and key in chat_int.TOP_LEVEL_COMMANDS:
             return key
+        else:
+            chat_int.show_invalid(root, language)

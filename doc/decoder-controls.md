@@ -108,13 +108,20 @@ https://www.kenwood.com/i/products/info/amateur/pdf/ts590_g_pc_command_e_rev2.pd
 Start failures show concise translated guidance; detailed diagnostics use the
 YAC log. No decoder commands set PTT, operating frequency, mode or RF power.
 
-Guided receive audio setup
--------------------------
-Use d a after installing the optional audio dependency. Full stop/comma browse
-input devices, c selects a physical channel, v measures one second of audio,
-e validates 48 kHz float32 support and saves the choice, q returns without
-saving the current browsing choice. h gives translated help. No playback
-stream is opened, no system defaults are changed, no audio is played or saved.
+Audio Setup
+-----------
+Open Audio Setup with d a. Down Arrow or comma cycles Receive, Playback and
+Drive Set. Up Arrow or full stop goes in reverse. Enter opens the announced
+option. In Receive, use c to select a physical channel and v to measure one
+second of audio. In either device list, b stages the choice and returns to
+Audio Setup.
+
+R opens Receive, p opens Playback and d opens Drive Set directly. Drive Set uses the selected or saved playback device. In Drive Set,
+c enables drive adjustment, t transmits the test and x stops it early.
+Enter in a device list or Drive Set asks Save Changes Y/N? Y saves and n
+discards. Both close Audio Setup and leave the Decoders menu open.
+
+H gives contextual help. Setup leaves the system audio defaults alone.
 Opening setup preserves existing audio CW capture. An explicit level check or
 save stops audio CW capture before using that input;
 restart capture explicitly. Native CAT CW/RTTY capture is not stopped.

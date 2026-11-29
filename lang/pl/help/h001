@@ -4,8 +4,8 @@ Aby uzyskać pomoc dotyczącą funkcji lub podmenu, otwórz je i naciśnij h.
 
 Zmiana częstotliwości
 
-Przecinek) Zmniejsz częstotliwość
-Kropka) Zwiększ częstotliwość
+Przecinek lub strzałka w dół) Zmniejsz częstotliwość
+Kropka lub strzałka w górę) Zwiększ częstotliwość
 Naciśnij s s, aby ustawić krok strojenia.
 
 Podmenu
@@ -35,7 +35,7 @@ u) Tłumik
 v) Sprawdź stan
 w) Gdzie jestem? Odczytaj sygnał, częstotliwość i tryb.
 x) Anteny
-z) Zaokrąglij częstotliwość do najbliższego kHz
+z) Zaokrąglij częstotliwość do najbliższej wielokrotności 500 Hz
 
 ***
 Koniec pomocy

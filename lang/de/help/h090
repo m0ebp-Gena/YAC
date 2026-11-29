@@ -1,0 +1,11 @@
+Hilfe zur Passwortänderung
+
+Y ändert das Passwort. Geben Sie das aktuelle und zweimal das neue ein.
+Leeres Feld und Enter brechen ab. Die Passwörter bleiben verborgen.
+s schaltet den SSH-Passwortzugang um. Geben Sie Ihr aktuelles Passwort ein.
+Ändern Sie das Startpasswort vor dem Aktivieren von SSH.
+N bricht ab. Danach folgt die Hauptebene.
+
+***
+Ende der Hilfe
+***

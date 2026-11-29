@@ -42,6 +42,7 @@ CALIBRATIONS: dict[str, Sequence[tuple[int, float]]] = {
     "ic-9700": ICOM_IC705_CALIBRATION,
     # IC-7600 manual specifies the same S0/S9/S9+60 raw endpoints.
     "ic-7600": ICOM_IC705_CALIBRATION,
+    "ic-7610": ICOM_IC705_CALIBRATION,
 }
 
 

@@ -3,7 +3,10 @@ Contour level help
 While On, comma decreases the level; full stop increases it.
 c) Return to frequency. Press c again there to turn Contour On or Off.
 w) Select width.
-q) Finish and return to Filters. Changes are kept.
+Enter) Finish and return to Filters. Changes are kept.
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Q and unmapped keys report Invalid.
 
 ***
 End of help

@@ -1,8 +1,10 @@
 Pomoc wzmocnienia RF
 
-Przecinek zmniejsza. Kropka zwiększa. YAC podaje nową wartość w procentach.
+Przecinek lub strzałka w dół zmniejsza. Kropka lub strzałka w górę zwiększa. YAC podaje nową wartość w procentach.
 s) Odczytaj bieżący krok. Wpisz od 1 do 100 punktów procentowych i naciśnij Enter, aby zapisać i użyć nowego kroku. Pusty Enter anuluje.
-q) Wróć do poziomu głównego. Zmiany są zachowane.
+Enter) Wróć do poziomu głównego. Zmiany zostają zachowane.
+
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
 
 ***
 Koniec pomocy

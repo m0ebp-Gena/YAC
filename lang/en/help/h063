@@ -2,7 +2,10 @@ Filter help: setting unreadable
 
 The current setting could not be read. No setting has been changed.
 Try the filter again when the radio responds.
-q) Finish and return to Filters. Changes are kept.
+Enter) Finish and return to Filters. Changes are kept.
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Q and unmapped keys report Invalid.
 
 ***
 End of help

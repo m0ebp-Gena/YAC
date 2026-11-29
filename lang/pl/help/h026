@@ -1,16 +1,15 @@
 Pomoc: Konfiguracja Wi-Fi
 
-Konfiguracja Wi-Fi: s w z menu głównego. Nic nie jest stosowane przed potwierdzeniem połączenia Spacją.
+Konfiguracja Wi-Fi: s w z menu głównego. Nic nie jest stosowane przed potwierdzeniem połączenia klawiszem y.
 
-Anulowano: anulowano wpisywanie lub nazwa sieci była pusta. Wpisane dane są odrzucane; powrót do Ustawień. Powtórz tam w lub s w z menu głównego.
-Ctrl+C: anuluje w każdym polu. Przy potwierdzeniu anuluje także q.
-e: przy potwierdzeniu wraca do pól do edycji.
+Anulowano: anulowano wpisywanie lub nazwa sieci była pusta. Wpisane dane są odrzucane; powrót do menu głównego. Powtórz s w.
+Aby anulować, zostaw pustą nazwę sieci i naciśnij Enter. Przy haśle naciśnij Enter, a przy Połączyć Y/N? n.
 h: przy Kraju wpisz h i Enter; przy potwierdzeniu naciśnij h. Pomoc wraca do tego samego pola.
 Hasło: wpisywanie ukryte; echo klawiszy Speakup chwilowo wyłączone i potem przywrócone. Puste oznacza sieć otwartą, nie anulowanie. h, q, spacje i interpunkcja w nazwie sieci i haśle są zwykłymi znakami.
 Kraj: wpisz dwuliterowy kod. UK jest akceptowane jako GB. Pusty Enter zachowuje bieżący kraj, jeśli istnieje.
 Łączenie: połączenie w toku; może potrwać dwie minuty.
 Nazwa sieci: dokładna SSID, od 1 do 32 bajtów UTF-8, bez znaków sterujących. Pusty Enter anuluje.
-Nieprawidłowe: wpis nie został przyjęty. Żądanie kończy się, a wpisane dane są odrzucane. Powrót do Ustawień; powtórz w z prawidłowymi danymi.
+Nieprawidłowe: błędne pole kończy konfigurację. Nieprzypisany klawisz pozostawia pytanie otwarte.
 Połączono: Wi-Fi połączone i zapisane; nie potwierdza dostępu do internetu.
 y: przy potwierdzeniu łączy i zapisuje. Do tego momentu anulowanie lub nieprawidłowy wpis nie zmieniają połączenia.
 
@@ -20,7 +19,7 @@ Nie udało się ustawić kraju WLAN.
 Nie znaleziono sieci. Sprawdź dokładny SSID, router i sygnał.
 Połączenie nieudane. Sprawdź hasło i sygnał. Poprzednia zapisana sieć została zachowana.
 Nie można przygotować prywatnego wpisywania. Nie poproszono o hasło.
-Przy Połączyć Y/N? y łączy z podanymi danymi i zapisuje je. n wraca do edycji; q anuluje bez łączenia.
+Przy Połączyć Y/N? y łączy z podanymi danymi i zapisuje je. n anuluje i wraca do poziomu głównego. Naciśnij s w, aby spróbować ponownie.
 
 ***
 Koniec pomocy

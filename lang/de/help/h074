@@ -1,25 +1,41 @@
-Hilfe zum FT8- und FT4-Empfang
+Hilfe zu FT8 und FT4
 
-Den Funkeingang unter Empfangsaudio auswählen. Unter Linux und Mac wählt
-YAC bei Bedarf ein reines Wiedergabegerät. Ein Locator ist erforderlich.
+Empfangen
 
-Beim Öffnen stimmt YAC im aktuellen Band auf die Vorgabefrequenz ab
-und startet die Decodierung. Ohne Vorgabe mit e abstimmen und mit s starten.
+Optionale FT8/FT4-Unterstützung mit s u installieren.
 
-Beim Lesen wird für Meldungen mit gültigem Locator in allen Filtermodi die geschätzte Entfernung angegeben.
+Beim Öffnen stellt YAC die Vorwahl für das Band ein und beginnt zu dekodieren.
+Ohne Vorwahl mit e abstimmen und mit s starten.
 
-b) Band. Auf die Empfangsfrequenz der digitalen Betriebsart abstimmen.
-d) Digitale Betriebsart. FT8 oder FT4 wählen.
-e) Frequenz in MHz eingeben.
-f) Decodierte Meldungen filtern.
-m) Funkbetriebsart wählen.
-s) Decodierung starten oder stoppen.
-v) Neueste Meldung lesen.
-w) Wo bin ich? Signal, Frequenz und Betriebsart abfragen.
-Komma) Vorherige Meldung lesen.
-Punkt) Nächste Meldung lesen.
+YAC ändert die Betriebsart des Funkgeräts nicht automatisch.
+m) Betriebsart des Funkgeräts wählen.
+d) FT8 oder FT4 wählen und die Vorwahl auf diesem Band einstellen.
+b) Band wechseln und die Vorwahl für FT8 oder FT4 einstellen.
+e) Eine eigene Frequenz in MHz eingeben.
+
+s) Dekodierung starten oder stoppen.
+f) Ergebnisse filtern.
 c) Ergebnisse löschen.
-q) Decodierung stoppen und zurückkehren. Betriebsart und Ergebnisse bleiben für diese YAC-Sitzung erhalten.
+v) Neuestes Kurzergebnis lesen.
+Komma / Pfeil nach unten) Vorheriges Kurzergebnis.
+Punkt / Pfeil nach oben) Nächstes Kurzergebnis.
+t) Vollständiges Ergebnis lesen und an derselben Position bleiben.
+w) Signal, Frequenz und Betriebsart des Funkgeräts lesen.
+q) Dekodierung stoppen und zu den Decodern zurückkehren.
+
+Kurzergebnisse zeigen das Länderpräfix und + oder - beim Signalwert.
+Das vollständige Ergebnis zeigt Originalmeldung, UTC-Zeit, Modus,
+vollen Ländernamen, eingestellte Frequenz und Entfernung, soweit verfügbar.
+
+x) FT8/FT4-Senden in der Engine stoppen.
+
+Senden
+
+k) Bis zu zweimal CQ rufen. x stoppt.
+
+r) Auf passenden CQ-Ruf warten und einen Kontakt versuchen. Verwendet den gespeicherten Pegel. Nexus steuert das Funkgerät. x stoppt.
+
+YAC stoppt nach zwei unbeantworteten Rufen oder wenn die Station jemand anderem antwortet.
 
 ***
 Ende der Hilfe

@@ -2,11 +2,11 @@ Hilfe zum Frequenzversatz
 
 Der Frequenzversatz öffnet mit Empfang.
 o) Zwischen Empfang und Senden wechseln.
-Punkt) Gewählten Versatz um 10 Hz erhöhen.
-Komma) Gewählten Versatz um 10 Hz verringern.
+Punkt oder Pfeil nach oben) Gewählten Versatz um 10 Hz erhöhen.
+Komma oder Pfeil nach unten) Gewählten Versatz um 10 Hz verringern.
 v) Beide Versätze abfragen. Ein inaktiver Versatz wird als null gemeldet.
 c) Beide Versätze löschen und ausschalten.
-q) Zur Hauptebene zurückkehren und die Einstellungen behalten.
+Eingabe) Zur Hauptebene zurückkehren und die Einstellungen behalten.
 
 ***
 Ende der Hilfe

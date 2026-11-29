@@ -1,8 +1,11 @@
 Hilfe: Störaustaster
 
-b) Störaustaster ein- oder ausschalten.
+k) Störaustaster ein- oder ausschalten.
 Bei Ein verringert Komma den Pegel; Punkt erhöht ihn.
-q) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+Eingabe) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+
+Punkt oder Pfeil nach oben geht weiter. Komma oder Pfeil nach unten geht zurück.
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

@@ -1,0 +1,13 @@
+eSpeak Levels help
+
+p selects pitch.
+r selects rate in words per minute.
+Full stop raises. Comma lowers.
+Enter finishes. Changes are saved.
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Q and unmapped keys report Invalid.
+
+***
+End of help
+***

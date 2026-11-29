@@ -66,26 +66,4 @@ def tune(yac, root, radio, language, *, polls=120, interval=0.5):
 
 
 def control(yac, root, radio, language, read_key, watch=None):
-    """Read on entry; stay in tuner selection until q returns to Settings."""
-    from modules import chat_int, help_int
-    spec = settings.catalog(root, radio, yac).get('tuner')
-    if spec is None:
-        chat_int.show_response(settings._label(yac, root, language, 'l129'))
-        return
-    chat_int.show_response(settings.describe(yac, root, radio, language, 'tuner', spec))
-    while True:
-        try:
-            key = read_key().casefold()
-        except (EOFError, KeyboardInterrupt):
-            chat_int.show_done(root, language)
-            return
-        if watch is not None and watch.lost:
-            return
-        if key in ('.', ','):
-            chat_int.show_response(settings.cycle(yac, root, radio, language, 'tuner',
-                                                 direction=-1 if key == ',' else 1))
-        elif key == 'h':
-            chat_int.show_response(help_int.get_help(root, language, 'h037'))
-        elif key == 'q':
-            chat_int.show_done(root, language)
-            return
+    return settings.select(yac, root, radio, language, 'tuner', read_key, watch, 'h037')

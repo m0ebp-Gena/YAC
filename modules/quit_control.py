@@ -12,7 +12,7 @@ def confirm(root, language, read_key):
             key = 'n'
         if key == 'y':
             return True
-        if key in {'n', 'q'}:
+        if key == 'n':
             chat_int.show_response(chat_int.label(root, language, 'l353', 'Quit cancelled.'))
             return False
         if key:

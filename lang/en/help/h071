@@ -1,9 +1,10 @@
 Preamplifier help
 
-Full stop or p) Select the next setting.
-Comma) Select the previous setting.
-q) Return to Top Level and keep the setting.
-Another command key keeps the setting and runs that command.
+Comma or Down Arrow selects the previous choice.
+Full stop or Up Arrow selects the next choice.
+Enter applies the choice and leaves the control.
+
+Q and unmapped keys report Invalid.
 
 ***
 End of help

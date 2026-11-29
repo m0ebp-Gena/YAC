@@ -2,8 +2,8 @@ Pomoc dekodowania RTTY
 
 h Wyświetla tę pomoc.
 n Czyści odebrany tekst.
-Przecinek czyta wcześniejszy, kropka późniejszy tekst, po 60 znaków.
-q Wraca do menu dekoderów; odbiór trwa dalej.
+Przecinek lub strzałka w dół czyta wcześniejszy tekst. Kropka lub strzałka w górę czyta późniejszy tekst, po 60 znaków.
+b Wraca do menu dekoderów; odbiór trwa dalej.
 s Rozpoczyna lub zatrzymuje odbiór.
 v Odczytuje najnowszy tekst.
 

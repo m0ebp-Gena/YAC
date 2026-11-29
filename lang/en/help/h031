@@ -2,7 +2,10 @@ Passband width help
 
 Comma narrows the passband width; full stop widens it.
 From Default, full stop selects the narrowest numeric width; comma selects the widest.
-q) Finish and return to Filters. Changes are kept.
+Enter) Finish and return to Filters. Changes are kept.
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Q and unmapped keys report Invalid.
 
 ***
 End of help

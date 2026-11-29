@@ -71,13 +71,14 @@ def _edit_step(yac, root, radio, language, key, gain_steps, watch):
     prompt = chat_int.label(root, language, 'l432', 'Step {value}?')
     chat_int.finish_response()
     try:
-        entered = input(prompt.format(value=gain_steps[name]) + ' ').strip()
+        print(prompt.format(value=gain_steps[name]), end=' ', flush=True)
+        entered = input().strip()
     except (EOFError, KeyboardInterrupt):
         print()
         entered = ''
     if watch.lost:
         return
-    if not entered or entered.casefold() == 'q':
+    if not entered:
         chat_int.show_response(settings._label(yac, root, language, 'l355'))
         return
     value = _step_value(entered)
@@ -106,10 +107,10 @@ def control(yac, root, radio, language, key, call, read_key, watch):
         pressed = pressed.casefold()
         if not pressed:
             continue
-        if pressed in {yac.UP_KEY, yac.DOWN_KEY}:
+        if pressed in {yac.UP_KEY, yac.DOWN_KEY, "up", "down"}:
             chat_int.show_request(call, pressed)
-            chat_int.show_response(adjust(yac, root, radio, language, key,
-                                         1 if pressed == yac.UP_KEY else -1, gain_steps))
+            chat_int.show_adjustment(root, language, adjust(
+                yac, root, radio, language, key, 1 if pressed in {yac.UP_KEY, "up"} else -1, gain_steps))
         elif pressed == 's':
             chat_int.show_request(call, pressed)
             _edit_step(yac, root, radio, language, key, gain_steps, watch)
@@ -122,9 +123,13 @@ def control(yac, root, radio, language, key, call, read_key, watch):
                 chat_int.show_response(settings._label(yac, root, language, 'l129'))
             else:
                 chat_int.show_response(help_int.get_help(root, language, GAIN_HELP[name]))
-        elif pressed == 'q':
-            chat_int.show_done(root, language)
-            chat_int.show_request(call, pressed)
-            return None
-        else:
+        elif pressed in {'\r', '\n'}:
+            name, _ = _feature(yac, root, radio, key)
+            if name in ('af_gain', 'rf_gain', 'squelch'):
+                chat_int.show_back(root, language)
+                return None
             return pressed
+        elif pressed in chat_int.TOP_LEVEL_COMMANDS:
+            return pressed
+        else:
+            chat_int.show_invalid(root, language)

@@ -366,13 +366,15 @@ def control(yac, root, radio, language, read_key=None):
             read_key = lang_sel.read_key
         while True:
             key = read_key().casefold()
-            if key == 'q':
-                chat_int.show_done(root, language)
+            if key in {'\r', '\n'}:
+                chat_int.show_back(root, language)
                 return
             if key == 'h':
                 chat_int.show_response(help_int.get_help(root, language, 'h011'))
             elif key == 'l':
                 break
+            elif key:
+                show('l356')
         # Re-read after the user's explicit request, including physical changes.
         backend = Radio(yac, root, radio).prepare()
         if backend.on:
@@ -394,9 +396,13 @@ def control(yac, root, radio, language, read_key=None):
             except (EOFError, KeyboardInterrupt):
                 print()
                 return
-            if not entered or entered.casefold() == 'q':
-                chat_int.show_done(root, language)
+            if not entered:
+                chat_int.show_back(root, language)
                 return
+            if entered.casefold() == 'q':
+                show('l356')
+                entered = None
+                continue
             if entered.casefold() == 'h':
                 chat_int.show_response(help_int.get_help(root, language, 'h011'))
                 entered = None

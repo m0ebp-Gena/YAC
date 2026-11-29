@@ -6,3 +6,5 @@ S 7 7.159 LSB
 Do not echo command keys. Display processed radio responses on separate lines, keeping the cursor at the end of each response until the next action. Keep editable numeric values visible, as in the accepted test, and use e: for frequency entry. Keep the localized step-size question to identify the value being edited.
 Use the saved name in the opening welcome and closing goodbye only. When the user presses q, display the localized goodbye followed by the saved name (for example Bye Gena), and close the radio cleanly.
 Notice that the chat interface only requires a press of the enter key to indicate the user has finished entering a frequency. There may be other occasions when the user is required to press the enter key. But pressing enter should be avoided unless necessary.
+
+Movement controls follow general.rules 4b–4c for full stop, comma, arrows, Enter, Invalid and contextual help.

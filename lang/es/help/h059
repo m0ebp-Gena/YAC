@@ -2,7 +2,10 @@ Ayuda: Reducción de ruido
 
 r) Activar o desactivar la reducción de ruido.
 Mientras está activada, coma reduce el nivel; punto lo aumenta.
-q) Terminar y volver a Filtros. Los cambios se conservan.
+Intro) Terminar y volver a Filtros. Los cambios se conservan.
+
+Punto o flecha arriba avanza. Coma o flecha abajo retrocede.
+Q y las teclas sin función indican Inválido.
 
 ***
 Fin de la ayuda

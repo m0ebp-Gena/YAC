@@ -1,8 +1,8 @@
 CW-Funkgeräthinweise
 
-FT-DX10, FT-710 und FTX-1: c b kombiniert BI Ein/Aus mit der getrennten Semi/Voll-Menüeinstellung. Aus lässt den Typ unverändert. Beim Einschalten wird zuerst der gewünschte Typ gesetzt. Menübefehle: EX020113, EX020116 bzw. EX020115. c i verwendet KR für die unabhängige interne Taste; Typ, Tempo, Tonhöhe und Lautstärke bleiben unverändert.
+FT-DX10, FT-710 und FTX-1: c n kombiniert BI Ein/Aus mit der getrennten Semi/Voll-Menüeinstellung. Aus lässt den Typ unverändert. Beim Einschalten wird zuerst der gewünschte Typ gesetzt. Menübefehle: EX020113, EX020116 bzw. EX020115. c i verwendet KR für die unabhängige interne Taste; Typ, Tempo, Tonhöhe und Lautstärke bleiben unverändert.
 
-IC-705, IC-7300, IC-7300MK2, IC-7600 und IC-9700: c b verwendet CI-V 16 47: 00 Aus, 01 Semi, 02 Voll. c i wird derzeit nicht unterstützt. Die Auswahl von Handtaste, Bug oder Paddle wird nicht als unabhängiger Ein/Aus-Schalter behandelt. YAC erfindet keinen Paddle-Typ.
+IC-705, IC-7300, IC-7300MK2, IC-7600 und IC-9700: c n verwendet CI-V 16 47: 00 Aus, 01 Semi, 02 Voll. c i wird derzeit nicht unterstützt. Die Auswahl von Handtaste, Bug oder Paddle wird nicht als unabhängiger Ein/Aus-Schalter behandelt. YAC erfindet keinen Paddle-Typ.
 
 Kenwood und QMX: Break-in und interne Taste werden derzeit nicht unterstützt. Das Tasttempo ist unten gesondert beschrieben. TS-590SG verwendet VX außerhalb von CW für VOX. YAC sendet keine allgemeinen BI/KR-Befehle an diese Geräte. Dies beschreibt eine YAC-Grenze, keine fehlende CW-Funktion des Funkgeräts.
 

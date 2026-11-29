@@ -1,0 +1,11 @@
+Pomoc zmiany hasła
+
+Y zmienia hasło. Wpisz obecne hasło i dwukrotnie nowe.
+Puste pole i Enter anulują. Hasła są ukryte.
+s przełącza logowanie SSH hasłem. Wpisz obecne hasło.
+Zmień hasło początkowe przed włączeniem SSH.
+N anuluje. Po zakończeniu YAC wraca na poziom główny.
+
+***
+Koniec pomocy
+***

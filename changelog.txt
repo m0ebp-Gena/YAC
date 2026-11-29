@@ -1,5 +1,17 @@
 YAC changes
 
+29 November 2026 revision 8
+- Fixed FT8 Call CQ timing by queuing before the transmit slot. FT8
+  operation was tested on Apple Silicon. Live Pi timing is unverified.
+- Bravo backs out of menus; Enter finishes movement controls. Quebec
+  remains available for quit confirmation and the protected exits.
+- Zulu rounds the VFO frequency to the nearest 500 Hz.
+- Fixed FT8/FT4 Digital Band selection to use the active mode's presets.
+- Reworked Audio Setup and added the Icom IC-7610 rig-control profile.
+- YAC update approval also refreshes an installed Nexus bundle when
+  available. YAC asks before the first Nexus install or a Nexus-only update.
+- Windows and Mac/Linux packages keep Nexus as a separate download.
+
 17 November 2026 revision 4
 - Browse recent DX spots and tune to a selected spot.
 - Automatically switch supported radios on at startup or off when quitting.

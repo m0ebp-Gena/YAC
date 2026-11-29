@@ -1,20 +1,23 @@
 YAC — Teclas de control
 
+Selectores con confirmación: al abrir se lee el ajuste. Punto o flecha arriba avanza, coma o flecha abajo retrocede. Intro aplica y vuelve al nivel principal. Q descarta la selección.
+k, m, p, u, s a, s o, s r, s t, s v, c b, c i
+
 c p: Tono CW. Punto sube; coma baja; p lee de nuevo.
 c v: Volumen del tono local. Punto aumenta; coma reduce; v lee de nuevo. Selecciona CW automáticamente si hace falta; q conserva ese modo.
 
-c k: Velocidad. Hasta dos cifras; Enter aplica. h ayuda inmediatamente; q cancela.
+c k: Velocidad. Hasta dos cifras; Enter aplica. h lee la ayuda enseguida. Para cancelar, borra las cifras con Retroceso y pulsa Enter.
 
 c d: Retardo de Break-in. Punto aumenta; coma reduce; d lee de nuevo; q conserva el ajuste.
 
-c: CW. b Break-in; i manipulador interno; h ayuda; q vuelve al nivel superior. Abrir lee el estado; otra b o i lo cambia. Punto/coma selecciona siguiente/anterior. q dentro del control conserva el ajuste y vuelve a CW.
+c: CW. b Break-in; i manipulador interno; h ayuda; q vuelve al nivel superior.
 
 La v principal también informa del bloqueo activado, del dial o del panel si está activo. Omite el bloqueo desactivado. Si no puede leer un bloqueo compatible, indica desconocido. Verificar no cambia nada.
 
 Abrir un filtro lee su estado actual sin cambiarlo. Si está desactivado, solo indica desactivado; si está activado, también el valor activo cuando corresponda. Solo un comando posterior cambia el ajuste.
 
-Preamplificador p, atenuador u y VFO/receptor s v: al abrir se anuncia el ajuste sin cambiarlo. Punto selecciona siguiente; coma anterior; repetir la letra también avanza. q conserva la selección y vuelve un nivel; h explica. Si no se puede leer el VFO actual, indica Desconocido sin seleccionar otro.
-k: Bloqueo. Cambia al siguiente estado y permanece en el nivel principal. No necesita q.
+
+k          Bloqueo
 
 Pulsa una tecla cada vez. La mayoría de los comandos no necesitan Intro.
 Los comandos dependen de las funciones compatibles de la radio conectada.
@@ -24,27 +27,27 @@ a          Ganancia AF
 b          Selección de banda
 e          Nueva frecuencia en MHz; escribe por ejemplo 7.103, luego Intro
 f          Abrir Filtros
-g          SWR: g mide una vez y vuelve al nivel principal; h ayuda; q cancela. Conecte antes una antena.
+g          SWR: g mide una vez y vuelve al nivel principal; h ayuda. Intro sale sin medir. Conecte antes una antena.
 h          Ayuda
-i          Entrada de tono/código (CTCSS/DCS si es compatible); h: ayuda
+i          Entrada de tono/código (CTCSS/DCS si es compatible); h: ayuda. Intro con el campo vacío o en TX/Ambos cancela.
 m          Selección de modo
-o          Offset: o alterna Recepción y Transmisión. c borra ambos; v verifica ambos; h ayuda; q conserva ajustes y vuelve.
-p          Preamplificador: lee el estado; punto siguiente, coma anterior; q termina.
+o          Offset: o alterna Recepción y Transmisión. c borra ambos; v verifica ambos; h ayuda; Intro conserva ajustes y vuelve.
+p          Preamplificador
 q          Salir de YAC
 r          Ganancia RF; silenciador en FM
 s          Abrir Ajustes
-u          Atenuador: lee el estado; punto siguiente, coma anterior; q termina.
+u          Atenuador
 v          Verificar atenuador, preamplificador, potencia y sintonizador
 w          ¿Dónde estoy? Señal, frecuencia y modo
-z          Redondear la frecuencia al kilohercio más cercano
+z          Redondear la frecuencia al múltiplo de 500 Hz más cercano
 Punto      Aumentar la frecuencia según el paso configurado
 Coma       Disminuir la frecuencia según el paso configurado
 
 AJUSTES — pulsa s primero
 s luego p  Escribir potencia y pulsar Intro. Vacío cancela.
-s luego r  Región: lee al entrar; r recorre 1, 2, 3 y guarda. q vuelve a Ajustes.
-s luego s  Paso del modo actual en hercios; escribe un valor, luego Intro
-s luego t  Sintonizador: lee estado; punto siguiente, coma anterior; q vuelve a Ajustes.
+s luego r   Región
+s luego s  Paso del modo actual en hercios. Intro guarda un valor. Intro sin valor cancela.
+s luego t   Acoplador
 s luego v  Seleccionar VFO A/B o Main/Sub, si es compatible
 q          Salir de Ajustes
 
@@ -60,12 +63,12 @@ en ambos extremos; Yaesu sigue el comportamiento de la radio.
 En el límite superior, usa coma para bajar o e para introducir una frecuencia.
 
 DENTRO DEL CONTROL DE DESPLAZAMIENTO
-o          Offset: o alterna Recepción y Transmisión. c borra ambos; v verifica ambos; h ayuda; q conserva ajustes y vuelve.
+o          Offset: o alterna Recepción y Transmisión. c borra ambos; v verifica ambos; h ayuda; Intro conserva ajustes y vuelve.
 Punto      Añadir 10 hercios
 Coma       Restar 10 hercios
-Abrir selecciona Recepción y da el aviso sin cambiar la radio. Punto suma 10 hercios; coma resta. Solo c borra ambos offsets. v lee ambos valores efectivos; un lado inactivo indica 0. q conserva los ajustes actuales.
+Abrir selecciona Recepción sin cambiar la radio. Punto o flecha arriba suma 10 hercios. Coma o flecha abajo resta. Solo c borra ambos offsets. v lee ambos valores efectivos; un lado inactivo indica 0. Intro conserva los ajustes actuales.
 
-q          Volver al nivel principal
+Intro      Volver al nivel principal
 
 
 NOTAS
@@ -77,7 +80,7 @@ Potencia: vatios configurados para Yaesu/Kenwood; porcentaje relativo para Icom.
 Desconocido: no se pudo leer el ajuste. Se omiten sintonizadores no compatibles.
 Solo se incluyen comandos implementados. h: ayuda detallada.
 
-a ajusta la ganancia AF. r ajusta el silenciador en FM y la ganancia RF en otros modos. Empieza con el valor actual de la radio, en porcentaje redondeado. Punto aumenta; coma disminuye. En la ganancia AF o RF, s pide el paso en puntos porcentuales (1 a 100). Intro lo guarda para uso inmediato. Intro en blanco o q seguido de Intro cancela. Los valores iniciales son 6 para AF y 5 para RF. El silenciador usa su propio paso fijo. Se detiene en los extremos. q sale y conserva el valor. Otra tecla de comando sale y ejecuta ese comando.
+a ajusta la ganancia AF. r ajusta el silenciador en FM y la ganancia RF en otros modos. Empieza con el valor actual de la radio, en porcentaje redondeado. Punto aumenta; coma disminuye. En la ganancia AF o RF, s pide el paso en puntos porcentuales (1 a 100). Intro lo guarda para uso inmediato. Intro en blanco cancela la entrada del paso. Los valores iniciales son 6 para AF y 5 para RF. El silenciador usa su propio paso fijo. Se detiene en los extremos. Intro cierra el control y conserva el valor. Otra tecla de comando sale y ejecuta ese comando.
 
 Campo de potencia: vatios enteros; h e Intro para ayuda; Intro vacío cancela. Los vatios de Icom son estimados y convertidos a porcentaje; v informa porcentaje. Tras escritura y lectura correctas se confirma el valor introducido, por ejemplo 33W Establecido. Confirma el ajuste solicitado, no la potencia de salida medida. Sal de Ajustes con q antes de v.
 
@@ -104,22 +107,24 @@ Verificar filtros: f v enumera los filtros conmutables activados en el modo y re
 
 Revisión con v repetida: la primera v da el resumen de filtros activados. Las siguientes v consecutivas muestran un filtro compatible cada vez, incluido desactivado o desconocido, y vuelven al resumen. Se lee el estado actual. Otro comando o un cambio de modo/receptor reinicia el resumen. q sale de Filtros; dentro de un ajuste, q vuelve primero a Filtros. La v principal no cambia.
 
-s luego m  Ganancia de micrófono del modo actual: punto/coma ajustan; v lee; h ayuda del modo; Espacio preparación ALC opcional si se admite; q conserva el valor. PTT manual.
+s luego m  Ganancia de micrófono del modo actual: punto/coma ajustan; v lee; h ayuda del modo; Espacio abre la preparación opcional de ALC. n cancela la preparación. Intro conserva el valor. PTT manual.
 
-s luego a  Lee AGC actual sin cambiarlo; repite a para la opción siguiente. Lectura verificada. q anuncia Listo. s h da ayuda.
+s luego a   AGC
 
-s luego e  Procesador: abre sin cambios; e conmuta; punto/coma ajustan activo. Kenwood i/o Entrada/Salida. n cancela y restaura; q conserva; h ayuda.
+s luego e  Procesador: abre sin cambios; e conmuta; punto/coma ajustan activo. Kenwood i/o Entrada/Salida. Espacio abre la preparación del medidor. n la cancela. En el control, n cancela y restaura e Intro conserva. h ayuda.
 
-Nuevos controles: l split/repetidor; w repetido muestra RX/TX y tono; x antenas (x principal, r recepción, h ayuda, q Atrás); t sintoniza con el sintonizador elegido. d decodificadores: c CW, r RTTY, a audio de recepción, h ayuda, q Atrás. Dentro: s inicio/parada, v texto, coma/punto historial, n borrar; q mantiene la captura. Audio: punto/coma dispositivos, c canal, v nivel, Intro guardar, q Atrás. CW por audio es experimental; lea la ayuda.
+Nuevos controles: l split/repetidor; w repetido muestra RX/TX y tono; x antenas (x principal, r recepción, h ayuda, q Atrás); t sintoniza con el sintonizador elegido. d decodificadores: c CW, r RTTY, a audio de recepción, h ayuda, q Atrás. Dentro: s inicio/parada, v texto, coma/punto historial, n borrar; q mantiene la captura. d a abre Ajustes de audio. Flecha abajo o coma recorre Recepción, Reproducción y Nivel de TX. Intro abre la opción. r abre Recepción, p Reproducción y d Nivel de TX. Allí, c cambia el nivel, t transmite la prueba y x la detiene. Intro en una lista o en Nivel de TX pregunta si guardar. y guarda, n descarta. Ambas teclas vuelven a Decodificadores. CW por audio es experimental; lea la ayuda.
 
 s b: h Ayuda; b Voz y braille; r Solo braille; s Solo voz; q Atrás. Cada opción se aplica y guarda al instante para futuros inicios. r silencia Speakup y mantiene la entrada y salida braille. b o s restaura la voz. La línea braille conectada sigue disponible en todos los modos. q vuelve conservando el modo.
-s l: h Ayuda; . aumenta; , reduce; q Atrás. r Velocidad; v Volumen; p Tono; u Puntuación; t Prueba; d Predeterminados. Los cambios se aplican y guardan al instante.
-s o: Encendido y apagado automáticos. Abre con la opción guardada. o o punto avanza; coma retrocede. h Ayuda; q Atrás.
+s l: Elegir una voz. Intro la reproduce. y conserva la voz probada. n vuelve al selector. b sale y conserva la voz guardada. En el primer inicio, q sale y continúa la configuración. m abre Más voces. b vuelve a las voces instaladas desde la lista o la pregunta de descarga. s abre la selección de locutor. b vuelve durante el uso normal y q en el primer inicio.
+s o: Automatic radio power.
 h Ayuda; r Velocidad; v Volumen; p Tono; u Puntuación; . aumenta; , reduce; t Prueba; d Predeterminados; q Atrás. Cada ajuste se aplica y guarda al instante. Velocidad está seleccionada al entrar. Velocidad y tono: 0 a 9; volumen: 1 a 9. Puntuación: Ninguna, Alguna, Mayoría o Toda. q conserva los cambios. d restaura al instante los valores YAC: velocidad 2, volumen 5, tono 5, Alguna puntuación. t muestra una frase de prueba con los ajustes actuales. El volumen del sistema, braille y otros ajustes Speakup no cambian.
 
-s u: Actualizar YAC. Muestra ayuda y Buscando. Sin internet o Sin novedades vuelve a Ajustes. Nueva versión pregunta Notas Y/N? y después Update Y/N?. y acepta; n omite notas o rechaza instalación; q vuelve. En notas largas, Espacio avanza y q sale de las notas.
+s u: Actualizar YAC. Anuncia Buscando. Sin internet o sin novedades vuelve al nivel principal. Nueva versión pregunta Notas Y/N? y después Update Y/N?. y acepta; n omite las notas o rechaza la instalación. b cancela la búsqueda o la pregunta. En notas largas, Espacio avanza y b vuelve a la pregunta de actualización.
 
-s w: La configuración Wi-Fi solo está disponible en la imagen Raspberry Pi. Aquí use los ajustes Wi-Fi del sistema. Configuración Wi-Fi: país, nombre de red y contraseña. Ctrl+C cancela; puntuación y letras de comandos son caracteres normales.
+s c: Cambiar la contraseña del sistema en la imagen de Raspberry Pi. En la pregunta inicial, n cancela.
+
+s w: La configuración Wi-Fi solo está disponible en la imagen Raspberry Pi. Aquí use los ajustes Wi-Fi del sistema. Configuración Wi-Fi: país, nombre de red y contraseña. Intro con el nombre de red vacío cancela. Intro en la contraseña abre la confirmación. La puntuación y las letras son literales. En Conectar Y/N?, n cancela y vuelve al nivel principal. Pulsa s w para empezar de nuevo.
 
 s i: Información de radio. Identidad y conexión, un valor por línea. i vuelve a leer; h ayuda; q vuelve a Ajustes. No cambia ajustes.
 

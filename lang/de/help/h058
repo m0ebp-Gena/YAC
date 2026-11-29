@@ -3,7 +3,10 @@ Hilfe: Manuelles Notchfilter
 n) Manuelles Notchfilter ein- oder ausschalten.
 Bei Ein senkt Komma die Position; Punkt erhöht sie.
 w) Bei Ein die Notchbreite ändern.
-q) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+Eingabe) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+
+Punkt oder Pfeil nach oben geht weiter. Komma oder Pfeil nach unten geht zurück.
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

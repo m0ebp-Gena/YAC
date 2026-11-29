@@ -1,19 +1,19 @@
 Pomoc: Aktualizacje YAC
 
 Aktualizacja YAC
-Wymagane jest połączenie z internetem. YAC sprawdza najnowszą wersję na GitHub. Jeśli jest dostępna nowsza wersja, możesz przeczytać jej opis i zdecydować, czy ją pobrać i zainstalować. Jeśli masz już najnowszą wersję, YAC ogłasza Brak zmian i wraca do Ustawień.
+Wymagane jest połączenie z internetem. YAC sprawdza najnowszą wersję na GitHub. Jeśli jest dostępna nowsza wersja, możesz przeczytać jej opis i zdecydować, czy ją pobrać i zainstalować. Jeśli masz już najnowszą wersję, YAC ogłasza Brak zmian i wraca do menu głównego.
 
-YAC najpierw pyta o własną aktualizację. Potem oferuje zgodny dekoder FT8 i FT4, jeśli żaden nie jest skonfigurowany, nawet gdy YAC jest aktualny. y pobiera i sprawdza dekoder, a n go pomija. Po zaakceptowaniu obu opcji YAC najpierw instaluje własną aktualizację. q anuluje.
+Zgoda na aktualizację YAC obejmuje też nową wersję już zainstalowanego pakietu Nexus. Nexus pozostaje opcjonalny. YAC pyta przed pierwszą instalacją i przed osobną aktualizacją Nexus.
 
-Brak internetu: nie można połączyć się z GitHub; powrót do Ustawień.
-Brak zmian: brak nowszego wydania; powrót do Ustawień.
+Brak internetu: nie można połączyć się z GitHub; powrót do menu głównego.
+Brak zmian: brak nowszego wydania; powrót do menu głównego.
 Nowa wersja: pyta Opis Y/N?. Po przeczytaniu lub pominięciu opisu pyta Update Y/N?.
 Szukam: sprawdzanie aktualizacji.
 
 h: czytaj tę pomoc ponownie.
-n: pomiń opis przy Opis Y/N?; odmów instalacji i wróć do Ustawień przy Update Y/N?.
-q: anuluj i wróć do Ustawień. W opisie wydania q opuszcza tylko opis.
-r: czytaj opis wydania ponownie. Przy długim opisie Spacja przechodzi dalej, q wychodzi. Potem pojawia się Update Y/N?.
+n: pomiń opis przy Opis Y/N?; odmów instalacji i wróć do menu głównego przy Update Y/N?.
+b: anuluj sprawdzanie lub pytanie i wróć do poziomu głównego. W opisie wydania b wraca do pytania o aktualizację.
+r: czytaj opis wydania ponownie. Przy długim opisie Spacja przechodzi dalej, b wychodzi. Potem pojawia się Update Y/N?.
 y: czytaj opis przy Opis Y/N?. Przy Update Y/N? pobierz, sprawdź i zainstaluj, potem uruchom YAC ponownie.
 
 Radio pozostaje połączone do rozpoczęcia instalacji. Zapisane ustawienia są zachowane. Instalacja plików lokalnych jest niedostępna. Na Pi nie aktualizuje oddzielnych programów pomocniczych ani rozruchu.

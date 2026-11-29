@@ -1,8 +1,10 @@
 Hilfe zur RF-Verstärkung
 
-Komma verringert. Punkt erhöht. YAC meldet den neuen Prozentwert.
+Komma oder Pfeil nach unten verringert. Punkt oder Pfeil nach oben erhöht. YAC meldet den neuen Prozentwert.
 s) Aktuelle Schrittweite hören. 1 bis 100 Prozentpunkte eingeben und mit Enter speichern und sofort verwenden. Leeres Enter bricht ab.
-q) Zur Hauptebene zurückkehren. Änderungen bleiben erhalten.
+Eingabe) Zur Hauptebene zurückkehren. Änderungen bleiben erhalten.
+
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

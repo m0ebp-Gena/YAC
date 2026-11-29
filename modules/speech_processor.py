@@ -174,13 +174,16 @@ def control(yac, root, radio, language, read_key, watch):
     monitoring = False
     next_sample = 0
     changed_context = False
-    def describe(state):
+    def describe(state, *, movement=False):
         enabled, levels = state
-        say('l232' if enabled else 'l233')
+        status = settings._label(yac, root, language, 'l232' if enabled else 'l233')
         if not enabled:
+            chat_int.show_response(status)
             return
         value = round(levels[selected] * 10 / 255, 1) if spec['family'] == 'icom' else levels[selected]
-        say(('l235' if selected else 'l234') if spec['family'] == 'kenwood' else 'l236', value=value)
+        token = ('l235' if selected else 'l234') if spec['family'] == 'kenwood' else 'l236'
+        level = settings._label(yac, root, language, token, value=value)
+        chat_int.show_response(f'{status}\n{level}', movement=movement)
     def context_error(actual):
         if actual is None:
             return 'l050'
@@ -219,8 +222,8 @@ def control(yac, root, radio, language, read_key, watch):
             key = read_key(idle_callback=tick).casefold() if monitoring else read_key().casefold()
             if watch.lost or changed_context:
                 break
-            if key in {'q', 'n', '\x03', '\x04'}:
-                if key == 'q':
+            if key in {'\r', '\n', 'n', '\x03', '\x04'}:
+                if key in {'\r', '\n'}:
                     radio._processor_pending = None
                     return
                 if not getattr(radio, '_processor_pending', None) or restore(yac, root, radio, spec, original, entry_context):
@@ -238,8 +241,10 @@ def control(yac, root, radio, language, read_key, watch):
                     answer = read_key().casefold()
                     if watch.lost:
                         break
-                    if answer in {'n', 'q'}:
+                    if answer == 'n':
                         break
+                    if answer == 'q':
+                        chat_int.show_invalid(root, language)
                     if answer == 'h':
                         chat_int.show_response(help_int.get_help(root, language, 'h010'))
                     if answer == 'y':
@@ -258,7 +263,7 @@ def control(yac, root, radio, language, read_key, watch):
             elif key == 'v':
                 state = read(yac, radio, spec)
                 chat_int.show_response(yac._radio_error(root, radio, language)) if state is None else describe(state)
-            elif key == 'e' or key in {yac.UP_KEY, yac.DOWN_KEY}:
+            elif key == 'e' or key in {yac.UP_KEY, yac.DOWN_KEY, 'up', 'down'}:
                 error = context_error(context(yac, root, radio))
                 if error:
                     report(error)
@@ -283,10 +288,10 @@ def control(yac, root, radio, language, read_key, watch):
                 else:
                     levels = list(state[1])
                     minimum = 1 if spec['family'] == 'yaesu' else 0
-                    levels[selected] = max(minimum, min(spec['maximum'], levels[selected] + (spec['step'] if key == yac.UP_KEY else -spec['step'])))
+                    levels[selected] = max(minimum, min(spec['maximum'], levels[selected] + (spec['step'] if key in {yac.UP_KEY, 'up'} else -spec['step'])))
                     target = (state[0], tuple(levels))
                 if target == state:
-                    describe(state)
+                    describe(state, movement=key != 'e')
                     continue
                 if key == 'e' and not state[0] and spec['family'] == 'yaesu' and state[1] == (0,):
                     # Only an explicit On request permits discovering a hidden level.
@@ -305,7 +310,9 @@ def control(yac, root, radio, language, read_key, watch):
                     chat_int.show_response(yac._radio_error(root, radio, language))
                 else:
                     peak.reset()
-                    describe(actual)
+                    describe(actual, movement=key != 'e')
+            elif key:
+                chat_int.show_invalid(root, language)
     except (EOFError, KeyboardInterrupt, RuntimeError, OSError):
         pass
     finally:

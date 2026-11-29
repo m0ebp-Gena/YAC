@@ -4,7 +4,7 @@ import logging
 import re
 import sys
 
-from modules import chat_int, help_int
+from modules import chat_int, help_int, setting_selector
 
 LOG = logging.getLogger('yac')
 
@@ -72,6 +72,9 @@ class Settings:
         current = self.read()  # Reflect front-panel changes before selecting.
         choices = self.spec['choices']
         target = choices[(choices.index(current) + direction) % len(choices)]
+        return self.apply(current, target)
+
+    def apply(self, current, target):
         if self.spec.get('type'):
             if target == 'off':
                 self.write_value(self.spec, '0')
@@ -122,16 +125,20 @@ def adjustment(yac, root, radio, language, name, read_key, watch):
     title = {'break_in': 'l413', 'internal_keyer': 'l414', 'delay': 'l419', 'pitch': 'l424', 'volume': 'l425'}[name]
     state_tokens = {'off': 'l415', 'on': 'l416', 'semi': 'l417', 'full': 'l418'}
     label = lambda token: yac._read_label(root, language, token, '')
-    def announce(state):
+    def describe(state):
         if name in ('pitch', 'volume'):
-            chat_int.show_response(label(title).format(value=state))
+            text = label(title).format(value=state)
         elif name == 'delay':
             if backend.spec.get('presets'):
-                chat_int.show_response(label(backend.spec['label']).format(value=state))
+                text = label(backend.spec['label']).format(value=state)
             else:
-                chat_int.show_response(label(title).format(value=state, unit=label(backend.spec['unit'])))
+                text = label(title).format(value=state, unit=label(backend.spec['unit']))
         else:
-            chat_int.show_response(label(title).format(state=label(state_tokens[state])))
+            text = label(title).format(state=label(state_tokens[state]))
+        return text
+
+    def announce(state, *, movement=False):
+        chat_int.show_response(describe(state), movement=movement)
     def error():
         LOG.debug('CW setting or change unconfirmed', exc_info=True)
         chat_int.show_response(yac._radio_error(root, radio, language))
@@ -150,8 +157,18 @@ def adjustment(yac, root, radio, language, name, read_key, watch):
                 target_mode = backend.spec['entry_mode']
                 if not yac._set_mode(radio, target_mode):
                     raise ValueError('CW volume entry mode change unconfirmed')
-                chat_int.show_response(yac._mode_name(radio, target_mode))
-        announce(backend.read())
+                chat_int.show_response(yac._mode_name(radio, target_mode, root, language))
+        current = backend.read()
+        if name in ('break_in', 'internal_keyer'):
+            def apply(target):
+                if backend.read() != current:
+                    raise ValueError('CW setting changed while browsing')
+                return describe(backend.apply(current, target))
+
+            return setting_selector.control(
+                root, language, backend.spec['choices'], current, describe, apply,
+                read_key, watch, 'h043' if name == 'break_in' else 'h044')
+        announce(current)
     except Unavailable:
         chat_int.show_response(label('l129'))
         return None
@@ -168,22 +185,21 @@ def adjustment(yac, root, radio, language, name, read_key, watch):
             return None
         if watch.lost:
             return key or 'w'
-        if key == 'q':
-            chat_int.show_done(root, language)
+        if key in {'\r', '\n'}:
             return None
         if key == 'h':
             topic = {'break_in': 'h043', 'internal_keyer': 'h044', 'delay': 'h045', 'pitch': 'h047', 'volume': 'h048'}[name]
             chat_int.show_response(help_int.get_help(root, language, topic))
-        elif key in (key_letter, '.', ','):
+        elif key in (key_letter, '.', ',', 'up', 'down'):
             try:
                 announce(backend.read() if name in ('delay', 'pitch', 'volume') and key == key_letter
-                         else backend.change(-1 if key == ',' else 1))
+                         else backend.change(-1 if key in {',', 'down'} else 1), movement=key != key_letter)
             except Unavailable:
                 chat_int.show_response(label('l129'))
             except (OSError, ValueError, KeyError, TypeError, RuntimeError):
                 error()
         elif key:
-            return key
+            chat_int.show_invalid(root, language)
 
 
 def speed_entry(yac, root, radio, language, read_key, watch):
@@ -221,11 +237,16 @@ def speed_entry(yac, root, radio, language, read_key, watch):
         if watch.lost:
             print()
             return key or 'w'
-        if key in ('q', '\x03', '\x04'):
+        if key in ('\x03', '\x04'):
             print()
             chat_int.show_done(root, language)
             return None
-        if key == 'h':
+        if key == 'q':
+            print()
+            chat_int.show_invalid(root, language)
+            chat_int.finish_response()
+            drawn = 0
+        elif key == 'h':
             print()
             chat_int.show_response(help_int.get_help(root, language, 'h046'))
             chat_int.finish_response()
@@ -272,7 +293,7 @@ def control(yac, root, radio, language, read_key, watch):
             return None
         if watch.lost:
             return key or 'w'
-        if key == 'q':
+        if key == 'b':
             chat_int.show_back(root, language)
             return None
         if key == 'h':
@@ -280,9 +301,19 @@ def control(yac, root, radio, language, read_key, watch):
         elif key == 'k':
             pending = speed_entry(yac, root, radio, language, read_key, watch)
         elif key == 'm':
-            pending = yac._radio_mode_control(root, radio, language, '', read_key, watch)
-        elif key in ('b', 'd', 'i', 'p', 'v'):
-            pending = adjustment(yac, root, radio, language,
-                                 {'b': 'break_in', 'd': 'delay', 'i': 'internal_keyer', 'p': 'pitch', 'v': 'volume'}[key], read_key, watch)
+            return yac._radio_mode_control(root, radio, language, '', read_key, watch, top_level=True)
+        elif key in ('n', 'i'):
+            adjustment(yac, root, radio, language,
+                       'break_in' if key == 'n' else 'internal_keyer', read_key, watch)
+            chat_int.show_back(root, language)
+            return None
+        elif key in ('d', 'p', 'v'):
+            result = adjustment(yac, root, radio, language,
+                                 {'d': 'delay', 'p': 'pitch', 'v': 'volume'}[key], read_key, watch)
+            if not watch.lost:
+                chat_int.show_back(root, language)
+            return result
+        elif key == 'q':
+            chat_int.show_invalid(root, language)
         elif key:
             chat_int.show_response(yac._read_label(root, language, 'l129', 'Not Supported'))

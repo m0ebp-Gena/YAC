@@ -1,0 +1,12 @@
+Icom IC-7610
+
+Connect the radio's USB 1 port for CI-V control. Select the CI-V serial
+port during setup. The factory CI-V address is 98 hex. Set the radio and
+YAC to matching baud rates if you use a fixed rate.
+
+YAC supports the Main and Sub receivers, including reading the active
+receiver before selecting one. Attenuation runs from Off to 45 dB in
+3 dB steps. Sidetone volume uses the IC-7610's dedicated control.
+
+Icom IC-7610 CI-V Reference Guide
+https://www.icomjapan.com/support/manual/1745/

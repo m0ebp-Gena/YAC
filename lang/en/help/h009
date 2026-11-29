@@ -3,13 +3,18 @@ Settings help
 h) This help document.
 For help with a particular setting, open it and request help.
 
-q) Return to Top Level.
+b) Return to Top Level.
+Finishing a control also returns to Top Level.
 
 a) Automatic Gain Control
+c) Change Password (Pi image)
 e) Speech Processor
+g) General Volume (Pi)
 i) Radio information
+k) Braille Recovery (Pi)
 l) Speech preferences (Pi image)
 m) Microphone Gain
+n) Monitor
 o) Automatic radio power
 p) Output Power
 r) Region
@@ -17,6 +22,7 @@ s) Tuning Step
 t) Tuner Selection
 u) Update YAC
 v) VFO/Receiver
+y) Speech and braille
 
 Availability depends on your radio.
 

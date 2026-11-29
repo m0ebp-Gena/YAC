@@ -6,11 +6,12 @@ a) Receive audio setup
 c) CW decoding
 f) FT8 and FT4 decoding (Windows, Linux, Mac)
 r) RTTY decoding
+w) WSPR
 
 Where the radio lacks built-in decoding for the selected mode,
 YAC’s audio decoding is experimental.
 
-q) Return to Top Level.
+b) Return to Top Level.
 
 ***
 End of help

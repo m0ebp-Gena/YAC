@@ -6,7 +6,7 @@ W FM YAC używa zapisanego przesunięcia, jeśli jest dostępne. Na żądanie wp
 W innych trybach wpisz częstotliwość nadawania w MHz.
 Enter) Zastosuj wartość.
 Pusty Enter) Anuluj konfigurację.
-q) Wróć do poziomu głównego i zachowaj bieżące ustawienie.
+Przy początkowym odczycie Enter wraca do poziomu głównego i zachowuje ustawienie.
 
 ***
 Koniec pomocy

@@ -6,8 +6,8 @@ import zipfile
 import hashlib
 import json
 from modules.build_outputs import publish
-from modules.ft_engine_update import check_engine_header
-from modules.nexus_ft8 import BUNDLED_ENGINES
+from modules.ft_engine_update import check_engine_header, hamlib_files
+from modules.nexus_ft8 import BUNDLED_ENGINES, BUNDLED_WSPR_ENGINES, COUNTRY_DATA
 from modules.package_layout import documents
 import shutil
 
@@ -18,14 +18,25 @@ parser.add_argument("--stage-only", action="store_true", help="Create a checked 
 parser.add_argument('--revision', type=int, default=0, help='Same-day release revision')
 parser.add_argument('--tag', help='GitHub release tag to record in the package')
 parser.add_argument('--nexus-linux-arm64', type=Path, help='Include a verified Linux ARM64 engine in a local test package')
+parser.add_argument('--nexus-linux-arm64-wspr', type=Path, help='Include a verified Linux ARM64 FT8, FT4 and WSPR engine')
+parser.add_argument('--nexus-linux-x86_64', type=Path, help='Include a verified Linux x64 FT8, FT4 and WSPR engine')
 parser.add_argument('--nexus-macos-arm64', type=Path, help='Include a verified Apple Silicon engine in a local test package')
+parser.add_argument('--hamlib-dir', type=Path, help='Bundle Hamlib for the single included engine')
 args = parser.parse_args()
 if args.revision < 0:
     parser.error('revision must be nonnegative')
-engines = {target: path for target, path in (('linux-arm64', args.nexus_linux_arm64),
+if args.nexus_linux_arm64 and args.nexus_linux_arm64_wspr:
+    parser.error('choose one Linux ARM64 engine')
+engines = {target: path for target, path in (('linux-arm64', args.nexus_linux_arm64_wspr or args.nexus_linux_arm64),
+                                           ('linux-x86_64', args.nexus_linux_x86_64),
                                            ('macos-arm64', args.nexus_macos_arm64)) if path is not None}
 if engines and not args.stage_only:
     parser.error('bundled test engines require --stage-only')
+if args.hamlib_dir and len(engines) != 1:
+    parser.error('--hamlib-dir requires exactly one bundled engine')
+bundle_paths = dict(BUNDLED_ENGINES)
+if args.nexus_linux_arm64_wspr:
+    bundle_paths['linux-arm64'] = BUNDLED_WSPR_ENGINES['linux-arm64']
 for target, engine in engines.items():
     with engine.open('rb') as stream:
         check_engine_header(stream.read(20), target)
@@ -51,13 +62,15 @@ if release_details.is_file():
 files = list(set(files))
 for directory in [root / "modules", root / "rad_cmds", root / "doc/supported-radios", *(root / "lang" / language for language in ("en", "de", "pl", "es"))]:
     files.extend(path for path in directory.rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc")
+if not engines:
+    files = [path for path in files if not path.is_relative_to(root / COUNTRY_DATA)]
 staging = root / 'builds/.work/packages'
 staging.mkdir(parents=True, exist_ok=True)
 archive = staging / (folder + '.zip')
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
     package.writestr(folder + '/release.json', json.dumps({'tag': args.tag or 'v001-' + args.date + release_suffix, 'published_at': args.date + 'T00:00:00Z'}))
     for target, engine in engines.items():
-        bundled = BUNDLED_ENGINES[target]
+        bundled = bundle_paths[target]
         entry = zipfile.ZipInfo(folder + '/' + bundled.as_posix())
         entry.external_attr = 0o100755 << 16
         entry.compress_type = zipfile.ZIP_DEFLATED
@@ -69,6 +82,17 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
             ('Nexus-NOTICE.txt', jimmy / 'EngineHost/.nexus-src/NOTICE'),
         ):
             package.write(notice, folder + '/' + (bundled.parent / name).as_posix())
+        if args.hamlib_dir:
+            support = hamlib_files(target)
+            for name in support:
+                component = args.hamlib_dir / Path(name).name
+                entry = zipfile.ZipInfo(folder + '/' + (bundled.parent / name).as_posix())
+                entry.external_attr = (0o100755 if name in support[:2] else 0o100644) << 16
+                entry.compress_type = zipfile.ZIP_DEFLATED
+                data = component.read_bytes()
+                if name in support[:2]:
+                    check_engine_header(data[:20], target)
+                package.writestr(entry, data)
     for path in sorted(files):
         entry = zipfile.ZipInfo((Path(folder) / path.relative_to(root)).as_posix())
         mode = 0o100755 if path.name == "install-yac.sh" else 0o100444 if path.name.endswith('-template.txt') else 0o100644
@@ -107,7 +131,12 @@ with tempfile.TemporaryDirectory(prefix='yac-source-check-') as temporary:
     extracted = update_yac.extract_source(archive.read_bytes(), Path(temporary))
     assert (extracted / 'modules/__init__.py').is_file()
     for target, engine in engines.items():
-        assert (extracted / BUNDLED_ENGINES[target]).read_bytes() == engine.read_bytes()
+        bundled = bundle_paths[target]
+        assert (extracted / bundled).read_bytes() == engine.read_bytes()
+        if args.hamlib_dir:
+            for name in hamlib_files(target):
+                assert (extracted / bundled.parent / name).read_bytes() == (
+                    args.hamlib_dir / Path(name).name).read_bytes()
 checksum = Path(str(archive) + '.sha256')
 checksum.write_text(hashlib.sha256(archive.read_bytes()).hexdigest() + '  ' + archive.name + '\n', encoding='ascii')
 if not engines:

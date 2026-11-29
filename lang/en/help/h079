@@ -1,13 +1,10 @@
 Automatic radio power help
 
-Opening announces the saved setting.
-o or full stop) Next choice. Comma) Previous choice.
-Choices are Off, Start only, Stop only, and Start and stop.
-Start wakes the selected saved radio at startup if its control port is visible.
-Stop switches off the selected radio when you confirm quitting YAC.
-Power control works on supported radios.
-h) Read this help.
-q) Keep the choice and return to Settings.
+Comma or Down Arrow selects the previous choice.
+Full stop or Up Arrow selects the next choice.
+Enter applies the choice and leaves the control.
+
+Q and unmapped keys report Invalid.
 
 ***
 End of help

@@ -1,8 +1,8 @@
 CW radio notes
 
-FT-DX10, FT-710 and FTX-1: c b combines BI Break-in enable with the separate Semi/Full menu setting. Off leaves that menu setting intact. Enabling Semi or Full explicitly selects that type before enabling Break-in. The menu commands are EX020113, EX020116 and EX020115 respectively. c i uses KR for the independent internal-keyer On/Off switch; it does not change keyer type, speed, pitch or volume.
+FT-DX10, FT-710 and FTX-1: c n combines BI Break-in enable with the separate Semi/Full menu setting. Off leaves that menu setting intact. Enabling Semi or Full explicitly selects that type before enabling Break-in. The menu commands are EX020113, EX020116 and EX020115 respectively. c i uses KR for the independent internal-keyer On/Off switch; it does not change keyer type, speed, pitch or volume.
 
-IC-705, IC-7300, IC-7300MK2, IC-7600 and IC-9700: c b uses CI-V 16 47, with 00 Off, 01 Semi and 02 Full. c i currently reports Not Supported. A Key Type selection such as Straight, Bug or Paddle is not treated as an independent internal-keyer On/Off switch; YAC does not guess a paddle type when enabling.
+IC-705, IC-7300, IC-7300MK2, IC-7600 and IC-9700: c n uses CI-V 16 47, with 00 Off, 01 Semi and 02 Full. c i currently reports Not Supported. A Key Type selection such as Straight, Bug or Paddle is not treated as an independent internal-keyer On/Off switch; YAC does not guess a paddle type when enabling.
 
 Kenwood and QMX models: Break-in and Internal Keyer currently report Not Supported. See the Keyer Speed notes below for its separate coverage. In particular the TS-590SG VX command is shared with VOX outside CW mode. No generic BI/KR command is sent to these radios. This is a current YAC implementation limit, not a claim that the radio lacks CW facilities.
 

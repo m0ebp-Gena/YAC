@@ -6,7 +6,7 @@ En FM, YAC usa un desplazamiento guardado si está disponible. Si se solicita, i
 En otros modos, introduce la frecuencia de transmisión en MHz.
 Intro) Aplicar el valor.
 Intro en blanco) Cancelar la configuración.
-q) Volver al nivel principal y conservar el ajuste actual.
+En el estado inicial, Intro vuelve al nivel principal y conserva el ajuste.
 
 ***
 Fin de la ayuda

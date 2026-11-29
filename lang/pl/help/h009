@@ -3,13 +3,18 @@ Pomoc ustawień
 h) Ten dokument pomocy.
 Aby uzyskać pomoc dotyczącą ustawienia, otwórz je i wywołaj pomoc.
 
-q) Wróć do poziomu głównego.
+b) Wróć do poziomu głównego.
+Po zakończeniu regulacji YAC wraca do poziomu głównego.
 
 a) Automatyczna regulacja wzmocnienia
+c) Zmiana hasła (obraz Pi)
 e) Procesor mowy
+g) Głośność ogólna (Pi)
 i) Informacje o radiu
+k) Odzyskiwanie brajla (Pi)
 l) Ustawienia mowy (obraz Pi)
 m) Wzmocnienie mikrofonu
+n) Monitor nadawania
 o) Automatyczne zasilanie radia
 p) Moc wyjściowa
 r) Region
@@ -17,6 +22,7 @@ s) Krok strojenia
 t) Wybór tunera
 u) Aktualizuj YAC
 v) VFO/Odbiornik
+y) Mowa i brajl
 
 Dostępność zależy od radia.
 

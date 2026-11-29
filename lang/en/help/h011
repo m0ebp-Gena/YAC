@@ -6,7 +6,7 @@ In FM, YAC uses a saved offset if available. If prompted, enter the offset in he
 In other modes, enter the transmit frequency in MHz.
 Enter) Apply the value.
 Blank Enter) Cancel setup.
-q) Return to Top Level and keep the current setting.
+At the opening status, Enter returns to Top Level and keeps the setting.
 
 ***
 End of help

@@ -1,8 +1,8 @@
 Notas de radio CW
 
-FT-DX10, FT-710 y FTX-1: c b combina BI Activado/Desactivado con el ajuste separado Semi/Completo. Desactivado conserva ese tipo. Al activar se selecciona primero el tipo solicitado. Comandos de menú: EX020113, EX020116 y EX020115, respectivamente. c i usa KR para el manipulador interno independiente; no cambia tipo, velocidad, tono ni volumen.
+FT-DX10, FT-710 y FTX-1: c n combina BI Activado/Desactivado con el ajuste separado Semi/Completo. Desactivado conserva ese tipo. Al activar se selecciona primero el tipo solicitado. Comandos de menú: EX020113, EX020116 y EX020115, respectivamente. c i usa KR para el manipulador interno independiente; no cambia tipo, velocidad, tono ni volumen.
 
-IC-705, IC-7300, IC-7300MK2, IC-7600 e IC-9700: c b usa CI-V 16 47: 00 Desactivado, 01 Semi, 02 Completo. c i indica actualmente No compatible. Seleccionar llave recta, Bug o paleta no equivale a un interruptor independiente del manipulador. YAC no supone un tipo de paleta.
+IC-705, IC-7300, IC-7300MK2, IC-7600 e IC-9700: c n usa CI-V 16 47: 00 Desactivado, 01 Semi, 02 Completo. c i indica actualmente No compatible. Seleccionar llave recta, Bug o paleta no equivale a un interruptor independiente del manipulador. YAC no supone un tipo de paleta.
 
 Kenwood y QMX: Break-in y manipulador interno no están implementados actualmente. La velocidad se describe por separado más abajo. En TS-590SG, VX controla VOX fuera de CW. No se envían comandos BI/KR genéricos a estos equipos. Es una limitación actual de YAC, no ausencia de funciones CW del equipo.
 

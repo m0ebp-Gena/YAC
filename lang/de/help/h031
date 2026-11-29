@@ -2,7 +2,10 @@ Hilfe: Durchlassbandbreite
 
 Komma verengt die Durchlassbandbreite; Punkt verbreitert sie.
 Bei Standard wählt Punkt die schmalste numerische Breite, Komma die breiteste.
-q) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+Eingabe) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+
+Punkt oder Pfeil nach oben geht weiter. Komma oder Pfeil nach unten geht zurück.
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

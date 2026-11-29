@@ -1,11 +1,13 @@
 Pomoc wyboru pasma
 
-Kropka) Wybierz następne pasmo.
-Przecinek) Wybierz poprzednie pasmo.
+Przecinek lub strzałka w dół cofa. Kropka lub strzałka w górę przechodzi dalej.
+Enter zachowuje pasmo i wraca do poziomu głównego.
+
 Po zmianie YAC podaje pasmo, częstotliwość i tryb.
 
-q) Wróć do poziomu głównego. Wybrane pasmo zostaje zachowane.
 Inny klawisz polecenia kończy wybór pasma i wykonuje to polecenie.
+
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
 
 ***
 Koniec pomocy

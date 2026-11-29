@@ -92,10 +92,12 @@ class MorseTiming:
 
 
 class ToneDecoder:
-    """10 ms blocks at 8 kHz; fixed pitch, level and tone-energy gates."""
-    def __init__(self, output, pitch=600, threshold=0.01, wpm=20):
+    """Correlate the wanted tone in blocks of about 10 ms."""
+    def __init__(self, output, pitch=600, threshold=0.01, wpm=20, rate=8000):
         self.output = output
         self.pitch, self.threshold = pitch, threshold
+        self.rate = rate
+        self.block_size = round(rate / 100)
         self.timing = MorseTiming(wpm)
         self.state = False
         self.duration = 0
@@ -103,12 +105,13 @@ class ToneDecoder:
 
     def feed(self, samples):
         self.partial.extend(samples)
-        while len(self.partial) >= 80:
-            block, self.partial = self.partial[:80], self.partial[80:]
+        size = self.block_size
+        while len(self.partial) >= size:
+            block, self.partial = self.partial[:size], self.partial[size:]
             # Correlate the wanted pitch; noise/other tones must not key it.
-            energy = sum(v*v for v in block)/80
-            real = sum(v*math.cos(2*math.pi*self.pitch*i/8000) for i,v in enumerate(block))/80
-            imag = sum(v*math.sin(2*math.pi*self.pitch*i/8000) for i,v in enumerate(block))/80
+            energy = sum(v*v for v in block)/size
+            real = sum(v*math.cos(2*math.pi*self.pitch*i/self.rate) for i,v in enumerate(block))/size
+            imag = sum(v*math.sin(2*math.pi*self.pitch*i/self.rate) for i,v in enumerate(block))/size
             tone = 2*(real*real+imag*imag)
             down = energy >= self.threshold**2 and tone >= energy*(0.35 if self.state else 0.55)
             if down != self.state:
@@ -116,7 +119,7 @@ class ToneDecoder:
                     self.timing.mark(self.duration)
                 self.duration = 0
                 self.state = down
-            self.duration += 0.01
+            self.duration += size/self.rate
             if not down:
                 self.output.append(self.timing.space(self.duration))
 
@@ -135,10 +138,10 @@ class AudioCW:
 
     def start(self):
         import sounddevice as sd
+        from modules.audio_setup import input_rate, resolve
         identity = self.settings.get('cw_audio_identity', '').strip()
         device = self.settings.get('cw_audio_device', '').strip()
         if identity:
-            from modules.audio_setup import resolve
             device = resolve(sd, identity)['index']
         elif not device:
             raise ValueError('Configure radio audio input first')
@@ -153,7 +156,9 @@ class AudioCW:
         wpm = float(self.settings.get('cw_audio_wpm', '20'))
         if not 200 <= pitch <= 1500 or not 0 < threshold <= 1 or not 5 <= wpm <= 60:
             raise ValueError('Invalid audio decoder settings')
-        self.decoder = ToneDecoder(self.output, pitch, threshold, wpm)
+        rate = input_rate(info)
+        self.decimation = max(1, rate // 8000)
+        self.decoder = ToneDecoder(self.output, pitch, threshold, wpm, rate / self.decimation)
         self.initial_wpm = wpm
         import struct
         def callback(data, frames, timing, status):
@@ -165,8 +170,8 @@ class AudioCW:
                 self.queue.put_nowait(samples[channel-1::channel])
             except queue.Full:
                 self.error = 'Audio decoder overflow'
-        self.stream = sd.RawInputStream(device=device, samplerate=48000, channels=channel,
-                                        dtype='float32', blocksize=960, callback=callback)
+        self.stream = sd.RawInputStream(device=device, samplerate=rate, channels=channel,
+                                        dtype='float32', blocksize=round(rate / 50), callback=callback)
         self.worker = threading.Thread(target=self._run, daemon=True)
         try:
             self.worker.start()
@@ -177,6 +182,7 @@ class AudioCW:
 
     def _run(self):
         was_paused = True
+        remainder = ()
         while not self.stop_event.is_set():
             try:
                 samples = self.queue.get(timeout=0.1)
@@ -184,16 +190,19 @@ class AudioCW:
                 continue
             if self.paused:
                 was_paused = True
+                remainder = ()
                 continue
             with self.decoder_lock:
                 if was_paused:
                     old = self.decoder
                     self.decoder = ToneDecoder(self.output, old.pitch, old.threshold,
-                                                1.2/old.timing.unit)
+                                                1.2/old.timing.unit, old.rate)
                     was_paused = False
-                # USB radio audio commonly uses 48 kHz. Average each six samples
-                # before decimating to the timing detector's 8 kHz stream.
-                self.decoder.feed([sum(samples[i:i+6])/6 for i in range(0, len(samples)-5, 6)])
+                samples = remainder + samples
+                step = self.decimation
+                end = len(samples) - len(samples) % step
+                self.decoder.feed([sum(samples[i:i+step])/step for i in range(0, end, step)])
+                remainder = samples[end:]
 
     def set_pitch(self, pitch):
         """Follow radio pitch silently, retaining adapted timing and completed text."""
@@ -202,7 +211,7 @@ class AudioCW:
         with self.decoder_lock:
             old = self.decoder
             if old.pitch != pitch:
-                decoder = ToneDecoder(self.output, pitch, old.threshold, self.initial_wpm)
+                decoder = ToneDecoder(self.output, pitch, old.threshold, self.initial_wpm, old.rate)
                 decoder.timing = old.timing
                 # A partial character across a pitch change is not reliable.
                 decoder.timing.pending = []
@@ -223,7 +232,7 @@ class AudioCW:
                 old = self.decoder
                 # Discard partial Morse timing, retaining all completed text,
                 # the open audio input, pitch and level gate.
-                self.decoder = ToneDecoder(self.output, old.pitch, old.threshold, target)
+                self.decoder = ToneDecoder(self.output, old.pitch, old.threshold, target, old.rate)
                 self.initial_wpm = target
             return self.initial_wpm
 
