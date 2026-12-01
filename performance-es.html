@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Informe de funcionamiento de YAC</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="performance.js" defer></script>
+</head>
+<body>
+  <header><a href="es.html">Inicio de YAC</a></header>
+  <nav><ul class="languages"><li><a href="performance.html" lang="en" hreflang="en">English</a></li><li><a href="performance-de.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="performance-es.html" lang="es" hreflang="es" aria-current="page">Español</a></li><li><a href="performance-pl.html" lang="pl" hreflang="pl">Polski</a></li></ul></nav>
+  <main>
+    <h1>Informe de funcionamiento de YAC</h1>
+    <p>Gracias por contarnos cómo funciona YAC con tu equipo de radio. Incluso un informe sobre un solo control ayuda.</p>
+    <form class="report-form">
+      <div class="report-radio">
+        <label for="manufacturer">Fabricante del equipo (obligatorio)</label>
+        <p id="manufacturer-hint">Basta con la primera letra. Por ejemplo, Y para Yaesu o I para Icom.</p>
+        <input id="manufacturer" name="manufacturer" required aria-describedby="manufacturer-hint">
+        <label for="model">Modelo exacto del equipo (obligatorio)</label>
+        <input id="model" name="model" required>
+        <fieldset aria-describedby="checks-hint">
+          <legend>¿Qué controles funcionaron como esperabas?</legend>
+          <p id="checks-hint">Marca cada control que probaste y que funcionó como esperabas. Déjalo sin marcar si no lo probaste o si tu equipo no dispone de él.</p>
+          <p>Estos atajos parten del nivel principal de YAC. En los controles por pasos, usa el punto o la flecha arriba para avanzar, la coma o la flecha abajo para retroceder e Intro para terminar. Pulsa H para consultar la ayuda del control activo.</p>
+          <label><input type="checkbox" name="works" value="Volumen (AF Gain)" aria-describedby="af-key"> Volumen (AF Gain)</label>
+          <span id="af-key">A abre el ajuste de volumen.</span>
+          <label><input type="checkbox" name="works" value="Cambio de banda" aria-describedby="band-key"> Cambio de banda</label>
+          <span id="band-key">B abre la selección de banda.</span>
+          <label><input type="checkbox" name="works" value="Cambio de frecuencia" aria-describedby="frequency-key"> Cambio de frecuencia</label>
+          <span id="frequency-key">E abre la introducción de frecuencia. En el nivel principal, el punto o la flecha arriba suben la frecuencia y la coma o la flecha abajo la bajan.</span>
+          <label><input type="checkbox" name="works" value="Cambio de modo" aria-describedby="mode-key"> Cambio de modo</label>
+          <span id="mode-key">M abre la selección de modo.</span>
+          <label><input type="checkbox" name="works" value="Filtros" aria-describedby="filters-key"> Filtros</label>
+          <span id="filters-key">F abre los filtros, incluidos la reducción de ruido y el filtro de muesca, si están disponibles.</span>
+          <label><input type="checkbox" name="works" value="Preamplificador y atenuador" aria-describedby="gain-key"> Preamplificador y atenuador</label>
+          <span id="gain-key">P abre el preamplificador. U abre el atenuador.</span>
+        </fieldset>
+        <label for="not-working">¿Qué no funcionó?</label>
+        <p id="problem-hint">Si algo no funcionó, indica qué control probaste y qué ocurrió.</p>
+        <textarea id="not-working" name="notWorking" rows="4" aria-describedby="problem-hint"></textarea>
+      </div>
+      <section aria-labelledby="comments-heading">
+        <h2 id="comments-heading">Comentarios opcionales</h2>
+        <label for="comments">Otros comentarios</label>
+        <p id="comments-hint">Cuéntanos qué te gusta, qué cambiarías o qué función te gustaría que YAC incorporara.</p>
+        <textarea id="comments" name="comments" rows="3" aria-describedby="comments-hint"></textarea>
+        <label for="spots">Si probaste los avisos DX o algún decodificador, ¿cuál probaste y cómo funcionó?</label>
+        <textarea id="spots" name="spots" rows="3"></textarea>
+      </section>
+      <p><strong>Privacidad.</strong> El formulario no pide tu nombre ni tu indicativo. Evita incluir datos personales en los comentarios. Esta página prepara el informe en tu navegador. Si lo envías por correo, el destinatario verá tu dirección y cualquier nombre o firma que añada tu aplicación de correo.</p>
+      <p>Envía el informe con tu aplicación de correo o descarga una copia de texto para adjuntarla.</p>
+      <button type="submit" disabled>Abrir borrador de correo</button>
+      <button type="submit" name="download" disabled>Descargar informe</button>
+      <p>Los informes se envían a <a href="mailto:m0ebp.gena@gmail.com">m0ebp.gena@gmail.com</a>.</p>
+      <p id="report-status" role="status"></p>
+    </form>
+    <noscript><p>Puedes enviar el informe por correo a <a href="mailto:m0ebp.gena@gmail.com">m0ebp.gena@gmail.com</a>.</p></noscript>
+  </main>
+</body>
+</html>

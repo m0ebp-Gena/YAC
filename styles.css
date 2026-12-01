@@ -25,6 +25,20 @@ a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   list-style: none;
 }
 [aria-current="page"] { font-weight: bold; }
+.report-form label { display: block; }
+.report-radio > label, .report-form > section > label { font-weight: 600; margin-top: 1rem; }
+.report-form input:not([type="checkbox"]), .report-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+}
+.report-form textarea { display: block; }
+.report-form fieldset { min-inline-size: 0; margin: 1.5rem 0 0; }
+.report-form legend { font-weight: 600; }
+.report-form fieldset label { padding-block: 0.35rem; }
+.report-form button { font: inherit; padding: 0.4rem 0.75rem; margin-block: 0.25rem; }
+.report-form :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 @media (forced-colors: active) {
   a:focus-visible { outline-color: Highlight; }
 }
