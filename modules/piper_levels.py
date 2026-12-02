@@ -29,6 +29,10 @@ def save(config, *, select=True):
         if not preferences.has_section('espeak'):
             preferences.add_section('espeak')
         preferences['espeak'].update(rate=str(config.rate), pitch=str(config.pitch))
+    write_preferences(path, preferences)
+
+
+def write_preferences(path, preferences):
     path.parent.mkdir(parents=True, exist_ok=True)
     pending = None
     try:

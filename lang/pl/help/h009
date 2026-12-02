@@ -8,6 +8,7 @@ Po zakończeniu regulacji YAC wraca do poziomu głównego.
 
 a) Automatyczna regulacja wzmocnienia
 c) Zmiana hasła (obraz Pi)
+d) Ustaw urządzenie audio (mowa na Pi)
 e) Procesor mowy
 g) Głośność ogólna (Pi)
 i) Informacje o radiu
@@ -15,7 +16,7 @@ k) Odzyskiwanie brajla (Pi)
 l) Ustawienia mowy (obraz Pi)
 m) Wzmocnienie mikrofonu
 n) Monitor nadawania
-o) Automatyczne zasilanie radia
+o) Wyłącz radio przy wyjściu
 p) Moc wyjściowa
 r) Region
 s) Krok strojenia

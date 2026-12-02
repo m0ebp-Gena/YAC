@@ -8,6 +8,7 @@ Finishing a control also returns to Top Level.
 
 a) Automatic Gain Control
 c) Change Password (Pi image)
+d) Setup Audio Device (Pi speech)
 e) Speech Processor
 g) General Volume (Pi)
 i) Radio information
@@ -15,7 +16,7 @@ k) Braille Recovery (Pi)
 l) Speech preferences (Pi image)
 m) Microphone Gain
 n) Monitor
-o) Automatic radio power
+o) Power off on quit
 p) Output Power
 r) Region
 s) Tuning Step

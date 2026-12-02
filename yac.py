@@ -233,8 +233,8 @@ def _show_welcome(root: Path, language: str, call: str) -> None:
 
 
 def _choose_radio(
-    radios: list[RadioConnection | radio_power.WakeCandidate], root: Path, language: str
-) -> RadioConnection | radio_power.WakeCandidate | None:
+    radios: list[RadioConnection], root: Path, language: str
+) -> RadioConnection | None:
     """Use the only discovered radio, or ask which discovered profile to use."""
     from modules import lang_sel, help_int
 
@@ -252,7 +252,7 @@ def _choose_radio(
 
     prompt = _read_label(root, language, "l027", "Profile?")
     help_hint = _read_label(root, language, "l074", "h: Help")
-    chosen: RadioConnection | radio_power.WakeCandidate | None = None
+    chosen: RadioConnection | None = None
     while True:
         try:
             print(help_hint)
@@ -274,7 +274,7 @@ def _choose_radio(
             break
 
     for radio in radios:
-        if radio is not chosen and not isinstance(radio, radio_power.WakeCandidate):
+        if radio is not chosen:
             radio.close()
     return chosen
 
@@ -1912,17 +1912,6 @@ def connect_radio(ini_path: Path | None = None) -> RadioConnection | None:
     DEBUG_LOG.info("Starting configured-port probe and radio discovery")
     radios = find_radios(ini_path)
     DEBUG_LOG.info("Radio discovery returned %d radio(s)", len(radios))
-    if radio_power.setting(_read_settings(ini_path)) in {'start', 'both'}:
-        candidates = radio_power.wake_candidates(ini_path, radios)
-        if candidates:
-            selection = _choose_radio([*radios, *candidates], root, language)
-            if isinstance(selection, radio_power.WakeCandidate):
-                radio = radio_power.wake(selection)
-                if radio is None:
-                    print(f"{selection.model_name}. {_read_label(root, language, 'l050', 'Radio Error')}",
-                          flush=True)
-                return radio
-            return selection
     if not radios:
         from modules.dummy_radio import create_dummy_radio
         DEBUG_LOG.info("Loading in-memory FT-DX10 demo")
@@ -2147,6 +2136,11 @@ def _main(argv: list[str] | None = None) -> int:
                         settings_key = settings_key.casefold()
                         if settings_key not in {"k", "h", "b", "q"}:
                             recovery_selected = False
+                        if (settings_key == "d" and os.environ.get("YAC_PI_WIFI") == "1"
+                                and getattr(sys.stdout, "speech", None)):
+                            from modules import pi_speech_output
+                            pi_speech_output.control(root, language, read_radio_key, sys.stdout)
+                            break
                         if settings_key == "w":
                             wifi_control.control(root, language, read_radio_key, watch)
                             break
@@ -2305,7 +2299,7 @@ def _main(argv: list[str] | None = None) -> int:
             if restore_error:
                 chat_int.show_response(_read_label(root, language, restore_error, 'Restore failed'))
             if (confirmed_quit and not watch.lost and not restore_error
-                    and radio_power.setting(_read_settings(root / 'yac.ini')) in {'stop', 'both'}):
+                    and radio_power.setting(_read_settings(root / 'yac.ini')) == 'stop'):
                 try:
                     radio_power.power_off(radio)
                 except OSError:

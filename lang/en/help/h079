@@ -1,4 +1,6 @@
-Automatic radio power help
+Power off on quit help
+
+Stop only powers off a supported radio after you confirm quitting YAC.
 
 Comma or Down Arrow selects the previous choice.
 Full stop or Up Arrow selects the next choice.

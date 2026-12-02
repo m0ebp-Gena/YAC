@@ -8,6 +8,7 @@ Al terminar un ajuste, YAC también vuelve al nivel principal.
 
 a) Control automático de ganancia
 c) Cambiar contraseña (imagen Pi)
+d) Configurar dispositivo de audio (voz de Pi)
 e) Procesador de voz
 g) Volumen general (Pi)
 i) Información de la radio
@@ -15,7 +16,7 @@ k) Recuperación braille (Pi)
 l) Preferencias de voz (imagen Pi)
 m) Ganancia del micrófono
 n) Monitor de transmisión
-o) Encendido y apagado automáticos
+o) Apagar la radio al salir
 p) Potencia de salida
 r) Región
 s) Paso de sintonía

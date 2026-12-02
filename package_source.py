@@ -47,6 +47,7 @@ files = [root / name for name in (
     "LICENSE", "COPYING", "changelog.txt", "update_yac.py", "yac.py", "install-yac.sh", "install_yac.py", "requirements.txt", "requirements-decoders.txt",
     "doc/decoder-controls.md", "doc/CWKit-LICENSE.txt",
     "doc/AUDIO-LICENSES.txt",
+    "pi/piper-launcher.py",
     "doc/split-controls.md", "doc/antenna-controls.md", "doc/tuner-controls.md",
     "yac.ini.example", "error-codes.txt",
     "doc/ic-7600-support.md", "doc/ic-9700-support.md",

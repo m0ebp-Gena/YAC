@@ -8,6 +8,7 @@ Nach einer Einstellung kehrt YAC ebenfalls zur Hauptebene zurück.
 
 a) Automatische Verstärkungsregelung
 c) Passwort ändern (Pi-Image)
+d) Audioausgabe einstellen (Pi-Sprachausgabe)
 e) Sprachprozessor
 g) Gesamtlautstärke (Pi)
 i) Funkgeräteinformationen
@@ -15,7 +16,7 @@ k) Braille-Wiederverbindung (Pi)
 l) Sprachausgabe (Pi-Image)
 m) Mikrofonverstärkung
 n) Sendemonitor
-o) Automatische Funkgerätesteuerung
+o) Funkgerät beim Beenden ausschalten
 p) Ausgangsleistung
 r) Region
 s) Abstimmschritt
