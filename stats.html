@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Current YAC radio support statistics and a list of documented radio models by manufacturer.">
+  <title>Current YAC statistics | M0EBP</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header><a href="index.html">YAC home</a></header>
+  <main>
+    <h1>Current YAC statistics</h1>
+    <p>Development snapshot for <time datetime="2026-12-05">5 December 2026</time>.</p>
+
+    <section>
+      <h2>Overview of YAC support</h2>
+      <p>YAC provides keyboard access with speech and braille feedback for 17 documented radio models and variants. Available functions and live-radio test coverage vary by model.</p>
+      <table class="support-stats">
+        <caption>Radio command and function counts</caption>
+        <thead>
+          <tr>
+            <th scope="col">Measure</th>
+            <th scope="col">Total</th>
+            <th scope="col">Per radio average</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Radio command definition files</th><td>221</td><td>13</td></tr>
+          <tr><th scope="row">Radio functions summed across models</th><td>357</td><td>21</td></tr>
+          <tr><th scope="row">Distinct radio function families</th><td>32</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p>The file count includes 101 read files and 120 set files. Some files are shared across radios. YAC also defines commands in code and JSON.</p>
+      <p>The function audit counts reading and changing the same setting together. It groups equivalent functions across manufacturers. For example, YAC’s Offset control covers receive offset (RIT) and transmit offset (XIT), which Yaesu calls clarifier functions. The audit includes radio readouts and excludes application features such as memories, help and decoders.</p>
+    </section>
+
+    <section>
+      <h2>Supported radios by manufacturer</h2>
+      <h3>Elecraft</h3>
+      <ul>
+        <li>KX2</li>
+      </ul>
+      <h3>Icom</h3>
+      <ul>
+        <li>IC-705</li>
+        <li>IC-7300</li>
+        <li>IC-7300MKII</li>
+        <li>IC-7600</li>
+        <li>IC-7610</li>
+        <li>IC-9700</li>
+      </ul>
+      <h3>Kenwood</h3>
+      <ul>
+        <li>TS-2000</li>
+        <li>TS-480HX</li>
+        <li>TS-480SAT</li>
+        <li>TS-590SG</li>
+      </ul>
+      <h3>QRP Labs</h3>
+      <ul>
+        <li>QMX</li>
+        <li>QMX Plus</li>
+      </ul>
+      <h3>Xiegu</h3>
+      <ul>
+        <li>G90</li>
+      </ul>
+      <h3>Yaesu</h3>
+      <ul>
+        <li>FT-710</li>
+        <li>FTDX10</li>
+        <li>FTX-1 (Field and Optima counted together)</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

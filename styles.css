@@ -25,6 +25,21 @@ a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   list-style: none;
 }
 [aria-current="page"] { font-weight: bold; }
+.support-stats {
+  width: 100%;
+  border-collapse: collapse;
+}
+.support-stats caption {
+  font-weight: bold;
+  text-align: start;
+  margin-block-end: 0.5rem;
+}
+.support-stats th, .support-stats td {
+  border: 1px solid currentColor;
+  padding: 0.4rem;
+  text-align: start;
+  vertical-align: top;
+}
 .report-form label { display: block; }
 .report-radio > label, .report-form > section > label { font-weight: 600; margin-top: 1rem; }
 .report-form input:not([type="checkbox"]), .report-form textarea {
