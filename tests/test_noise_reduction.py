@@ -119,7 +119,7 @@ class NoiseReductionTests(unittest.TestCase):
 
     def test_keyboard_nested_navigation_and_repeat_toggle(self):
         radio=create_dummy_radio()
-        keys=iter(['f','r','r','.','f','r','r','.','r',',','q','q','q', 'y'])
+        keys=iter(['f','r','r','.','\r','b','f','r','r','.','r',',','\r','b','q', 'y'])
         output=io.StringIO()
         with patch.object(yac,'connect_radio',return_value=radio),patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}),patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)),redirect_stdout(output):
             self.assertEqual(yac.main([]),0)
@@ -129,9 +129,9 @@ class NoiseReductionTests(unittest.TestCase):
         self.assertIn('NR Off',output.getvalue())
         self.assertIn('NR Level 6',output.getvalue())
 
-    def test_each_q_keeps_back_visible_until_the_next_key(self):
+    def test_each_b_keeps_top_level_visible_until_the_next_key(self):
         radio = create_dummy_radio()
-        keys = iter(['f', 'r', 'q', 'q', 's', 'q', 'q', 'y'])
+        keys = iter(['f', 'r', '\r', 'b', 's', 'b', 'q', 'y'])
         output = io.StringIO()
         before_keys = []
         def read_key():

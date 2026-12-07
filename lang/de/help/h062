@@ -3,7 +3,10 @@ Hilfe: Nachführzeit der Rauschunterdrückung
 r) Rauschunterdrückung ein- oder ausschalten.
 Bei Ein verkürzt Komma die Nachführzeit; Punkt verlängert sie.
 Die Zeit in Millisekunden bestimmt, wie schnell die Rauschunterdrückung Änderungen des Empfangssignals folgt.
-q) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+Eingabe) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+
+Punkt oder Pfeil nach oben geht weiter. Komma oder Pfeil nach unten geht zurück.
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

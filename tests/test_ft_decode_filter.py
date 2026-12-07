@@ -37,14 +37,14 @@ class FTDecodeFilterTests(unittest.TestCase):
         self.assertEqual(manager.review(0, kind='f')[0], 'far CQ 5211 km.')
         with patch.object(yac, '_read_settings', return_value={'ft_distance': '4000', 'ft_distance_unit': 'miles'}), \
              patch('modules.chat_int.show_response') as show, patch('modules.chat_int.show_done'):
-            manager.ft_filter_control(iter(['.', 'q']).__next__)
+            manager.ft_filter_control(iter(['up', 'b']).__next__)
             self.assertEqual(manager.ft_lines(), ['far CQ 3238 miles.', 'near CQ 172 miles.',
                                                   'CQ without locator'])
-            manager.ft_filter_control(iter(['.', 'q']).__next__)
-            self.assertEqual(show.call_args.args[0], 'Over 4000 miles')
+            manager.ft_filter_control(iter(['.', 'b']).__next__)
+            show.assert_any_call('Over 4000 miles')
             self.assertEqual(manager.ft_lines(), ['far reply 5859 miles.'])
             self.assertEqual(manager.review(kind='f')[0], 'far reply 5859 miles.')
-            manager.ft_filter_control(iter(['.', 'q']).__next__)
+            manager.ft_filter_control(iter(['.', 'b']).__next__)
         self.assertEqual(manager.ft_lines(), ['far CQ 3238 miles.', 'near CQ 172 miles.',
                                               'CQ without locator', 'far reply 5859 miles.',
                                               'acknowledgement'])
@@ -56,6 +56,36 @@ class FTDecodeFilterTests(unittest.TestCase):
         for settings in ({'ft_distance': 'nan'}, {'ft_distance': '0'}, {'ft_distance_unit': 'yards'}):
             with self.assertRaises(ValueError):
                 distance_settings(settings)
+
+    def test_country_filter_combines_with_cq_and_preserves_the_previous_choice(self):
+        manager = DecoderManager(yac, ROOT, None, 'en')
+        manager.ft_buffer.extend([
+            ('CQ GW4ABC IO81', 'Welsh CQ'),
+            ('CQ GM4ABC IO75', 'Scottish CQ'),
+            ('CQ W1AW FN31', 'US CQ'),
+            ('CQ N1ABC FN31', 'Another US CQ'),
+            ('GW4ABC K1ABC RR73', 'US sign-off to Wales'),
+            ('W1AW GM4ABC RR73', 'Scottish sign-off'),
+        ])
+        with patch.object(yac, '_read_settings', return_value={}), \
+             patch('modules.chat_int.show_response') as show, \
+             patch('modules.chat_int.show_done'), \
+             patch('modules.ft_country_filter._edit_line', side_effect=['scot', 'no such place', 'K']):
+            manager.ft_filter_control(iter(('.', 'c', 'e', '\r', 'b')).__next__)
+            self.assertEqual(manager.ft_lines(), ['Scottish CQ'])
+            manager.ft_filter_control(iter(('c', 'e', '.', 'b', 'b')).__next__)
+            self.assertEqual(manager.ft_lines(), ['Scottish CQ'])
+            self.assertTrue(any(call.args == ('No country matches',) for call in show.call_args_list))
+            manager.ft_filter_control(iter(('c', 'e', '\r', 'b')).__next__)
+            self.assertEqual(manager.ft_lines(), ['US CQ', 'Another US CQ'])
+            manager.ft_filter_control(iter(('down', 'b')).__next__)
+            self.assertEqual(manager.ft_lines(), ['US CQ', 'Another US CQ', 'US sign-off to Wales'])
+            manager.ft_filter_control(iter(('c', 'a', 'b')).__next__)
+            self.assertIsNone(manager.ft_country_filter)
+            self.assertEqual(len(manager.ft_lines()), 6)
+            show.assert_any_call('Country filter. United States.')
+            show.assert_any_call('Filters. All countries.')
+            self.assertEqual(show.call_args.args, ('Back',))
 
     def test_nexus_poll_preserves_message_for_filtering(self):
         def field(text):
@@ -73,7 +103,7 @@ class FTDecodeFilterTests(unittest.TestCase):
             process.poll.return_value = None
             listener.recv.side_effect = [packet, BlockingIOError()]
             receiver.poll()
-        self.assertEqual(manager.ft_lines(), ['12:34:00 UTC. CQ DX W1AW FN31. Minus 12 dB. 5211 km.'])
+        self.assertEqual(manager.ft_lines(), ['12:34:00 UTC. CQ DX W1AW FN31. -12 dB. 5211 km.'])
 
 
 if __name__ == '__main__':

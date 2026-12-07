@@ -3,20 +3,28 @@ Ayuda de ajustes
 h) Este documento de ayuda.
 Para obtener ayuda sobre un ajuste, ábralo y solicite ayuda.
 
-q) Volver al nivel principal.
+b) Volver al nivel principal.
+Al terminar un ajuste, YAC también vuelve al nivel principal.
 
 a) Control automático de ganancia
+c) Cambiar contraseña (imagen Pi)
+d) Configurar dispositivo de audio (voz de Pi)
 e) Procesador de voz
+f) Archivos de configuración
+g) Volumen general (Pi)
 i) Información de la radio
+k) Recuperación braille (Pi)
 l) Preferencias de voz (imagen Pi)
 m) Ganancia del micrófono
-o) Encendido y apagado automáticos
+n) Monitor de transmisión
+o) Apagar la radio al salir
 p) Potencia de salida
 r) Región
 s) Paso de sintonía
 t) Selección de sintonizador
 u) Actualizar YAC
 v) VFO/Receptor
+y) Voz y braille
 
 La disponibilidad depende de su radio.
 

@@ -1,9 +1,10 @@
 Ayuda de selección de modo
 
-Punto) Seleccionar el modo siguiente.
-Coma) Seleccionar el modo anterior.
-q) Volver al menú anterior y conservar el modo seleccionado.
-Otra tecla de comando sale de la selección de modo y ejecuta ese comando.
+Coma o flecha abajo selecciona la opción anterior.
+Punto o flecha arriba selecciona la opción siguiente.
+Intro aplica la opción y sale del control.
+
+Q y las teclas sin función indican Inválido.
 
 ***
 Fin de la ayuda

@@ -3,7 +3,9 @@ Hilfe zur Antennenauswahl
 x) Nächste Hauptantenne wählen.
 r) Empfangseingang umschalten, falls unterstützt.
 Nach einer Änderung meldet YAC die Antennenzuordnung.
-q) Zur Hauptebene zurückkehren und die Einstellungen behalten.
+Eingabe) Zur Hauptebene zurückkehren und die Einstellungen behalten.
+
+Q und k melden Ungültig.
 
 ***
 Ende der Hilfe

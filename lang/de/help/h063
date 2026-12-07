@@ -2,7 +2,10 @@ Filterhilfe: Einstellung nicht lesbar
 
 Die aktuelle Einstellung konnte nicht gelesen werden. Es wurde nichts geändert.
 Versuchen Sie den Filter erneut, wenn das Funkgerät antwortet.
-q) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+Eingabe) Beenden und zum Filtermenü zurückkehren. Änderungen bleiben erhalten.
+
+Punkt oder Pfeil nach oben geht weiter. Komma oder Pfeil nach unten geht zurück.
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

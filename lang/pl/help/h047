@@ -1,7 +1,11 @@
 Pomoc tonu CW
 
 Otwarcie odczytuje bieżący ton w hercach bez zmiany. Ton określa wysokość dźwięku CW i może również ustawiać wysokość odbieranego tonu CW.
-Kropka podnosi ton o następny obsługiwany krok; przecinek go obniża. Zmiany są stosowane od razu i potwierdzane odczytem. Na granicach wartość jest powtarzana bez przeskoku. p ponownie odczytuje ton. h czyta tę pomoc tonu i wraca tutaj bez zmiany. q zachowuje ustawienie, ogłasza Gotowe i wraca do CW. YAC nie generuje tonu próbnego ani nie rozpoczyna nadawania.
+Kropka podnosi ton o następny obsługiwany krok; przecinek go obniża. Zmiany są stosowane od razu i potwierdzane odczytem. Na granicach wartość jest powtarzana bez przeskoku. p ponownie odczytuje ton. h czyta tę pomoc tonu i wraca tutaj bez zmiany.  YAC nie generuje tonu próbnego ani nie rozpoczyna nadawania.
+
+Kropka lub strzałka w górę przechodzi dalej. Przecinek lub strzałka w dół cofa.
+Enter zachowuje ustawienie i wraca do poziomu głównego.
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
 
 ***
 Koniec pomocy

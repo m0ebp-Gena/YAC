@@ -1,19 +1,19 @@
 Hilfe: YAC-Updates
 
 YAC aktualisieren
-Eine Internetverbindung ist erforderlich. YAC sucht auf GitHub nach der neuesten Version. Wenn eine neuere Version verfügbar ist, können Sie die Versionshinweise lesen und entscheiden, ob Sie sie herunterladen und installieren möchten. Wenn Sie bereits die neueste Version haben, meldet YAC Kein Update und kehrt zu Einstellungen zurück.
+Eine Internetverbindung ist erforderlich. YAC sucht auf GitHub nach der neuesten Version. Wenn eine neuere Version verfügbar ist, können Sie die Versionshinweise lesen und entscheiden, ob Sie sie herunterladen und installieren möchten. Wenn Sie bereits die neueste Version haben, meldet YAC Kein Update und kehrt zur Hauptebene zurück.
 
-YAC fragt zuerst nach dem eigenen Update. Danach bietet YAC einen passenden FT8- und FT4-Decoder an, falls keiner eingerichtet ist, auch wenn YAC aktuell ist. y lädt den Decoder herunter und prüft ihn. n überspringt ihn. Bei Zustimmung zu beiden installiert YAC zuerst das Update. q bricht ab.
+Wer dem YAC-Update zustimmt, aktualisiert damit auch ein bereits installiertes Nexus-Paket, sobald eine neue Version verfügbar ist. Nexus bleibt optional. YAC fragt vor der ersten Installation und vor einem separaten Nexus-Update.
 
-Kein Internet: GitHub nicht erreichbar; zurück zu Einstellungen.
-Kein Update: keine neuere Version; zurück zu Einstellungen.
+Kein Internet: GitHub nicht erreichbar; zurück zur Hauptebene.
+Kein Update: keine neuere Version; zurück zur Hauptebene.
 Suche: Aktualisierung wird gesucht.
 Update gefunden: fragt Hinweise Y/N?. Nach Lesen oder Überspringen folgt Update Y/N?.
 
 h: diese Hilfe erneut lesen.
-n: überspringt bei Hinweise Y/N? die Hinweise; lehnt bei Update Y/N? die Installation ab und kehrt zu Einstellungen zurück.
-q: abbrechen und zu Einstellungen zurückkehren. In Versionshinweisen beendet q nur die Hinweise.
-r: Versionshinweise erneut lesen. Bei langen Hinweisen blättert die Leertaste weiter; q beendet. Danach erscheint Update Y/N?.
+n: überspringt bei Hinweise Y/N? die Hinweise; lehnt bei Update Y/N? die Installation ab und kehrt zur Hauptebene zurück.
+b: Suche oder Abfrage abbrechen und zur Hauptebene zurückkehren. In den Versionshinweisen kehrt b zur Update-Abfrage zurück.
+r: Versionshinweise erneut lesen. Bei langen Hinweisen blättert die Leertaste weiter; b beendet. Danach erscheint Update Y/N?.
 y: liest bei Hinweise Y/N? die Hinweise. Bei Update Y/N? herunterladen, prüfen, installieren und YAC neu starten.
 
 Das Radio bleibt bis zum Installationsbeginn verbunden. Gespeicherte Einstellungen bleiben erhalten. Lokale Pakete können nicht gewählt werden. Auf dem Pi bleiben getrennte Helfer und der Startablauf unverändert.

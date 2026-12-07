@@ -84,7 +84,7 @@ Upper Cut (f u . , q): reads the current upper edge and adjusts both ways;
 confirm the audio effect where detectable.
 Upper Cut?
 
-Noise Blanker (f b; b . , q inside): reads state/level, toggles On/Off and
+Noise Blanker (f k; k . , Enter inside): reads state/level, toggles On/Off and
 adjusts level both ways while On. Check its effect with suitable noise
 where available, noting if an audio check could not be made.
 Noise Blanker?
@@ -146,11 +146,11 @@ DCS (i to select normal/inverted where supported; w): accepts a supported
 code, preserves leading zeros and confirms the selected polarity/routing.
 DCS?
 
-Main antenna (x, repeat x; q): reads the current routing without changing
+Main antenna (x, repeat x; Enter): reads the current routing without changing
 it, cycles supported main antennas and confirms the selected routing.
 Main antenna?
 
-Receive antenna (x r; q): reads and changes supported receive routing,
+Receive antenna (x r; Enter): reads and changes supported receive routing,
 with the announced transmit/receive paths matching the radio's readback.
 Receive antenna?
 

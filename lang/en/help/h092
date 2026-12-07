@@ -1,0 +1,24 @@
+WSPR help
+
+Install the Nexus bundle with s u. Save receive and playback devices with d a.
+
+Opening WSPR uses the current frequency and mode. Presets set both for WSPR. A receive cycle takes two minutes.
+
+s) Start or stop receiving.
+v) Read the latest decode.
+Comma or Down Arrow) Earlier decode.
+Full stop or Up Arrow) Later decode.
+c) Clear results.
+w) Read signal, frequency and mode.
+h) Read this help.
+g) Go to Band. Enter or B keeps the selected frequency.
+Digits 1 through 9 and 0 select 160, 80, 60, 40, 30, 20, 17, 15, 12 and 10 metres. A missing preset leaves tuning as it is.
+b) Stop and return to Top Level.
+
+i) I was heard. Look up the last hour.
+k) Queue one beacon. Set power to 5 W or less.
+x) Cancel or stop the beacon.
+
+***
+End of help
+***

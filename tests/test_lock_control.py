@@ -24,7 +24,7 @@ class LockTests(unittest.TestCase):
             pending = None
             for _ in range(max(1, list(keys).count('k'))):
                 pending = locks.control(yac, ROOT, radio, language,
-                                        lambda: self.fail('Lock must not read another key'),
+                                        iter(['up', '\r']).__next__,
                                         watch or SimpleNamespace(lost=False))
         return output.getvalue(), pending
 
@@ -32,7 +32,7 @@ class LockTests(unittest.TestCase):
         radio = create_dummy_radio()
         for expected, raw in [('Lock On', '1'), ('Lock Off', '0')]:
             out, pending = self.run_control(radio, [])
-            self.assertEqual(out.strip(), expected)
+            self.assertEqual(out.splitlines()[-2], expected)
             self.assertEqual(radio.serial.lock, raw)
             self.assertIsNone(pending)
 
@@ -58,7 +58,7 @@ class LockTests(unittest.TestCase):
         self.run_control(radio, [])
         radio.serial.lock = '0'
         out, _ = self.run_control(radio, [])
-        self.assertEqual(out.strip(), 'Lock On')
+        self.assertEqual(out.splitlines()[-2], 'Lock On')
         self.assertEqual(radio.serial.lock, '1')
 
     def test_ts480_identity_gate_and_both_existing_lock_bits(self):
@@ -79,13 +79,14 @@ class LockTests(unittest.TestCase):
             self.assertIn('Lock Off',out)
             self.assertEqual(state[0],'00')
 
-    def civ(self, model, selector=None, enabled=0, scope=0, reject=None, mismatch=False):
-        radio = RadioConnection(None,'test',115200,'CI-V',model,model,civ_address=0x94)
+    def civ(self, model, selector=None, enabled=0, scope=0, reject=None, mismatch=False,
+            address=0x94):
+        radio = RadioConnection(None,'test',115200,'CI-V',model,model,civ_address=address)
         values={bytes.fromhex('1650'):enabled}
         if selector:values[bytes.fromhex('1A05'+selector)]=scope
         writes=[]
         def frame(command, data):
-            return bytes([254,254,224,148,command])+data+b'\xfd'
+            return bytes([254,254,224,address,command])+data+b'\xfd'
         def read(r,c,s):
             key=bytes([c,s]);return frame(c,key[1:]+bytes([values[key]]))
         def send(r,c,data):
@@ -109,7 +110,7 @@ class LockTests(unittest.TestCase):
                      patch.object(yac,'_civ_send',side_effect=send):
                     out,_=self.run_control(radio,['k','k','k','q'])
                 self.assertLess(out.index('Dial Lock'),out.index('Panel Lock'))
-                self.assertLess(out.index('Panel Lock'),out.index('Lock Off'))
+                self.assertLess(out.index('Panel Lock'),out.rindex('Lock Off'))
                 t=bytes.fromhex('1A05'+selector)
                 self.assertEqual(writes,[t+b'\x00',b'\x16\x50\x01',t+b'\x01',b'\x16\x50\x00'])
                 self.assertEqual(state[b'\x16\x50'],0)
@@ -118,24 +119,50 @@ class LockTests(unittest.TestCase):
         radio,state,writes,read,send=self.civ('IC-705','0063',1,1)
         with patch.object(yac,'_civ_exchange',side_effect=read),patch.object(yac,'_civ_send',side_effect=send):
             out,_=self.run_control(radio,['q'])
-        self.assertEqual(out.strip(),'Lock Off')
+        self.assertEqual(out.splitlines()[-2],'Lock Off')
         self.assertEqual(writes,[bytes.fromhex('165000')])
         self.assertEqual(state[bytes.fromhex('1A050063')],1)
 
-    def test_ic7600_has_only_off_on_and_no_menu_write(self):
-        radio,state,writes,read,send=self.civ('IC-7600')
-        with patch.object(yac,'_civ_exchange',side_effect=read),patch.object(yac,'_civ_send',side_effect=send):
-            out,_=self.run_control(radio,['k','k','q'])
-        self.assertNotIn('Panel Lock',out)
-        self.assertIn('Lock On',out)
-        self.assertEqual(writes,[bytes.fromhex('165001'),bytes.fromhex('165000')])
+    def test_civ_binary_locks_write_only_the_lock_register(self):
+        for model, address in (('IC-7600', 0x94), ('IC-7610', 0x98), ('g90', 0x70)):
+            with self.subTest(model=model):
+                radio, _, writes, read, send = self.civ(model, address=address)
+                with patch.object(yac, '_civ_exchange', side_effect=read), \
+                     patch.object(yac, '_civ_send', side_effect=send):
+                    out, _ = self.run_control(radio, ['k', 'k', 'q'])
+                self.assertNotIn('Panel Lock', out)
+                self.assertIn('Lock On', out)
+                self.assertEqual(writes, [bytes.fromhex('165001'), bytes.fromhex('165000')])
+
+    def test_ts2000_cycles_native_lock_states_and_preserves_remote_lock(self):
+        radio = self.cat('019')
+        state = '01'
+        commands = []
+
+        def exchange(_, command):
+            nonlocal state
+            commands.append(command)
+            if command != 'LK;':
+                state = command[2:-1]
+            return f'LK{state};'
+
+        with patch.object(yac, '_cat_exchange', side_effect=exchange):
+            out, _ = self.run_control(radio, ['k', 'k', 'k'])
+
+        self.assertLess(out.index('Dial Lock'), out.index('Panel Lock'))
+        self.assertEqual(commands, [
+            'LK;', 'LK;', 'LK11;', 'LK;',
+            'LK;', 'LK;', 'LK21;', 'LK;',
+            'LK;', 'LK;', 'LK01;', 'LK;',
+        ])
+        self.assertEqual(state, '01')
 
     def test_rejected_or_unconfirmed_changes_never_announce_success(self):
         for reject,mismatch in [(bytes.fromhex('1A050063'),False),(None,True),(bytes.fromhex('1650'),False)]:
             radio,state,writes,read,send=self.civ('IC-705','0063',reject=reject,mismatch=mismatch)
             with patch.object(yac,'_civ_exchange',side_effect=read),patch.object(yac,'_civ_send',side_effect=send):
                 out,_=self.run_control(radio,['k','q'])
-            self.assertNotIn('Dial Lock',out)
+            self.assertEqual(out.count('Dial Lock'), 1)
             self.assertIn('Radio Error',out)
 
     def test_unknown_initial_cat_or_civ_state_never_writes(self):
@@ -161,7 +188,7 @@ class LockTests(unittest.TestCase):
 
     def test_real_top_level_k_returns_to_other_commands_without_q(self):
         radio=create_dummy_radio()
-        keys=iter(['k','v','k','q','y'])
+        keys=iter(['k','up','\r','v','k','down','\r','q','y'])
         output=io.StringIO()
         with patch.object(yac,'connect_radio',return_value=radio), \
              patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}), \
@@ -173,13 +200,24 @@ class LockTests(unittest.TestCase):
         self.assertEqual(radio.serial.lock,'0')
 
     def test_unknown_models_and_qmx_do_not_send_lock_commands(self):
-        for radio in [self.cat('unknown'),RadioConnection(None,'test',115200,'CI-V','IC-7610','IC-7610')]:
-            with patch.object(yac,'_cat_exchange') as cat,patch.object(yac,'_civ_send') as civ:
-                out,_=self.run_control(radio,[])
-            self.assertIn('Not Supported',out);cat.assert_not_called();civ.assert_not_called()
+        qmx = RadioConnection(None, 'test', 38400, 'CAT', '020', 'QRP Labs QMX')
+        for radio, expected_cat_commands in (
+            (self.cat('unknown'), []),
+            (RadioConnection(None, 'test', 115200, 'CI-V', 'IC-9999', 'IC-9999'), []),
+            (qmx, ['TY;']),
+        ):
+            with self.subTest(model=radio.model_name):
+                with patch.object(yac, '_cat_exchange', return_value='?;') as cat, \
+                     patch.object(yac, '_civ_exchange') as civ_read, \
+                     patch.object(yac, '_civ_send') as civ_send:
+                    out, _ = self.run_control(radio, [])
+                self.assertIn('Not Supported', out)
+                self.assertEqual([call.args[1] for call in cat.call_args_list], expected_cat_commands)
+                civ_read.assert_not_called()
+                civ_send.assert_not_called()
 
     def test_top_level_dispatch_and_four_language_resources(self):
-        keys=iter(['k','q','y'])
+        keys=iter(['b','k','\r','k','q','y'])
         with patch.object(yac,'connect_radio',return_value=create_dummy_radio()), \
              patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}), \
              patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)), \

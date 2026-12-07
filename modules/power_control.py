@@ -85,7 +85,8 @@ def edit(yac, root, radio, language):
         return
     while True:
         current = settings.describe(yac, root, radio, language, 'power', spec)
-        prompt = current + '. ' + settings._label(yac, root, language, 'l144',
+        chat_int.show_response(current)
+        prompt = settings._label(yac, root, language, 'l144',
                                  minimum=spec['input_minimum'], maximum=spec['maximum'])
         chat_int.finish_response()
         sys.stdout.write(prompt + ' ')
@@ -97,8 +98,6 @@ def edit(yac, root, radio, language):
             return
         if not entered.strip():
             chat_int.show_response(settings._label(yac, root, language, 'l355'))
-            return
-        if entered.strip().casefold() == 'q':
             return
         if entered.strip().casefold() == 'h':
             chat_int.show_response(help_int.get_help(root, language, 'h006'))

@@ -7,7 +7,7 @@ Si YAC pregunta si se aplica a TX o a ambos:
 t) Aplicar solo a la transmisión.
 b) Aplicar a la transmisión y la recepción.
 
-q) Cancelar y volver al nivel principal.
+Intro con el campo vacío, o Intro en la pregunta TX/Ambos, cancela y vuelve al nivel principal. Q indica Inválido.
 
 ***
 Fin de la ayuda

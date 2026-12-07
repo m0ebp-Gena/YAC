@@ -2,8 +2,8 @@ Tuner operation
 ===============
 
 Settings, t reads the current tuner without changing it. Inside the control,
-full stop selects next, comma selects previous. Each choice applies
-immediately; q keeps it and returns to Settings. Another q leaves Settings.
+full stop or Up Arrow selects next, and comma or Down Arrow selects previous.
+Enter applies the choice and returns to Top Level. Q leaves it unapplied.
 Select and enable the desired tuner here before tuning. At the top level, t
 starts one native tune cycle. It can transmit the radio's tuning signal.
 Tuner off is reported without enabling a different device or starting RF.

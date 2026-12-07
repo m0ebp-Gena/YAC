@@ -7,7 +7,7 @@ If YAC asks TX/Both:
 t) Apply to transmit only.
 b) Apply to transmit and receive.
 
-q) Cancel and return to Top Level.
+Blank Enter at number entry, or Enter at TX/Both, cancels and returns to Top Level. Q reports Invalid.
 
 ***
 End of help

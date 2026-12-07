@@ -92,7 +92,7 @@ def fetch(call, cluster, timeout):
     return spots[:10]
 
 
-def control(root, language, call, read_key, tune, region, read_status, select_mode):
+def control(root, language, call, read_key, tune, region, read_status):
     chat_int.show_response(chat_int.label(root, language, 'l449', 'Seeking spots'))
     call = call.strip().upper()
     if not re.fullmatch(r'(?=[A-Z0-9/]*[0-9])(?=[A-Z0-9/]*[A-Z])[A-Z0-9]+(?:/[A-Z0-9]+)*', call):
@@ -151,17 +151,17 @@ def control(root, language, call, read_key, tune, region, read_status, select_mo
         chat_int.show_response(message)
 
     announce()
-    pending_key = None
     while True:
         try:
-            key = (pending_key or read_key()).casefold()
-            pending_key = None
+            key = read_key().casefold()
         except (EOFError, KeyboardInterrupt):
             return
-        if key == 'q':
-            chat_int.show_done(root, language)
+        if key == 'b':
+            chat_int.show_back(root, language)
             return
-        if key == 'h':
+        if key in {'m', 'q'}:
+            chat_int.show_invalid(root, language)
+        elif key == 'h':
             chat_int.show_response(help_int.get_help(root, language, 'h078'))
         elif key in ('\r', '\n'):
             frequency = selected_frequency()
@@ -169,14 +169,13 @@ def control(root, language, call, read_key, tune, region, read_status, select_mo
             chat_int.show_response(tune(frequency, suggested_mode(frequency) if mode == '' else mode))
         elif key == 'w':
             chat_int.show_response(read_status())
-        elif key == 'm':
-            pending_key = select_mode()
-        elif key == 'r':
+        elif key == 'c':
             latest = load_spots()
             if latest:
                 spots = latest
                 index = 0
                 announce()
-        elif key in {'.', ','}:
-            index = min(len(spots) - 1, max(0, index + (1 if key == '.' else -1)))
+        elif key in {'.', ',', 'up', 'down'}:
+            direction = 1 if key in {'.', 'up'} else -1
+            index = min(len(spots) - 1, max(0, index + direction))
             announce()

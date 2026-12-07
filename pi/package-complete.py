@@ -18,7 +18,11 @@ with zipfile.ZipFile(root / 'builds/.work/packages/yac-source.zip') as source:
         if not name.endswith('/'):
             relative = name.split('/', 1)[1]
             entries[relative] = source.read(name)
-for name in ('install.sh', 'pi-launcher.py', 'pi_audio.py', 'pi/audio-settings.py', 'pi/speakup-settings.py', 'pi/wifi-settings.py', 'pi/yac-speakup-restore.service', 'pi/doc/pi-launcher.ini.example'):
+for name in ('install.sh', 'pi-launcher.py', 'pi_audio.py', 'pi/audio-settings.py', 'pi/speakup-settings.py', 'pi/wifi-settings.py', 'pi/password-settings.py', 'pi/ssh-password-settings.py', 'pi/yac-speakup-restore.service', 'pi/doc/pi-launcher.ini.example'):
+    entries[name] = (root / name).read_bytes()
+for file in ('install-braille-recovery.sh', 'braille-recovery.py', 'yac-braille-recovery.service',
+             'yac-braille-recovery.socket'):
+    name = 'pi/' + file
     entries[name] = (root / name).read_bytes()
 entries['BUILD-INFO.txt'] = ('Pi beta build: ' + args.date + args.suffix + '\nIncludes the completed label and control review.\nAll four application languages included.\n').encode('utf-8')
 entries['START-HERE.txt'] = (root / 'pi/doc/complete-install-start-here.txt').read_bytes()

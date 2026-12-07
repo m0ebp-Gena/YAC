@@ -71,8 +71,8 @@ class ToneInput(unittest.TestCase):
             yac._tone_control(ROOT, radio(model), "en", "Test")
         return output.getvalue(), edit, setting
 
-    def test_cycle_loops_and_q_does_not_write(self):
-        output, edit, setting = self.control([("i", "88.5"), ("i", "023"), ("i", "754"), ("q", "")], [])
+    def test_cycle_loops_and_blank_enter_does_not_write(self):
+        output, edit, setting = self.control([("i", "88.5"), ("i", "023"), ("i", "754"), ("enter", "")], [])
         self.assertEqual([c.args[0] for c in edit.call_args_list], ["CTCSS", "DCS N", "DCS I", "CTCSS"])
         self.assertEqual([c.args[1] for c in edit.call_args_list], [""] * 4)
         setting.assert_not_called()
@@ -94,17 +94,29 @@ class ToneInput(unittest.TestCase):
         self.assertEqual(setting.call_args.args[3:], ("025", "Both", "DCS I"))
 
     def test_empty_enter_and_cancel_target_do_not_write(self):
-        _, _, setting = self.control([("enter", ""), ("enter", "88.5")], ["q"])
+        for edits, keys, has_target in (([("enter", "")], [], False),
+                                        ([("enter", "88.5")], ["q", "\r"], True)):
+            with self.subTest(has_target=has_target):
+                output, _, setting = self.control(edits, keys)
+                self.assertEqual("TX/Both" in output, has_target)
+                self.assertEqual("Invalid" in output, has_target)
+                self.assertTrue(output.endswith("Top Level"))
+                setting.assert_not_called()
+
+    def test_q_at_number_entry_keeps_the_digits(self):
+        output, edit, setting = self.control([("q", "88.5"), ("enter", "88.5")], ["\r"])
+        self.assertIn("Invalid", output)
+        self.assertEqual(edit.call_args_list[-1].args, ("CTCSS", "88.5"))
         setting.assert_not_called()
 
     def test_invalid_code_stays_in_field_without_target_prompt(self):
-        output, edit, setting = self.control([("i", ""), ("enter", "888"), ("q", "888")], [])
+        output, edit, setting = self.control([("i", ""), ("enter", "888"), ("enter", "")], [])
         self.assertIn("Invalid", output)
         self.assertNotIn("TX/Both", output)
         setting.assert_not_called()
 
     def test_ctcss_only_cycles_ctcss(self):
-        _, edit, setting = self.control([("i", ""), ("q", "")], [], model="0761")
+        _, edit, setting = self.control([("i", ""), ("enter", "")], [], model="0761")
         self.assertEqual([c.args[0] for c in edit.call_args_list], ["CTCSS", "CTCSS"])
         setting.assert_not_called()
 

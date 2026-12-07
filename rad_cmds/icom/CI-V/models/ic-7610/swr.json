@@ -1,0 +1,35 @@
+{
+  "family": "icom",
+  "mode": "04 00 02",
+  "watts": 40,
+  "raw_maximum": 255,
+  "calibration": [[0, 1], [48, 1.5], [80, 2], [120, 3]],
+  "frequency_margin_hz": 3000,
+  "prepare": {"vox": "00"},
+  "fields": {
+    "vox": {"protocol": "civ", "read": "16 46", "set": "16 46"},
+    "swr": {"protocol": "civ", "read": "15 12", "encoding": "bcd"},
+    "rf": {"protocol": "civ", "read": "15 11", "encoding": "bcd"}
+  },
+  "sources": [
+    "https://www.icomjapan.com/support/manual/1745/",
+    "https://icomuk.co.uk/files/icom/PDF/advancedManuals/IC-7610_ENG_CD_1a.pdf"
+  ],
+  "notes": "Icom specifies RTTY and more than 30 W. The RF meter estimate interpolates only published points. SWR readings at the top published point are reported as 3 or higher.",
+  "transmit_ranges_hz": [
+    [1800000, 2000000],
+    [3500000, 4000000],
+    [5255000, 5405000],
+    [7000000, 7300000],
+    [10100000, 10150000],
+    [14000000, 14350000],
+    [18068000, 18168000],
+    [21000000, 21450000],
+    [24890000, 24990000],
+    [28000000, 29700000],
+    [50000000, 54000000]
+  ],
+  "rf_calibration": [[0, 0], [143, 50], [212, 100]],
+  "minimum_readback_watts": 31,
+  "settle_seconds": 0.2
+}

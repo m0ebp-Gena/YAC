@@ -3,7 +3,9 @@ Antennas help
 x) Select the next main antenna.
 r) Switch the receive input, where supported.
 YAC announces the antenna routing after a change.
-q) Return to Top Level and keep the settings.
+Enter) Return to Top Level and keep the settings.
+
+Q and k report Invalid.
 
 ***
 End of help

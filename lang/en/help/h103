@@ -1,0 +1,15 @@
+Backups help
+
+B returns to Top Level.
+
+L opens Contact Log to save or restore contacts separately.
+
+R opens settings backups. Full stop or Up Arrow moves forward. Comma or Down Arrow moves back. Enter restores the selected backup and returns to Top Level. B leaves the list without restoring. Restart YAC to load all restored settings. I reads the date, time and location of the highlighted backup. Backup-01 is the newest. The restored Quick Bookmarks list replaces your current list. Roll Back restores the previous list.
+
+S saves settings immediately.
+
+U opens Roll Back? Enter brings back the settings from before the last restore. B cancels. One rollback copy is kept across restarts. Reopen YAC after rolling back to load those settings.
+
+***
+End of help
+***

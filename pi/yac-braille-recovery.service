@@ -1,0 +1,18 @@
+[Unit]
+Description=YAC Brailliant USB recovery
+Requires=yac-braille-recovery.socket
+After=yac-braille-recovery.socket systemd-journald.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/yac-braille-recovery
+EnvironmentFile=/etc/yac-braille-recovery.conf
+StateDirectory=yac-braille-recovery
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

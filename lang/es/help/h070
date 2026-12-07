@@ -1,7 +1,9 @@
 Ayuda del silenciador
 
-Coma disminuye. Punto aumenta. YAC anuncia el nuevo porcentaje.
-q) Volver al nivel principal. Los cambios se conservan.
+Coma o flecha abajo disminuye. Punto o flecha arriba aumenta. YAC anuncia el nuevo porcentaje.
+Intro) Volver al nivel principal. Se conservan los cambios.
+
+Q y las teclas sin función indican Inválido.
 
 ***
 Fin de la ayuda

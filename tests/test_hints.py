@@ -57,7 +57,7 @@ class HintTests(unittest.TestCase):
                     self.assertLess(text.index(search), text.index('DISCOVERY'))
                     if not saved_call:
                         self.assertLess(text.index('NAME CONFIRMED'), text.index(message))
-                        locator.assert_called_once_with(ROOT, path, language, '', yac._set_yac_value)
+                        locator.assert_called_once_with(ROOT, path, language, yac._set_yac_value)
                     else:
                         prompt.assert_not_called()
                         locator.assert_not_called()

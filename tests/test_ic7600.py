@@ -63,7 +63,7 @@ class IC7600Tests(unittest.TestCase):
         self.assertEqual(self.serial.offset, 50)
         yac._offset_action(ROOT, self.radio, 'en', 1, -1)
         self.assertEqual(self.serial.offset, 40)
-        self.assertEqual(yac._round_frequency_to_khz(ROOT, self.radio, 'en'), '7.159')
+        self.assertEqual(yac._round_frequency_to_500_hz(ROOT, self.radio, 'en'), '7.159')
         self.assertEqual((self.serial.offset, self.serial.rit, self.serial.xit), (40, True, True))
 
     def test_rejected_setting_restores_frequency(self):

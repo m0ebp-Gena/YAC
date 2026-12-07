@@ -3,7 +3,9 @@ Ayuda de antenas
 x) Seleccionar la siguiente antena principal.
 r) Cambiar la entrada de recepción, si está disponible.
 Tras un cambio, YAC anuncia las conexiones de antena.
-q) Volver al nivel principal y conservar los ajustes.
+Intro) Volver al nivel principal y conservar los ajustes.
+
+Q y k indican Inválido.
 
 ***
 Fin de la ayuda

@@ -4,8 +4,8 @@ Für Hilfe zu einer Funktion oder einem Untermenü öffnen Sie es und drücken S
 
 Frequenznavigation
 
-Komma) Frequenz senken
-Punkt) Frequenz erhöhen
+Komma oder Pfeil nach unten) Frequenz senken
+Punkt oder Pfeil nach oben) Frequenz erhöhen
 Mit s s stellen Sie die Abstimmschrittweite ein.
 
 Untermenüs
@@ -14,6 +14,7 @@ c) CW
 d) Decoder
 f) Filter
 s) Einstellungen
+y) Speicher
 
 Funktionen der Hauptebene
 
@@ -35,7 +36,7 @@ u) Abschwächer
 v) Status prüfen
 w) Wo bin ich? Signal, Frequenz und Betriebsart abfragen.
 x) Antennen
-z) Frequenz auf das nächste kHz runden
+z) Frequenz auf das nächste Vielfache von 500 Hz runden
 
 ***
 Ende der Hilfe

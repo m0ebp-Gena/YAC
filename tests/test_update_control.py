@@ -61,23 +61,35 @@ class UpdateControlTests(unittest.TestCase):
             fetch.assert_not_called()
 
     def test_confirm_and_cancel_do_not_start_the_updater(self):
-        for keys, expected in [(['x',' ','n','y'], True), (['q'], False), (['n','n'],False), (['y','n'],False)]:
+        for keys, expected in [(['x',' ','n','y'], True), (['q','b'], False),
+                               (['n','b'], False), (['n','n'], False), (['y','n'], False)]:
             with patch.object(update_control, 'supported', return_value=True), \
                  patch.object(update_control,'_lookup_while_cancellable',return_value=(True,release())), \
                  patch.object(update_control, 'run') as run, redirect_stdout(io.StringIO()):
                 self.assertEqual(update_control.confirm(ROOT, 'en', iter(keys).__next__), expected)
                 run.assert_not_called()
 
-    def test_application_update_is_offered_first_and_can_skip_engine(self):
+    def test_declining_yac_update_does_not_approve_decoder_refresh(self):
+        with patch.object(update_control, 'supported', return_value=True), \
+             patch.object(update_control, '_lookup_while_cancellable', return_value=(True, release())), \
+             patch.object(update_control.ft_engine_update, 'offer', return_value=None) as offer, \
+             patch.object(update_control, 'install_engine') as install, redirect_stdout(io.StringIO()) as output:
+            self.assertFalse(update_control.confirm(ROOT, 'en', iter(['n', 'n']).__next__))
+        offer.assert_called_once_with(ROOT, release())
+        self.assertIsNone(update_control._pending)
+        install.assert_not_called()
+
+    def test_update_preserves_the_optional_first_decoder_prompt(self):
         engine = ('linux-arm64', ())
         with patch.object(update_control, 'supported', return_value=True), \
              patch.object(update_control, '_lookup_while_cancellable', return_value=(True, release())), \
-             patch.object(update_control.ft_engine_update, 'offer', return_value=engine), \
+             patch.object(update_control.ft_engine_update, 'offer', side_effect=[None, engine]), \
              patch.object(update_control.ft_engine_update, 'install') as install, \
              redirect_stdout(io.StringIO()) as output:
             self.assertTrue(update_control.confirm(ROOT, 'en', iter(['n', 'y', 'n']).__next__))
             install.assert_not_called()
-        self.assertLess(output.getvalue().index('Update Y/N?'), output.getvalue().index('Download FT8'))
+        self.assertIn('Download Nexus bundle?', output.getvalue())
+        self.assertIsNone(update_control._pending[3])
 
     def test_accepting_both_installs_yac_before_optional_engine(self):
         published = release()
@@ -88,13 +100,13 @@ class UpdateControlTests(unittest.TestCase):
              patch.object(update_control, '_lookup_while_cancellable', return_value=(True, published)), \
              patch.object(update_control.ft_engine_update, 'offer', return_value=engine), \
              patch.object(update_control.ft_engine_update, 'install',
-                          side_effect=lambda *args: order.append('engine')) as install, \
+                          side_effect=lambda *args, **kwargs: order.append('engine')) as install, \
              patch.object(update_yac, 'run', side_effect=lambda *args, **kw: order.append('yac') or 0), \
              patch.object(update_control.os, 'execv'), redirect_stdout(io.StringIO()):
-            self.assertTrue(update_control.confirm(ROOT, 'en', iter(['n', 'y', 'y']).__next__))
+            self.assertTrue(update_control.confirm(ROOT, 'en', iter(['n', 'y']).__next__))
             self.assertEqual(order, [])
             self.assertEqual(update_control.run(ROOT), 0)
-        install.assert_called_once_with(ROOT, *engine)
+        install.assert_called_once_with(ROOT, *engine, replace=True)
         self.assertEqual(order, ['yac', 'engine'])
 
     def test_current_application_can_install_engine_without_restart(self):
@@ -102,12 +114,12 @@ class UpdateControlTests(unittest.TestCase):
         with patch.object(update_control, 'supported', return_value=True), \
              patch.object(update_control, '_lookup_while_cancellable', return_value=(True, release())), \
              patch.object(update_yac, 'release_is_newer', return_value=False), \
-             patch.object(update_control.ft_engine_update, 'offer', return_value=engine), \
+             patch.object(update_control.ft_engine_update, 'offer', side_effect=[None, engine]), \
              patch.object(update_control.ft_engine_update, 'install') as install, \
              redirect_stdout(io.StringIO()) as output:
             self.assertFalse(update_control.confirm(ROOT, 'en', iter(['y']).__next__))
             install.assert_called_once_with(ROOT, *engine)
-        self.assertIn('FT8 and FT4 engine installed.', output.getvalue())
+        self.assertIn('Nexus bundle installed.', output.getvalue())
         self.assertIsNone(update_control._pending)
 
     def test_unsupported_tree_does_not_consume_a_key(self):
@@ -154,7 +166,7 @@ class UpdateControlTests(unittest.TestCase):
 
     def test_cancel_in_settings_keeps_controller_running(self):
         radio = create_dummy_radio()
-        keys = iter(['s', 'u', 'q', 'q', 'w', 'q', 'y'])
+        keys = iter(['s', 'u', 'b', 'w', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
              patch.object(lang_sel, 'read_key', side_effect=keys.__next__), \
@@ -173,24 +185,24 @@ class UpdateControlTests(unittest.TestCase):
                 self.assertTrue(output.getvalue().endswith(update_control.chat_int.label(ROOT,'en',label)))
                 self.assertIsNone(update_control._pending)
 
-    def test_lookup_outcomes_return_to_settings_with_radio_open(self):
+    def test_lookup_outcomes_return_to_top_level_with_radio_open(self):
         for error in (None,update_control.NoInternet()):
             radio=create_dummy_radio()
-            keys=iter(['s','u','a','q','q','y'])
-            def read_agc(*args,**kwargs):
+            def keys():
+                yield from ('s', 'u')
                 self.assertTrue(radio.serial.is_open)
-                return 'AGC checked'
+                yield from ('w', 'q', 'y')
+
             with self.subTest(offline=bool(error)), \
                  patch.object(yac,'connect_radio',return_value=radio), \
                  patch.object(yac,'_read_settings',return_value={'call':'TEST','lang':'en'}), \
-                 patch.object(lang_sel,'read_key',side_effect=keys.__next__), \
+                 patch.object(lang_sel,'read_key',side_effect=keys().__next__), \
                  patch.object(update_control,'supported',return_value=True), \
                  patch.object(update_control,'_lookup_while_cancellable',return_value=(True,None),side_effect=error), \
                  patch.object(update_control,'run') as install, \
-                 patch.object(yac.agc_control,'cycle',side_effect=read_agc) as agc, \
-                 redirect_stdout(io.StringIO()):
+                 redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(yac.main([]),0)
-                agc.assert_called_once()
+                self.assertIn('Top Level', output.getvalue())
                 install.assert_not_called()
 
     def test_skipping_notes_still_requires_separate_install_answer(self):
@@ -218,12 +230,14 @@ class UpdateControlTests(unittest.TestCase):
             entered.set()
             release_worker.wait(2)
             return release()
+        keys = iter(['q', 'b'])
         def key(**kwargs):
             self.assertTrue(entered.wait(1))
-            return 'q'
+            return next(keys)
         with patch.object(update_control,'lookup',side_effect=lookup):
             try:
                 self.assertEqual(update_control._lookup_while_cancellable(ROOT,key),(False,None))
+                self.assertEqual(list(keys), [])
             finally:
                 release_worker.set()
 
@@ -257,7 +271,7 @@ class UpdateControlTests(unittest.TestCase):
                 update_control.lookup(ROOT)
 
     def test_selected_release_installs_without_rechecking_or_confirming(self):
-        update_control._pending=(ROOT.resolve(),release(),'en',None)
+        update_control._pending=(ROOT.resolve(),release(),'en',None,False)
         with patch.object(update_control.sys,'platform','linux'), \
              patch.object(update_yac,'run',return_value=0) as install, \
              patch.object(update_control.os,'execv') as restart,redirect_stdout(io.StringIO()):
@@ -265,16 +279,34 @@ class UpdateControlTests(unittest.TestCase):
         install.assert_called_once_with(ROOT,selected_release=release())
         restart.assert_called_once()
 
-    def test_notes_pager_and_short_notes(self):
+    def test_long_release_notes_use_b_and_return_to_update_prompt(self):
+        published = {**release(), 'body': 'one\ntwo\nthree\nfour\nfive\nsix'}
+        for open_notes in ('y', 'r'):
+            with self.subTest(open_notes=open_notes), \
+                 patch.object(update_control, 'supported', return_value=True), \
+                 patch.object(update_control, '_lookup_while_cancellable', return_value=(True, published)), \
+                 patch.object(update_control.help_int.shutil, 'get_terminal_size',
+                              return_value=SimpleNamespace(columns=80, lines=6)), \
+                 redirect_stdout(io.StringIO()) as output:
+                keys = iter([open_notes, 'q', ' ', 'b', 'n'])
+                self.assertFalse(update_control.confirm(ROOT, 'en', keys.__next__))
+            self.assertEqual(list(keys), [])
+            transcript = output.getvalue()
+            self.assertIn('three\nfour', transcript)
+            self.assertNotIn('five', transcript)
+            self.assertEqual(transcript.count('Update Y/N?'), 1)
+
+    def test_general_help_pager_and_short_text(self):
         for language in ('en','de','es','pl'):
             with self.subTest(language=language),redirect_stdout(io.StringIO()) as output:
                 update_control.help_int.show_paged(ROOT,language,'short notes',lambda:self.fail('short notes requested key'),page_lines=2)
                 self.assertIn('short notes',output.getvalue())
             with redirect_stdout(io.StringIO()) as output:
-                keys=iter([' ','q'])
+                keys=iter(['q', ' ', 'b'])
                 update_control.help_int.show_paged(ROOT,language,'one\ntwo\nthree\nfour\nfive\nsix',keys.__next__,page_lines=2)
                 self.assertIn('four',output.getvalue())
                 self.assertNotIn('five',output.getvalue())
+                self.assertEqual(list(keys), [])
 
     def test_source_updater_uses_current_python_then_restarts_fresh(self):
         with patch.object(update_control.sys, 'platform', 'linux'), \

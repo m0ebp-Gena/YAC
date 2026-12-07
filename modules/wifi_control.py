@@ -19,7 +19,8 @@ class WifiError(RuntimeError):
 
 
 def enabled():
-    return sys.platform == 'linux' and os.environ.get('YAC_PI_IMAGE') == '1'
+    return sys.platform == 'linux' and (
+        os.environ.get('YAC_PI_WIFI') == '1' or os.environ.get('YAC_PI_IMAGE') == '1')
 
 
 def bridge(request):
@@ -39,12 +40,15 @@ def field(prompt, secret=False):
     if not sys.stdin.isatty():
         raise WifiError('unavailable')
     chat_int.finish_response()
+    # Write through YAC's speech output before the terminal starts reading.
+    sys.stdout.write(prompt + ' ')
+    sys.stdout.flush()
     if secret:
         # Never allow getpass to fall back to echoed password input.
         with warnings.catch_warnings():
             warnings.simplefilter('error', getpass.GetPassWarning)
-            return getpass.getpass(prompt + ' ', stream=sys.stdout)
-    return input(prompt + ' ')
+            return getpass.getpass('', stream=sys.stdout)
+    return input()
 
 
 def control(root, language, read_key, watch, *, read_field=field):
@@ -61,48 +65,47 @@ def control(root, language, read_key, watch, *, read_field=field):
         countries = state['countries']
         while True:
             entered = read_field(label('l330', country=country or '--')).strip()
-            if entered.casefold() == 'h':
-                chat_int.show_response(help_int.get_help(root, language, 'h026'))
-                continue
-            entered = entered.upper()
-            entered = {'UK': 'GB'}.get(entered, entered)
-            country = entered or country
-            if country not in countries:
-                say('l356')
+            if entered.casefold() != 'h':
+                break
+            chat_int.show_response(help_int.get_help(root, language, 'h026'))
+        entered = entered.upper()
+        entered = {'UK': 'GB'}.get(entered, entered)
+        country = entered or country
+        if country not in countries:
+            say('l356')
+            return
+        ssid = read_field(label('l332'))
+        if not ssid:
+            say('l355')
+            return
+        if not 1 <= len(ssid.encode('utf-8')) <= 32 or not ssid.isprintable():
+            say('l356')
+            return
+        bridge({'action': 'private-start'})
+        try:
+            password = read_field(label('l333'), secret=True)
+        finally:
+            bridge({'action': 'private-end'})
+        if len(password.encode('utf-8')) > 64 or any(not c.isprintable() for c in password):
+            say('l356')
+            return
+        say('l028')
+        while True:
+            key = read_key().casefold()
+            if watch.lost:
                 return
-            ssid = read_field(label('l332'))
-            if not ssid:
+            if key in ('n', '\x03', '\x04'):
                 say('l355')
                 return
-            if not 1 <= len(ssid.encode('utf-8')) <= 32 or not ssid.isprintable():
-                say('l356')
+            if key == 'h':
+                chat_int.show_response(help_int.get_help(root, language, 'h026'))
+            elif key == 'y':
+                say('l337')
+                bridge({'action': 'connect', 'country': country, 'ssid': ssid, 'password': password})
+                say('l338')
                 return
-            bridge({'action': 'private-start'})
-            try:
-                password = read_field(label('l333'), secret=True)
-            finally:
-                bridge({'action': 'private-end'})
-            if len(password.encode('utf-8')) > 64 or any(not c.isprintable() for c in password):
+            elif key:
                 say('l356')
-                return
-            say('l028')
-            while True:
-                key = read_key().casefold()
-                if watch.lost:
-                    return
-                if key in ('q', '\x03', '\x04'):
-                    say('l355')
-                    return
-                if key in {'e', 'n'}:
-                    break
-                if key == 'h':
-                    chat_int.show_response(help_int.get_help(root, language, 'h026'))
-                if key == 'y':
-                    say('l337')
-                    bridge({'action': 'connect', 'country': country, 'ssid': ssid, 'password': password})
-                    say('l338')
-                    return
-            password = ''
     except WifiError as error:
         say('l356' if str(error) in {'ssid', 'password'} else ERROR_LABELS.get(str(error), 'l340'))
     except (OSError, ValueError, subprocess.SubprocessError, getpass.GetPassWarning):

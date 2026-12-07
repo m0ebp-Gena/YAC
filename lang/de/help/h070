@@ -1,7 +1,9 @@
 Hilfe zur Rauschsperre
 
-Komma verringert. Punkt erhöht. YAC meldet den neuen Prozentwert.
-q) Zur Hauptebene zurückkehren. Änderungen bleiben erhalten.
+Komma oder Pfeil nach unten verringert. Punkt oder Pfeil nach oben erhöht. YAC meldet den neuen Prozentwert.
+Eingabe) Zur Hauptebene zurückkehren. Änderungen bleiben erhalten.
+
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

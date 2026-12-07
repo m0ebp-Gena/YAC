@@ -43,6 +43,8 @@ ic-9700.txt - Icom IC-9700
 
 ic-7600.txt - Icom IC-7600
 
+ic-7610.txt - Icom IC-7610
+
 ts-590sg.txt - Kenwood TS-590SG
 
 ts-480hx.txt - Kenwood TS-480HX

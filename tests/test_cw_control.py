@@ -31,7 +31,7 @@ class CWTests(unittest.TestCase):
                 radio.serial.cw['EX020113'] = '1'
                 before = dict(radio.serial.cw)
                 with patch.object(yac, '_cat_exchange', wraps=yac._cat_exchange) as exchange:
-                    output, _ = self.run_adjustment(radio, name, ['q'])
+                    output, _ = self.run_adjustment(radio, name, ['\r'])
                 self.assertEqual(radio.serial.cw, before)
                 commands = [call.args[1] for call in exchange.call_args_list]
                 expected = [command + ';']
@@ -43,13 +43,13 @@ class CWTests(unittest.TestCase):
     def test_internal_keyer_toggle_navigation_and_reopen_all_languages(self):
         for language in ('en', 'de', 'es', 'pl'):
             radio = create_dummy_radio()
-            output, _ = self.run_adjustment(radio, 'internal_keyer', ['i', 'q'], language)
+            output, _ = self.run_adjustment(radio, 'internal_keyer', ['up', '\r'], language)
             self.assertEqual(radio.serial.cw['KR'], '1')
             title = yac._read_label(ROOT, language, 'l414', '')
             self.assertIn(title.format(state=yac._read_label(ROOT, language, 'l416', '')), output)
-            self.run_adjustment(radio, 'internal_keyer', ['q'], language)
+            self.run_adjustment(radio, 'internal_keyer', ['\r'], language)
             self.assertEqual(radio.serial.cw['KR'], '1')
-            self.run_adjustment(radio, 'internal_keyer', ['.', ',', 'i', 'q'], language)
+            self.run_adjustment(radio, 'internal_keyer', ['.', ',', 'down', '\r'], language)
             self.assertEqual(radio.serial.cw['KR'], '0')
 
     def test_all_yaesu_break_in_models_exact_menu_and_order(self):
@@ -67,30 +67,30 @@ class CWTests(unittest.TestCase):
                 self.fail(command)
             radio = RadioConnection(None, 'test', 38400, 'CAT', model, model)
             with patch.object(yac, '_cat_exchange', side_effect=exchange):
-                output, _ = self.run_adjustment(radio, 'break_in', ['b', '.', ',', 'q'])
+                output, _ = self.run_adjustment(radio, 'break_in', ['.', 'up', 'down', '\r'])
             self.assertIn('Break-in Semi', output)
             self.assertIn('Break-in Full', output)
             self.assertEqual(state['BI'], '1')
             self.assertEqual(state[menu], '0')
             writes = [c for c in commands if c not in [p + ';' for p in state]]
-            self.assertEqual(writes, [menu + '0;', 'BI1;', menu + '1;', menu + '0;'])
+            self.assertEqual(writes, [menu + '0;', 'BI1;'])
 
     def test_break_in_wrap_off_preserves_type_and_other_settings(self):
         radio = create_dummy_radio()
         radio.serial.cw.update(BI='1', EX020113='1', KR='1')
-        self.run_adjustment(radio, 'break_in', ['b', 'q'])
+        self.run_adjustment(radio, 'break_in', ['.', '\r'])
         self.assertEqual(radio.serial.cw, {'BI': '0', 'KR': '1', 'EX020113': '1'})
-        self.run_adjustment(radio, 'break_in', [',', 'q'])
+        self.run_adjustment(radio, 'break_in', ['down', '\r'])
         self.assertEqual(radio.serial.cw, {'BI': '1', 'KR': '1', 'EX020113': '1'})
 
     def test_keyer_rereads_front_panel_before_toggle(self):
         radio = create_dummy_radio()
         def keys():
             radio.serial.cw['KR'] = '1'
-            yield 'i'
-            yield 'q'
+            yield 'up'
+            yield '\r'
         self.run_adjustment(radio, 'internal_keyer', keys())
-        self.assertEqual(radio.serial.cw['KR'], '0')
+        self.assertEqual(radio.serial.cw['KR'], '1')
 
     def test_bad_entry_does_not_write_or_invent_off(self):
         radio = create_dummy_radio()
@@ -103,13 +103,13 @@ class CWTests(unittest.TestCase):
     def test_failed_change_is_not_announced_as_success(self):
         radio = create_dummy_radio()
         with patch.object(yac, '_cat_exchange', side_effect=['KR0;', 'KR0;', '', 'KR0;']):
-            output, _ = self.run_adjustment(radio, 'internal_keyer', ['i', 'q'])
-        self.assertNotIn('Int Key On', output)
+            output, _ = self.run_adjustment(radio, 'internal_keyer', ['up', '\r'])
+        self.assertIn('Radio Error', output)
 
     def test_failed_type_change_never_enables_break_in(self):
         radio = create_dummy_radio()
         with patch.object(yac, '_cat_exchange', side_effect=['BI0;', 'BI0;', 'EX0201131;', '', 'EX0201131;']) as exchange:
-            self.run_adjustment(radio, 'break_in', ['b', 'q'])
+            self.run_adjustment(radio, 'break_in', ['.', '\r'])
         self.assertNotIn('BI1;', [c.args[1] for c in exchange.call_args_list])
 
     def test_civ_native_states_ack_and_readback(self):
@@ -127,10 +127,10 @@ class CWTests(unittest.TestCase):
                 state[0] = data[1]
                 return bytes([254, 254, 224, address, 251, 253])
             with patch.object(yac, '_civ_exchange', side_effect=read), patch.object(yac, '_civ_send', side_effect=send):
-                self.run_adjustment(radio, 'break_in', ['q'])
+                self.run_adjustment(radio, 'break_in', ['\r'])
                 self.assertEqual(writes, [])
-                output, _ = self.run_adjustment(radio, 'break_in', ['b', '.', '.', ',', 'q'])
-            self.assertEqual(writes, [1, 2, 0, 2])
+                output, _ = self.run_adjustment(radio, 'break_in', ['.', 'up', '.', 'down', '\r'])
+            self.assertEqual(writes, [2])
             self.assertEqual(state[0], 2)
             self.assertIn('Break-in Full', output)
 
@@ -144,10 +144,10 @@ class CWTests(unittest.TestCase):
 
     def test_help_and_q_preserve_state_and_return_to_cw(self):
         radio = create_dummy_radio()
-        keys = iter(['i', 'h', 'i', 'q', 'b', 'h', 'q', 'q'])
+        keys = iter(['i', 'h', 'up', '\r'])
         with redirect_stdout(io.StringIO()) as output:
             cw.control(yac, ROOT, radio, 'en', keys.__next__, SimpleNamespace(lost=False))
-        self.assertEqual(sum(line.strip() == 'Done' for line in output.getvalue().splitlines()), 2)
+        self.assertEqual(sum(line.strip() == 'Done' for line in output.getvalue().splitlines()), 1)
         self.assertIn('Top Level', output.getvalue())
         self.assertEqual(radio.serial.cw['KR'], '1')
         self.assertEqual(radio.serial.cw['BI'], '0')
@@ -155,12 +155,12 @@ class CWTests(unittest.TestCase):
     def test_disconnect_does_not_apply_queued_toggle(self):
         radio = create_dummy_radio()
         output, pending = self.run_adjustment(radio, 'internal_keyer', ['i'], watch=SimpleNamespace(lost=True))
-        self.assertEqual(pending, 'i')
+        self.assertIsNone(pending)
         self.assertEqual(radio.serial.cw['KR'], '0')
 
     def test_main_c_i_reaches_control_and_q_keeps_selection(self):
         radio = create_dummy_radio()
-        keys = iter(['c', 'i', 'i', 'q', 'q', 'q', 'y'])
+        keys = iter(['c', 'i', '.', '\r', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call': 'test', 'lang': 'en'}), \
              patch.object(yac.lang_sel, 'read_key', side_effect=keys.__next__), \
@@ -169,6 +169,18 @@ class CWTests(unittest.TestCase):
         self.assertIn('Int Key Off', output.getvalue())
         self.assertIn('Int Key On', output.getvalue())
         self.assertEqual(radio.serial.cw['KR'], '1')
+
+    def test_main_c_n_opens_break_in(self):
+        radio = create_dummy_radio()
+        keys = iter(['c', 'n', '.', '\r', 'q', 'y'])
+        with patch.object(yac, 'connect_radio', return_value=radio), \
+             patch.object(yac, '_read_settings', return_value={'call': 'test', 'lang': 'en'}), \
+             patch.object(yac.lang_sel, 'read_key', side_effect=keys.__next__), \
+             patch.object(yac.time, 'sleep'), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(yac.main([]), 0)
+        self.assertIn('Break-in Semi', output.getvalue())
+        self.assertIn('Top Level', output.getvalue())
+        self.assertEqual(radio.serial.cw['BI'], '1')
 
     def test_translated_resources_generic_help_and_label_limits(self):
         for language, ending in [('en', 'End of help'), ('de', 'Ende der Hilfe'), ('es', 'Fin de la ayuda'), ('pl', 'Koniec pomocy')]:

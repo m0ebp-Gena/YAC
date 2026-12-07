@@ -1,0 +1,7 @@
+{
+  "protocol": "CAT",
+  "read": "LK;",
+  "pattern": "LK([012])([01]);",
+  "states": ["off", "dial", "panel"],
+  "set": "LK{state}{remote};"
+}

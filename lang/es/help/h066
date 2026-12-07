@@ -3,7 +3,10 @@ Ayuda: Anchura de Contour
 Mientras está activado, coma reduce la anchura; punto la aumenta.
 c) Volver a frecuencia. Otra c allí activa o desactiva Contour.
 l) Seleccionar nivel.
-q) Terminar y volver a Filtros. Los cambios se conservan.
+Intro) Terminar y volver a Filtros. Los cambios se conservan.
+
+Punto o flecha arriba avanza. Coma o flecha abajo retrocede.
+Q y las teclas sin función indican Inválido.
 
 ***
 Fin de la ayuda

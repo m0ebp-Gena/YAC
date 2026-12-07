@@ -1,0 +1,24 @@
+Ayuda de WSPR
+
+Instala el paquete Nexus con s u. Guarda los dispositivos de recepción y reproducción con d a.
+
+WSPR abre con la frecuencia y el modo actuales. Las frecuencias predefinidas ajustan ambos para WSPR. Un ciclo dura dos minutos.
+
+s) Iniciar o detener la recepción.
+v) Leer el último resultado.
+Coma o flecha abajo) Resultado anterior.
+Punto o flecha arriba) Resultado posterior.
+c) Borrar los resultados.
+w) Leer señal, frecuencia y modo.
+h) Leer esta ayuda.
+g) Cambia de banda. Intro o B mantiene la frecuencia.
+Los dígitos del 1 al 9 y el 0 seleccionan 160, 80, 60, 40, 30, 20, 17, 15, 12 y 10 metros. Si no existe una frecuencia predefinida, se conserva la actual.
+b) Detiene la captura y vuelve al nivel principal.
+
+i) Quién me oyó. Consultar la última hora.
+k) Programar una baliza. Ajuste la potencia a 5 W o menos.
+x) Cancelar o detener la baliza.
+
+***
+Fin de la ayuda
+***

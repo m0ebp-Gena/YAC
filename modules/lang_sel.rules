@@ -6,3 +6,5 @@ l002
 l007
 Use the shared Continue Y/N? label in the selected language.
 Y confirms the language; N returns to language selection. Space does not confirm.
+
+Movement controls follow general.rules 4b–4c for full stop, comma, arrows, Enter, Invalid and contextual help.

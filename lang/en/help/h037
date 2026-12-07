@@ -1,13 +1,11 @@
 Tuner selection help
 
-Opening this control announces the current tuner setting without changing it. Available choices depend on your radio.
+Comma or Down Arrow selects the previous choice.
+Full stop or Up Arrow selects the next choice.
+Enter applies the choice and leaves the control.
+Selecting a tuner does not start tuning.
 
-Full stop) Select the next choice.
-Comma) Select the previous choice.
-Each selection applies immediately and is checked. Selecting a tuner does not start tuning.
-
-h) Read this help.
-q) Quit and save.
+Q and unmapped keys report Invalid.
 
 ***
 End of help

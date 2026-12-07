@@ -1,13 +1,10 @@
 Hilfe zur Tunerauswahl
 
-Beim Öffnen wird die aktuelle Tunereinstellung angesagt, ohne sie zu ändern. Die verfügbaren Optionen hängen vom Funkgerät ab.
+Komma oder Pfeil nach unten wählt den vorherigen Eintrag.
+Punkt oder Pfeil nach oben wählt den nächsten Eintrag.
+Eingabe übernimmt die Auswahl und beendet die Einstellung.
 
-Punkt) Nächste Option wählen.
-Komma) Vorherige Option wählen.
-Jede Auswahl wird sofort angewendet und geprüft. Die Auswahl eines Tuners startet keine Abstimmung.
-
-h) Diese Hilfe lesen.
-q) Beenden und speichern.
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

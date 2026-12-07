@@ -12,7 +12,7 @@ def control(yac, root, radio, language, settings):
             say('l072', 'NOT Understood.')
             return
         setting_key, mode_name = profile
-        chat_int.show_step_size_prompt(root, language, mode_name,
+        chat_int.show_step_size_prompt(root, language, yac._spoken_mode(mode_name, root, language),
                                        yac._step_size_value(settings, setting_key))
         try:
             entered = input().strip()
@@ -23,7 +23,7 @@ def control(yac, root, radio, language, settings):
         if entered.casefold() == 'h':
             chat_int.show_response(help_int.get_help(root, language, 'h067'))
             continue
-        if not entered or entered.casefold() == 'q':
+        if not entered:
             say('l355', 'Aborted')
             return
         try:

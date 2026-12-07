@@ -191,7 +191,7 @@ def describe(yac, root, radio, language, name, spec):
     if name == 'tuner' and spec.get('selection'):
         states = dict(spec['selection']['states'], off='l121', atas='l124', tuning='l130')
     if value in states:
-        return _label(yac, root, language, states[value])
+        return _state_label(yac, root, language, states, value)
     if name == 'attenuator':
         return yac._radio_error(root, radio, language)
     return _label(yac, root, language, {'preamp':'l126',
@@ -225,6 +225,10 @@ def cycle(yac, root, radio, language, name, *, direction=1):
         # Unknown or actively tuning: do not invent a starting state.
         return describe(yac, root, radio, language, name, spec)
     target = choices[(choices.index(current) + direction) % len(choices)]
+    return _apply(yac, root, radio, language, name, spec, selected_band, current, target)
+
+
+def _apply(yac, root, radio, language, name, spec, selected_band, current, target):
     if name == 'tuner' and spec.get('selection'):
         if not _select_tuner(yac, radio, spec, current, target):
             return yac._radio_error(root, radio, language)
@@ -234,3 +238,46 @@ def cycle(yac, root, radio, language, name, *, direction=1):
     if actual != target:
         return yac._radio_error(root, radio, language)
     return describe(yac, root, radio, language, name, spec)
+
+
+
+def _state_label(yac, root, language, states, value):
+    return _label(yac, root, language, states[value], value=value.lstrip('0') or '0')
+
+
+def select(yac, root, radio, language, name, read_key, watch, help_id, *, forward_command=False):
+    from modules import chat_int, setting_selector
+
+    spec = catalog(root, radio, yac).get(name)
+    if spec is None:
+        chat_int.show_response(_label(yac, root, language, 'l129'))
+        return
+    if name == 'tuner' and spec.get('kind') == 'ftx1':
+        from modules import ftx_tuner
+        return ftx_tuner.select(yac, root, radio, language, read_key, watch, help_id)
+    selected_band = band(yac, radio) if spec.get('band_states') else 0
+    if selected_band is None:
+        chat_int.show_response(yac._radio_error(root, radio, language))
+        return
+    states = _states(spec, selected_band)
+    if name == 'tuner' and spec.get('selection'):
+        states = dict(spec['selection']['states'], off='l121', atas='l124', tuning='l130')
+    choices = tuple(spec.get('cycle', states))
+
+    def read_current():
+        return _tuner_state(yac, radio, spec) if name == 'tuner' else read(yac, radio, spec, selected_band)
+
+    current = read_current()
+    if current not in choices:
+        chat_int.show_response(describe(yac, root, radio, language, name, spec))
+        return
+
+    def apply(target):
+        if (spec.get('band_states') and band(yac, radio) != selected_band) or read_current() != current:
+            return yac._radio_error(root, radio, language)
+        return _apply(yac, root, radio, language, name, spec, selected_band, current, target)
+
+    return setting_selector.control(root, language, choices, current,
+                                    lambda value: _state_label(yac, root, language, states, value),
+                                    apply, read_key, watch, help_id, forward_command=forward_command,
+                                    top_level=forward_command)

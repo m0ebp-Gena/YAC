@@ -9,8 +9,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import yac
-from modules import lang_sel, find_rad
+from modules import decoder_mode, lang_sel, find_rad, nexus_ft8
 from modules.decoder_control import DecoderManager
+from modules.ft_country import Countries
 from modules.dummy_radio import create_dummy_radio
 from tests.test_icom_7300 import IcomSerial
 
@@ -18,11 +19,163 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DemoTests(unittest.TestCase):
+    def test_digital_views_stay_closed_without_saved_audio(self):
+        radio = create_dummy_radio()
+        manager = DecoderManager(yac, ROOT, radio, 'en')
+        available = ROOT / 'modules' / 'nexus_ft8.py'
+        for settings in (
+            {'ft_audio_output': 'Playback'},
+            {'ft_audio_input': 'Capture'},
+            {'ft_audio_input': 'Capture', 'ft_audio_output': 'Playback'},
+        ):
+            with self.subTest(settings=settings), \
+                 patch.object(nexus_ft8, 'engine_target', return_value='linux-x86_64'), \
+                 patch.object(nexus_ft8.sys, 'platform', 'linux'), \
+                 patch.object(nexus_ft8, 'configured_engine', return_value=available), \
+                 patch.object(nexus_ft8, 'wspr_engine', return_value=available), \
+                 patch.object(nexus_ft8, 'require_device', side_effect=RuntimeError('Unavailable')), \
+                 patch.object(yac, '_read_settings', return_value=settings), \
+                 patch.object(yac, '_current_frequency') as frequency, \
+                 patch.object(manager, 'start') as start, redirect_stdout(io.StringIO()) as output:
+                keys = iter(['f', 'w', 'b'])
+                manager.control(keys.__next__)
+                self.assertEqual(list(keys), [])
+                self.assertEqual(output.getvalue().splitlines().count(
+                    'Save receive and playback devices with d a.'), 2)
+                frequency.assert_not_called()
+                start.assert_not_called()
+
+    def test_missing_nexus_offers_the_normal_updater_from_decoders_and_playback(self):
+        missing = ROOT / 'missing-nexus-engine'
+        for path in (('f',), ('w',), ('a', 'p')):
+            for answer in ('n', 'y'):
+                with self.subTest(path=path, answer=answer):
+                    keys = iter(('d', *path, 'q', answer, 'q', 'y'))
+                    radio = create_dummy_radio()
+                    output = io.StringIO()
+                    with patch.object(yac, 'connect_radio', return_value=radio), \
+                         patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
+                         patch.object(lang_sel, 'read_key', side_effect=lambda **_: next(keys)), \
+                         patch.object(nexus_ft8, 'engine_target', return_value='windows-x86_64'), \
+                         patch.object(nexus_ft8, 'configured_engine', return_value=missing), \
+                         patch.object(nexus_ft8, 'wspr_engine', return_value=missing), \
+                         patch('modules.audio_setup.configured_engine', return_value=missing), \
+                         patch.object(yac.update_control, 'confirm', return_value=False) as update, \
+                         redirect_stdout(output):
+                        self.assertEqual(yac.main([]), 0)
+                    self.assertEqual(update.call_count, int(answer == 'y'))
+                    self.assertIn('Install Nexus bundle with s u.\nDecoders\nUpdate Now Y/N?\n'
+                                  'Invalid\nTop Level', output.getvalue())
+                    self.assertEqual(radio.serial.mode, '1')
+
+    def test_civ_preset_mode_writes_and_verifies_data_flag(self):
+        for model, address in (('IC-7300', 0x94), ('g90', 0x70), ('IC-7610', 0x98)):
+            with self.subTest(model=model):
+                radio = find_rad.RadioConnection(None, 'test', 19200, 'CI-V', model, model,
+                                                 civ_address=address)
+                side = int(model == 'IC-7610')
+                prefix = bytes((0xfe, 0xfe, 0xe0, address))
+                initial = prefix + bytes((0x26, side, 0, 0, 2, 0xfd))
+                final = prefix + bytes((0x26, side, 1, 1, 2, 0xfd))
+                with patch.object(yac, '_icom_active_vfo', return_value=side), \
+                     patch.object(yac, '_civ_exchange', side_effect=[initial, final, final]) as read, \
+                     patch.object(yac, '_civ_send', return_value=prefix + b'\xfb\xfd') as send:
+                    self.assertTrue(decoder_mode.select(yac, radio))
+                    self.assertTrue(decoder_mode.select(yac, radio))
+                send.assert_called_once_with(radio, 0x26, bytes((side, 1, 1, 2)))
+                self.assertEqual([call.args[1:] for call in read.call_args_list], [(0x26, side)] * 3)
+
+    def test_preset_restores_frequency_when_mode_cannot_be_verified(self):
+        radio = create_dummy_radio()
+        manager = DecoderManager(yac, ROOT, radio, 'en')
+        original = yac._current_frequency(ROOT, radio)
+        with patch.object(decoder_mode, 'select', return_value=False):
+            self.assertEqual(manager.ft_select_band('5'), 'Radio Error')
+        self.assertEqual(yac._current_frequency(ROOT, radio), original)
+
+    def test_wspr_bands_and_back_work_like_ft_navigation(self):
+        radio = create_dummy_radio()
+        radio._yac_connection_watch = SimpleNamespace(lost=False)
+        manager = DecoderManager(yac, ROOT, radio, 'en')
+        keys = iter(('w', 'g', 'b', '4', '3', 'q', 'b'))
+        started = []
+
+        def start(kind, *, clear=True):
+            started.append((kind, clear, yac._current_mode(radio)))
+            manager.kind = kind
+            manager.session = SimpleNamespace(close=lambda: None)
+            return 'Receiving'
+
+        with patch.object(manager, 'digital_audio', return_value=(None, None)), \
+             patch.object(manager, 'start', side_effect=start), redirect_stdout(io.StringIO()) as output:
+            manager.control(keys.__next__)
+
+        self.assertEqual(list(keys), [])
+        self.assertEqual(started, [('w', True, 'LSB'), ('w', False, 'DATAU')])
+        self.assertEqual(yac._current_frequency(ROOT, radio), '7.0386')
+        self.assertEqual(yac._current_mode(radio), 'DATAU')
+        self.assertIn('Band Select', output.getvalue())
+        self.assertEqual(output.getvalue().split('Band Select', 1)[1].splitlines()[1], 'WSPR')
+        self.assertEqual(output.getvalue().strip().splitlines()[-4:],
+                         ['40M 7.0386 MHz', 'Not Supported', 'Invalid', 'Top Level'])
+        self.assertIsNone(manager.session)
+
+    def test_ft_digit_selects_60m_and_unsupported_band_keeps_tuning(self):
+        radio = create_dummy_radio()
+        manager = DecoderManager(yac, ROOT, radio, 'en')
+        for mode in ('FT8', 'FT4'):
+            manager.ft_mode = mode
+            with self.subTest(mode=mode):
+                self.assertTrue(yac._set_mode(radio, '1'))
+                self.assertEqual(manager.ft_select_band('3'), '60M 5.357 MHz')
+                self.assertEqual(yac._current_frequency(ROOT, radio), '5.357')
+                self.assertEqual(yac._current_mode(radio), 'DATAU')
+        self.assertTrue(yac._set_mode(radio, '1'))
+        self.assertEqual(manager.ft_select_band('1'), manager.label('l129'))
+        self.assertEqual(yac._current_frequency(ROOT, radio), '5.357')
+        self.assertEqual(yac._current_mode(radio), 'LSB')
+
+    def test_digital_band_movement_help_and_return_preserve_expected_settings(self):
+        for kind, mode, start, expected, destination in (
+            ('f', 'FT8', '7.074', '10.136', 'FT8/FT4'),
+            ('f', 'FT4', '7.0475', '10.14', 'FT8/FT4'),
+            ('w', 'WSPR', '7.0386', '10.1387', 'WSPR'),
+        ):
+            with self.subTest(mode=mode):
+                for exit_key in ('\r', 'b'):
+                    with self.subTest(exit_key=exit_key):
+                        radio = create_dummy_radio()
+                        yac._set_frequency(ROOT, radio, 'en', start)
+                        manager = DecoderManager(yac, ROOT, radio, 'en')
+                        manager.ft_mode = mode
+                        keys = iter(['h', 'q', 'up', 'down', '.', ',', 'up', exit_key])
+                        states = []
+
+                        def read_key():
+                            states.append((yac._current_frequency(ROOT, radio),
+                                           yac._current_mode(radio)))
+                            return next(keys)
+
+                        with redirect_stdout(io.StringIO()) as output:
+                            manager.ft_band_control(read_key, SimpleNamespace(lost=False), kind=kind)
+                        self.assertEqual(states, [(start, 'LSB')] * 3 + [
+                            (expected, 'DATAU'), (start, 'DATAU'),
+                            (expected, 'DATAU'), (start, 'DATAU'), (expected, 'DATAU'),
+                        ])
+                        self.assertEqual(yac._current_frequency(ROOT, radio), expected)
+                        self.assertEqual(yac._current_mode(radio), 'DATAU')
+                        self.assertEqual(list(keys), [])
+                        lines = output.getvalue().strip().splitlines()
+                        self.assertIn('Digital Band help', lines)
+                        self.assertIn('Invalid', lines)
+                        self.assertEqual(lines[-1], destination)
+
     def test_ft_mode_follows_presets_and_review_keeps_the_dial(self):
         radio = create_dummy_radio()
         radio.is_dummy = False
-        keys = iter(['d', 'f', 'd', '.', 'q', 'w', 'v', ',', '.', 'w',
-                     'd', ',', 'q', 'e', 'd', '.', 'q', 'q', 'q', 'q', 'y'])
+        keys = iter(['d', 'f', 'd', '\r', 'd', 'up', 'b', 'd', 'up', 'q', '\r',
+                     'w', 'v', 'down', 'up', 'w', 'd', 'down', '\r', 'e',
+                     'd', '.', '\r', 'b', 'q', 'y'])
         output = io.StringIO()
         starts = []
 
@@ -36,6 +189,7 @@ class DemoTests(unittest.TestCase):
 
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
+             patch.object(DecoderManager, 'digital_audio', return_value=(None, None)), \
              patch.object(DecoderManager, 'start', new=start), \
              patch.object(lang_sel, 'read_key', side_effect=lambda **kwargs: next(keys)), \
              patch('builtins.input', return_value='7.08'), redirect_stdout(output):
@@ -44,15 +198,16 @@ class DemoTests(unittest.TestCase):
             ('FT8', '7.074'), ('FT4', '7.0475'),
             ('FT8', '7.074'), ('FT8', '7.08'), ('FT4', '7.0475'),
         ])
-        self.assertIn('FT4. 7.0475 MHz\nDone\nS 9 7.0475 LSB', output.getvalue())
-        self.assertIn('Latest decode\nOlder decode\nLatest decode\nS 9 7.0475 LSB',
+        self.assertIn('FT4. 7.0475 MHz\nBack\nS 9 7.0475 Data USB', output.getvalue())
+        self.assertIn('FT4\nInvalid\nFT4. 7.0475 MHz', output.getvalue())
+        self.assertIn('Latest decode\nOlder decode\nLatest decode\nS 9 7.0475 Data USB',
                       output.getvalue())
 
-    def test_ft_controls_tune_and_change_mode_inside_the_decoder(self):
+    def test_ft_presets_select_data_usb_and_decoder_has_no_manual_mode_key(self):
         radio = create_dummy_radio()
         radio.is_dummy = False
-        keys = iter(['d', 'f', 'd', '.', 'q', 'w', 'b', '.', 'q', 'e', 'm', '.', 'q',
-                     's', 'd', ',', 'q', 'q', 'q', 'c', 'm', ',', 'q', 'q', 'q', 'y'])
+        keys = iter(['d', 'f', 'd', 'up', '\r', 'w', 'g', 'up', '\r', 'e', 'm', 'b',
+                     'w', 'q', 'y'])
         output = io.StringIO()
         starts = []
 
@@ -65,29 +220,29 @@ class DemoTests(unittest.TestCase):
 
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
+             patch.object(DecoderManager, 'digital_audio', return_value=(None, None)), \
              patch.object(DecoderManager, 'start', new=start), \
              patch.object(lang_sel, 'read_key', side_effect=lambda **kwargs: next(keys)), \
              patch('builtins.input', return_value='14.08'), redirect_stdout(output):
             self.assertEqual(yac.main([]), 0)
         self.assertEqual(starts, [
-            ('FT8', '7.074', 'LSB'),
-            ('FT4', '7.0475', 'LSB'),
-            ('FT4', '10.14', 'LSB'),
-            ('FT4', '14.08', 'LSB'),
-            ('FT4', '14.08', 'USB'),
+            ('FT8', '7.074', 'DATAU'),
+            ('FT4', '7.0475', 'DATAU'),
+            ('FT4', '10.14', 'DATAU'),
+            ('FT4', '14.08', 'DATAU'),
         ])
-        self.assertIn('Mode Select USB\nLSB', output.getvalue())
-        self.assertIn('FT4. 7.0475 MHz\nDone\nS 9 7.0475 LSB', output.getvalue())
+        self.assertIn('Invalid\nTop Level', output.getvalue())
+        self.assertEqual(yac._current_mode(radio), 'DATAU')
 
     def test_demo_ft8_polls_live_decoder_before_review(self):
         radio = create_dummy_radio()
-        keys = iter(['d', 'f', 'v', 'q', 'q', 'q', 'y'])
+        keys = iter(['d', 'f', 'v', 'b', 'q', 'y'])
         output = io.StringIO()
         message = 'CQ K1ABC'
 
         def start(manager, kind):
             def poll():
-                manager.ft_buffer.append((message, f'12:00:00 UTC. {message}. Minus 5 dB.'))
+                manager.ft_buffer.append((message, f'12:00:00 UTC. {message}. -5 dB.'))
 
             manager.kind = kind
             manager.session = SimpleNamespace(poll=poll, close=lambda: None, error=None)
@@ -101,12 +256,45 @@ class DemoTests(unittest.TestCase):
 
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
+             patch.object(DecoderManager, 'digital_audio', return_value=(None, None)), \
              patch.object(DecoderManager, 'start', new=start), \
              patch.object(lang_sel, 'read_key', side_effect=read_key), redirect_stdout(output):
             self.assertEqual(yac.main([]), 0)
-        self.assertIn(f'12:00:00 UTC. {message}. Minus 5 dB.', output.getvalue())
+        self.assertIn(f'12:00:00 UTC. {message}. -5 dB.', output.getvalue())
         self.assertIn('Keep the computer clock synchronized.\nFT8. Listening',
                       output.getvalue())
+
+    def test_ft_full_review_keeps_the_selected_decode_and_its_frequency(self):
+        radio = create_dummy_radio()
+        radio.is_dummy = False
+        manager = DecoderManager(yac, ROOT, radio, 'en')
+        manager.ft_countries = Countries(ROOT / 'rad_cmds/ft-country/cty.dat')
+        output = io.StringIO()
+        keys = iter(('v', 't', 'up', 'b'))
+
+        def read_key():
+            key = next(keys)
+            if key == 't':
+                manager.ft_pending.append(('CQ GW4ABC IO81',
+                    '12:34:15 UTC. CQ GW4ABC IO81. +3 dB.'))
+                manager.capture_ft_results()
+            return key
+
+        with patch.object(yac, '_current_frequency', side_effect=('7.074', '14.074')), \
+             patch.object(manager, 'digital_audio', return_value=(None, None)), \
+             patch.object(manager, 'ft_tune_preset', return_value=('7.074', None)), \
+             patch.object(manager, 'start', return_value='Listening'), redirect_stdout(output):
+            manager.ft_pending.append(('CQ GM4ABC IO75',
+                '12:34:00 UTC. CQ GM4ABC IO75. -12 dB.'))
+            manager.capture_ft_results()
+            manager.decoder_view('f', read_key)
+
+        self.assertIn(
+            'CQ GM4ABC. GM -12 dB.\n'
+            '12:34:00 UTC. FT8. CQ GM4ABC IO75. Scotland. -12 dB. 7.074 MHz.\n'
+            'CQ GW4ABC. GW +3 dB.',
+            output.getvalue(),
+        )
 
     def test_startup_reports_position_before_input_without_changing_radio(self):
         for language in ('en', 'de', 'es', 'pl'):
@@ -138,7 +326,7 @@ class DemoTests(unittest.TestCase):
         for language in ('en', 'de', 'es', 'pl'):
             with self.subTest(language=language):
                 radio = create_dummy_radio()
-                keys = iter(['b', 'q', 'q', 'y'])
+                keys = iter(['b', 'q', '\r', 'q', 'y'])
                 output = io.StringIO()
                 with patch.object(yac, 'connect_radio', return_value=radio), \
                      patch.object(yac, '_read_settings', return_value={'call':'TEST', 'lang':language}), \
@@ -204,13 +392,14 @@ class DemoTests(unittest.TestCase):
             self.assertTrue(radio.is_dummy)
             self.assertEqual(ini.read_bytes(), original)
             self.assertNotIn('FT-DX10', output.getvalue())
-            keys = iter(['w', '.', ',', 'm', '.', 'q', 'b', '.', 'q',
-                         'o', '.', 'o', ',', 'o', '.', 'q', 'z', 'q', 'y'])
+            keys = iter(['w', '.', ',', 'm', '.', '\r', 'b', 'up', 'q', 'down', '\r',
+                         'o', '.', 'o', ',', 'o', '.', '\r', 'z', 'q', 'y'])
             with patch.object(yac, 'connect_radio', return_value=radio), \
                  patch.object(yac, '_read_settings', return_value={'call':'EA3GZA','lang':'es'}), \
                  patch.object(lang_sel, 'read_key', side_effect=lambda: next(keys)), redirect_stdout(output):
                 self.assertEqual(yac.main([]), 0)
             self.assertEqual(output.getvalue().count('Modo Demo'), 1)
+            self.assertIn(yac._read_label(ROOT, 'es', 'l207', 'Top Level'), output.getvalue())
             self.assertIn('Hasta luego EA3GZA', output.getvalue())
             self.assertNotIn('Falló', output.getvalue())
             self.assertFalse(radio.serial.is_open)
@@ -264,7 +453,7 @@ class IC9700Tests(unittest.TestCase):
         yac._ICOM_VFO_SELECTION.clear()
 
     def test_status_frequency_ranges_and_bands(self):
-        self.assertEqual(yac._radio_status(ROOT, self.radio, 'en'), 'S 9 145.5 FM')
+        self.assertEqual(yac._radio_status(ROOT, self.radio, 'en'), 'S 9 145.5 F M')
         for value in ['7.2', '200', '500', '1301']:
             self.assertEqual('Invalid', yac._set_frequency(ROOT, self.radio, 'en', value))
         self.assertFalse(any(packet[4] == 5 for packet in self.serial.writes))
@@ -281,7 +470,7 @@ class IC9700Tests(unittest.TestCase):
         self.assertIn('Not Supported', yac._offset_action(ROOT, self.radio, 'en', 1, 1))
         yac._offset_action(ROOT, self.radio, 'en', 2, 1)
         self.assertEqual((self.serial.offset, self.serial.rit), (0, False))
-        self.assertEqual(yac._round_frequency_to_khz(ROOT, self.radio, 'en'), '145.5')
+        self.assertEqual(yac._round_frequency_to_500_hz(ROOT, self.radio, 'en'), '145.5')
         self.assertFalse(any(packet[4:6] == b'\x21\x02' for packet in self.serial.writes))
 
     def test_vfo_modes_and_dd_restriction(self):

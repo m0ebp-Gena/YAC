@@ -1,0 +1,15 @@
+Pomoc kopii
+
+B wraca do poziomu głównego.
+
+L otwiera dziennik, aby osobno zapisać lub przywrócić łączności.
+
+R otwiera kopie ustawień. Kropka lub strzałka w górę przechodzi dalej, przecinek lub strzałka w dół cofa. Enter przywraca wybraną kopię i wraca do poziomu głównego. B opuszcza listę bez przywracania. Uruchom YAC ponownie, aby wczytać wszystkie przywrócone ustawienia. I odczytuje datę, godzinę i położenie wybranej kopii. Kopia-01 jest najnowsza. Szybkie zakładki z kopii zastępują bieżącą listę. Cofnięcie przywraca poprzednią listę.
+
+S od razu zapisuje ustawienia.
+
+U otwiera Cofnąć? Enter przywraca ustawienia sprzed ostatniego odtwarzania. B anuluje. Jedna kopia pozostaje po ponownym uruchomieniu. Po cofnięciu uruchom YAC ponownie, aby wczytać ustawienia.
+
+***
+Koniec pomocy
+***

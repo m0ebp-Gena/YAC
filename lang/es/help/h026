@@ -2,15 +2,14 @@ Ayuda: Configuración de Wi-Fi
 
 Configurar Wi-Fi: s w desde el menú principal. No se aplica nada hasta confirmar la conexión con y.
 
-Cancelado: se canceló la entrada o el nombre de red estaba vacío. Se descartan los datos y se vuelve a Ajustes. Repite w allí, o s w desde el menú principal.
+Cancelado: se canceló la entrada o el nombre de red estaba vacío. Se descartan los datos y se vuelve al nivel principal. Repite s w para intentarlo de nuevo.
 Conectado: Wi-Fi conectado y guardado; no confirma acceso a internet.
 Conectando: conexión en curso; puede tardar dos minutos.
 Contraseña: entrada oculta; el eco de teclas Speakup se desactiva temporalmente y después se restaura. Vacía significa red abierta, no cancelación. h, q, espacios y puntuación son literales en nombres de red y contraseñas.
-Ctrl+C: cancela desde cualquier campo. En la confirmación, q también cancela.
-e: en la confirmación, vuelve a los campos para editar.
+Para cancelar, deja vacío el nombre de red y pulsa Intro. En la contraseña, pulsa Intro y luego n en Conectar Y/N?.
 y: en la confirmación, conecta y guarda. Hasta entonces, cancelar o introducir datos no válidos no cambia la conexión.
 h: en País, h y Enter; en la confirmación, h para ayuda. Después vuelve al mismo campo.
-Inválido: entrada no aceptada. Termina la solicitud y descarta los datos. Vuelve a Ajustes; repite w con datos válidos.
+Inválido: un campo no válido termina la configuración. Una tecla sin función deja abierta la confirmación.
 Nombre de red: introduce la SSID exacta, de 1 a 32 bytes UTF-8, sin caracteres de control. Enter vacío cancela.
 País: código de dos letras. UK se acepta como GB. Enter vacío conserva el país actual, si existe.
 
@@ -20,7 +19,7 @@ No se pudo establecer el país WLAN.
 Red no encontrada. Compruebe SSID exacto, router y señal.
 Conexión fallida. Compruebe contraseña y señal. Se conserva la red guardada anterior.
 No se pudo preparar la entrada privada. No se ha pedido ninguna contraseña.
-En Conectar Y/N?, y conecta con los datos introducidos y los guarda. n vuelve a editarlos; q cancela sin conectar.
+En Conectar Y/N?, y conecta con los datos introducidos y los guarda. n cancela y vuelve al nivel principal. Pulsa s w para volver a intentarlo.
 
 ***
 Fin de la ayuda

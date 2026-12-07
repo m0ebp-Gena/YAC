@@ -1,0 +1,119 @@
+from pathlib import Path
+from types import SimpleNamespace
+import unittest
+from unittest.mock import MagicMock, Mock, patch
+
+from modules import ft_playback_test
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PlaybackTest(unittest.TestCase):
+    def run_control(self, timed_key, *, transmit_error=None, mode='C', expected=None,
+                    frequency=14100000, clock=None, expected_reading=None):
+        app = Mock()
+        app._read_settings.return_value = {}
+        app._current_frequency.return_value = '14.100'
+        app._current_mode_code.return_value = mode
+        radio = SimpleNamespace(is_dummy=False, manufacturer_key='yaesu',
+                                _yac_connection_watch=SimpleNamespace(lost=False))
+        rig = Mock(family='yaesu')
+        rig.tx_state.return_value = False
+        rig.tx.side_effect = [transmit_error, None]
+        rig.read.return_value = 25
+        device = {'name': 'Radio', 'max_output_channels': 2, 'default_samplerate': 48000}
+        audio = MagicMock()
+        audio.query_devices.side_effect = [[device], device]
+        with patch.dict('sys.modules', {'sounddevice': audio}), \
+             patch.object(ft_playback_test.swr_radio, 'Radio', return_value=rig), \
+             patch.object(ft_playback_test.split_control, 'Radio') as split, \
+             patch.object(ft_playback_test.region_plan, 'transmit_frequency', return_value=frequency), \
+             patch.object(ft_playback_test.mic_gain, 'alc', return_value=0), \
+             patch.object(ft_playback_test.time, 'monotonic', side_effect=clock or (lambda: 0)), \
+             patch.object(ft_playback_test.chat_int, 'show_response') as response:
+            split.return_value.prepare.return_value.on = False
+            reading = ft_playback_test.transmit_once(app, ROOT, radio, 'en', 'Radio', 1, timed_key)
+            if expected is not None:
+                response.assert_called_once_with(expected)
+            self.assertEqual(reading, expected_reading)
+            if expected_reading is not None:
+                response.assert_any_call(expected_reading)
+        return [call.args[0] for call in rig.tx.call_args_list]
+
+    def test_adjustments_in_receive_test_twice_and_save(self):
+        app = Mock()
+        app._read_settings.return_value = {'ft_test_drive_device': 'Radio', 'ft_test_drive': '6'}
+        radio = SimpleNamespace(is_dummy=False, manufacturer_key='yaesu')
+        keys = iter(['c', 'up', 'down', 'down', 't', 'c', ',', 't', '\r', 'y'])
+        timed_key = Mock()
+        with patch.object(ft_playback_test, 'transmit_once', side_effect=['First', 'Second']) as tx, \
+             patch.object(ft_playback_test.chat_int, 'show_response') as response:
+            finished, reading = ft_playback_test.run(app, ROOT, radio, 'en', 'Radio',
+                                                    keys.__next__, timed_key)
+        self.assertEqual([call.args[-2] for call in tx.call_args_list], [5, 4])
+        self.assertEqual(reading, 'Second')
+        self.assertTrue(finished)
+        response.assert_any_call('Drive 6%.')
+        response.assert_any_call('Save Changes Y/N?')
+        app._write_yac_value.assert_called_once_with(ROOT / 'yac.ini', 'ft_test_drive', '4',
+                                                    ft_test_drive_device='Radio')
+
+    def test_save_without_transmitting(self):
+        app = Mock()
+        app._read_settings.return_value = {}
+        radio = SimpleNamespace(is_dummy=False, manufacturer_key='yaesu')
+        for answer in ('y', 'n'):
+            with self.subTest(answer=answer):
+                app._write_yac_value.reset_mock()
+                keys = iter(['c', '.', '\r', answer])
+                with patch.object(ft_playback_test, 'transmit_once') as tx, \
+                     patch.object(ft_playback_test.chat_int, 'show_response'):
+                    finished, _ = ft_playback_test.run(app, ROOT, radio, 'en', 'Radio',
+                                                       keys.__next__, Mock())
+                self.assertTrue(finished)
+                self.assertEqual(app._write_yac_value.call_count, int(answer == 'y'))
+                tx.assert_not_called()
+
+    def test_cw_mode_reports_required_data_mode_without_keying(self):
+        self.assertEqual(self.run_control(Mock(), mode='3',
+                                          expected='Select DATA-U before testing.'), [])
+
+    def test_out_of_band_and_unconfirmed_frequencies_have_distinct_messages(self):
+        for frequency, expected in ((14760700, 'Test frequency outside band.'),
+                                    (None, 'Transmit frequency unconfirmed.')):
+            with self.subTest(frequency=frequency):
+                self.assertEqual(self.run_control(Mock(), frequency=frequency,
+                                                  expected=expected), [])
+
+    def test_only_x_stops_the_test_and_releases_ptt(self):
+        keys = iter(['q', 'x'])
+        self.assertEqual(self.run_control(lambda _check: next(keys)), [True, False])
+        self.assertEqual(list(keys), [])
+
+    def test_timeout_releases_ptt(self):
+        elapsed = [0]
+
+        def wait_for_key(check):
+            elapsed[0] = 5
+            check()
+            self.fail('PTT was still active at the five-second deadline')
+
+        self.assertEqual(self.run_control(wait_for_key, clock=lambda: elapsed[0]),
+                         [True, False])
+
+    def test_meter_reading_is_retained_without_pressing_v(self):
+        elapsed = [0]
+
+        def wait_for_key(check):
+            elapsed[0] = 1
+            check()
+            return 'x'
+
+        self.assertEqual(self.run_control(wait_for_key, clock=lambda: elapsed[0],
+                                          expected_reading='Drive 1%. RF 25, ALC 0 raw.'),
+                         [True, False])
+
+    def test_start_error_still_releases_ptt(self):
+        with self.assertLogs('yac', level='ERROR'):
+            calls = self.run_control(Mock(), transmit_error=OSError('No TX readback'))
+        self.assertEqual(calls, [True, False])

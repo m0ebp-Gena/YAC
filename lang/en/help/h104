@@ -1,0 +1,11 @@
+Contact Log help
+
+B returns to Backups.
+
+R opens contact backups, including older combined backups with contacts. Full stop or Up Arrow moves forward. Comma or Down Arrow moves back. Enter selects a backup. Y merges missing records into the current log. B leaves the list. I reads the date, time and location of the highlighted backup. Backup-01 is the newest.
+
+S saves a separate copy of your contact log.
+
+***
+End of help
+***

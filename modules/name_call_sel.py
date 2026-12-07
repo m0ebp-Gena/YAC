@@ -201,16 +201,15 @@ def _confirm_entry(root: Path, language: str) -> bool:
 
 
 def collect_name(
-    root: Path, ini_path: Path, language: str, *, initial: str = ""
+    root: Path, ini_path: Path, language: str
 ) -> str:
     """Collect a name/callsign of at most 10 characters and save it to yac.ini."""
     prompt = _read_label(root, language, "l004", "Callsign?")
     entered_label = _read_label(root, language, "l006", "Callsign =")
 
-    name = initial[:MAX_CALL_LENGTH]
     while True:
         print(prompt, flush=True)
-        name = _edit_line(name).strip()
+        name = _edit_line("").strip()
         if not name:
             continue
 
@@ -222,7 +221,7 @@ def collect_name(
         print()
 
 
-def collect_locator(root: Path, ini_path: Path, language: str, initial: str, save) -> None:
+def collect_locator(root: Path, ini_path: Path, language: str, save) -> None:
     """Offer to save the station's optional FT8/FT4 distance origin."""
     from modules import help_int, hints, lang_sel
     from modules.ft_decode_filter import grid_center
@@ -241,7 +240,7 @@ def collect_locator(root: Path, ini_path: Path, language: str, initial: str, sav
         elif key == 'y':
             while True:
                 print(prompt, flush=True)
-                locator = _edit_line(initial).strip().upper()
+                locator = _edit_line("").strip().upper()
                 if not locator:
                     print(_read_label(root, language, 'l355', 'Aborted'), flush=True)
                     return
@@ -252,5 +251,4 @@ def collect_locator(root: Path, ini_path: Path, language: str, initial: str, sav
                 if _confirm_entry(root, language):
                     save(ini_path, 'ft_grid', locator)
                     return
-                initial = locator
             print(question, flush=True)

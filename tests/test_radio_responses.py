@@ -9,6 +9,20 @@ import yac
 from modules.find_rad import RadioConnection
 root=Path(__file__).resolve().parents[1]
 class Responses(unittest.TestCase):
+    def test_dx_spot_list_tunes_with_enter_and_exits_with_b(self):
+        from modules import dx_spots
+
+        keys = iter(['m', 'q', '\r', 'b'])
+        tune = MagicMock(return_value='Tuned')
+        with patch.object(dx_spots, 'fetch', return_value=[('M0AAA', '14074', 'FT8')]), \
+             redirect_stdout(io.StringIO()) as output:
+            dx_spots.control(root, 'en', 'M0EBP', keys.__next__, tune, 1, lambda: '')
+        self.assertEqual(output.getvalue().splitlines()[-4:], [
+            'Invalid', 'Invalid', 'Tuned', 'Top Level',
+        ])
+        self.assertEqual(list(keys), [])
+        tune.assert_called_once_with('14.074', 'FT8')
+
     def radio(self,model):
         return RadioConnection(None,'mock',38400,'CI-V' if model=='IC-705' else 'CAT',model,model,civ_address=0xA4 if model=='IC-705' else None)
     def test_offset_limits_report_current_value_without_writing(self):
@@ -32,10 +46,11 @@ class Responses(unittest.TestCase):
             for code,mode_key in yac._available_modes(r):
                 with self.subTest(model=model,code=code):
                     expected=yac._mode_name(r,code)
-                    if mode_key in {'DATA-U', 'DATA-L', 'RTTY-U', 'RTTY-L', 'FM-N'}:
+                    if mode_key in {'DATA-U', 'DATA-L', 'RTTY-U', 'RTTY-L', 'FM-N', 'AM', 'FM'}:
                         self.assertEqual(expected, {
                             'DATA-U': 'Data USB', 'DATA-L': 'Data LSB',
-                            'RTTY-U': 'RTTY USB', 'RTTY-L': 'RTTY LSB', 'FM-N': 'FM Narrow',
+                            'RTTY-U': 'RTTY USB', 'RTTY-L': 'RTTY LSB', 'FM-N': 'F M Narrow',
+                            'AM': 'A M', 'FM': 'F M',
                         }[mode_key])
                     if r.protocol=='CAT':
                         mode=f'MD0{code};' if model!='023' else f'MD{code};'
@@ -107,7 +122,7 @@ class Responses(unittest.TestCase):
     def test_invalid_frequency_returns_to_main_without_reprompt(self):
         from modules.dummy_radio import create_dummy_radio
         radio=create_dummy_radio()
-        keys=iter(['e','s','q','q','y'])
+        keys=iter(['e','s','b','q','y'])
         output=io.StringIO()
         with patch.object(yac,'connect_radio',return_value=radio),patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}),patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)),patch('builtins.input',return_value='text') as entered,redirect_stdout(output):
             self.assertEqual(yac.main([]),0)
@@ -152,22 +167,23 @@ class Responses(unittest.TestCase):
         responses={'FB;':'FB145500000;','MD1;':'MD14;','SM1;':'SM0130;','RM0;':'RM0130027;'}
         try:
             with patch.object(yac,'_cat_exchange',side_effect=lambda r,c:responses[c]):
-                self.assertEqual(yac._radio_status(root,r,'en'),'S 2 145.5 FM')
+                self.assertEqual(yac._radio_status(root,r,'en'),'S 2 145.5 F M')
         finally: yac._yaesu_vfo_side=0
     def test_interactive_keys_and_menu_exit_queue(self):
         # Run the real keyboard loop with hardware actions replaced by test doubles.
         # Covers nested q, help, settings and forwarding a new key out of a menu.
         for model in ['0761','0840','023','IC-705']:
             r=self.radio(model); r.serial=MagicMock()
-            vfo_keys = ['v', 'q'] if model == '0840' else []
-            keys=iter(['w','f','e','m','.',',','h','w','b','.',',','h','q','s','s']+vfo_keys+['q','i','h','b','o','o','.',',','o','.', 'q','.',',','z','?','q','y'])
+            vfo_keys = ['s', 'v', 'q'] if model == '0840' else []
+            keys=iter(['w','f','e','m','.',',','h','w','b','.',',','h','q','s','s']+vfo_keys+['i','h','b','o','o','.',',','o','.', '\r','.',',','up','down','z','?','q','y'])
             inputs=iter(['7.159','2500'])
             output=io.StringIO()
-            with patch('modules.tone_status.report',return_value=''),patch.object(yac,'connect_radio',return_value=r),patch.object(yac,'_configure_debug'),patch.object(lang_sel,'read_key',side_effect=lambda **kwargs:next(keys)),patch('builtins.input',side_effect=lambda:next(inputs)),patch.object(yac,'_current_frequency',return_value='7.159'),patch.object(yac,'_current_mode',return_value='USB'),patch.object(yac,'_current_mode_code',return_value=1 if model=='IC-705' else '2'),patch.object(yac,'_radio_status',return_value='S 7 7.159 USB') as status,patch.object(yac,'_set_frequency',return_value='7.159'),patch.object(yac,'_set_mode',return_value=True),patch.object(yac,'_band_change',return_value='40M 7.159 USB'),patch.object(yac,'_set_yac_value') as save,patch.object(yac,'_edit_tone',return_value=('enter','88.5')),patch.object(yac,'_set_tone',return_value='CTCSS 88.5 Hz Both'),patch.object(yac,'_zero_offsets',return_value=True),patch.object(yac,'_offset_action',return_value='Receive Plus 10 Hertz'),patch.object(yac,'_step_frequency',return_value='7.16'),patch.object(yac,'_round_frequency_to_khz',return_value='7.159'),redirect_stdout(output):
+            with patch('modules.tone_status.report',return_value=''),patch.object(yac,'connect_radio',return_value=r),patch.object(yac,'_configure_debug'),patch.object(lang_sel,'read_key',side_effect=lambda **kwargs:next(keys)),patch('builtins.input',side_effect=lambda:next(inputs)),patch.object(yac,'_current_frequency',return_value='7.159'),patch.object(yac,'_current_mode',return_value='USB'),patch.object(yac,'_current_mode_code',return_value=1 if model=='IC-705' else '2'),patch.object(yac,'_radio_status',return_value='S 7 7.159 USB') as status,patch.object(yac,'_set_frequency',return_value='7.159'),patch.object(yac,'_set_mode',return_value=True),patch.object(yac,'_band_change',return_value='40M 7.159 USB'),patch.object(yac,'_set_yac_value') as save,patch.object(yac,'_edit_tone',return_value=('enter','88.5')),patch.object(yac,'_set_tone',return_value='CTCSS 88.5 Hz Both'),patch.object(yac,'_zero_offsets',return_value=True),patch.object(yac,'_offset_action',return_value='Receive Plus 10 Hertz'),patch.object(yac,'_step_frequency',return_value='7.16') as step,patch.object(yac,'_round_frequency_to_500_hz',return_value='7.159'),redirect_stdout(output):
                 self.assertEqual(yac.main([]),0)
                 save.assert_called_once_with(root/'yac.ini','step_ssb','2500')
                 # Initial report plus both w presses, separated by other commands.
                 self.assertEqual(status.call_count, 3)
+            self.assertEqual([call.args[-1] for call in step.call_args_list], [1, -1, 1, -1])
             transcript=output.getvalue()
             self.assertIn('Bye Gena',transcript)
             self.assertNotIn('yac:',transcript)

@@ -1,9 +1,10 @@
 Mode Select help
 
-Full stop) Select the next mode.
-Comma) Select the previous mode.
-q) Return to the previous menu and keep the selected mode.
-Another command key leaves Mode Select and runs that command.
+Comma or Down Arrow selects the previous choice.
+Full stop or Up Arrow selects the next choice.
+Enter applies the choice and leaves the control.
+
+Q and unmapped keys report Invalid.
 
 ***
 End of help

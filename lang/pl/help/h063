@@ -2,7 +2,10 @@ Pomoc filtra: Nieczytelne ustawienie
 
 Nie można odczytać bieżącego ustawienia. Żadne ustawienie nie zostało zmienione.
 Spróbuj ponownie, gdy radio odpowie.
-q) Zakończ i wróć do Filtrów. Zmiany zostają zachowane.
+Enter) Zakończ i wróć do Filtrów. Zmiany zostają zachowane.
+
+Kropka lub strzałka w górę przechodzi dalej. Przecinek lub strzałka w dół cofa.
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
 
 ***
 Koniec pomocy

@@ -2,7 +2,11 @@ Hilfe: FM-Mikrofonverstärkung
 
 Bei losgelassener PTT-Taste verringert Komma die Verstärkung; Punkt erhöht sie.
 v) Aktuelle Verstärkung lesen.
-q) Beenden und zu Einstellungen zurückkehren. Änderungen bleiben erhalten.
+Eingabe) Beenden und zur Hauptebene zurückkehren. Änderungen bleiben erhalten.
+
+Punkt oder Pfeil nach oben geht weiter. Komma oder Pfeil nach unten geht zurück.
+Eingabe behält die Einstellung und kehrt zur Hauptebene zurück.
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

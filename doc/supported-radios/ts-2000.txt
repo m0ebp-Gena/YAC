@@ -1,0 +1,16 @@
+Kenwood TS-2000 CAT
+===================
+
+Initial support covers discovery, frequency and mode readback, verified
+frequency and mode changes, and the main receiver's signal meter.
+
+Use the rear RS-232 COM port with the radio in PC Control mode. Match the
+radio's serial speed. This profile operates on main-receiver VFO A or B.
+Select MAIN control and a VFO on the radio before testing. Start with W
+to verify the active frequency, mode and signal reading.
+
+The initial tuning limits use the common receive ranges for HF and
+50 MHz, 144–146 MHz and 430–440 MHz. The sub-receiver, satellite mode
+and optional 1.2 GHz coverage need separate radio testing.
+
+Source: Kenwood TS-2000 instruction manual, printed pages 113 onward.

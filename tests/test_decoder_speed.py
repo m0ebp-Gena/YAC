@@ -67,7 +67,7 @@ class DecoderSpeedTests(unittest.TestCase):
         manager = self.manager()
         session = manager.session
         manager.buffer.append('A' * 60 + 'LATEST')
-        keys = iter(['.', '.', ',', 'v', 'r', ',', '.', 'q', 'v', 'q'])
+        keys = iter(['up', '.', 'down', 'v', 'r', 'down', 'up', 'b', 'v', 'b'])
         with patch.object(chat_int, 'show_response') as say, \
              patch.object(yac, '_radio_status', return_value='S 7 7.030000 CW') as status:
             manager.decoder_view('c', keys.__next__)
@@ -77,6 +77,8 @@ class DecoderSpeedTests(unittest.TestCase):
         self.assertNotIn('Decode Spd 25 WPM', spoken)
         self.assertIn('S 7 7.030000 CW', spoken)
         self.assertEqual(spoken.count('LATEST'), 2)
+        self.assertIn('Back', spoken)
+        self.assertEqual(spoken[-1], 'Top Level')
         self.assertIn('A' * 60, spoken)
         self.assertEqual(manager.audio_wpm, 24)
         self.assertIsNone(manager.session)
@@ -93,7 +95,7 @@ class DecoderSpeedTests(unittest.TestCase):
             manager.buffer.append('NEW ')
             manager.tick()
             return next(keys)
-        keys = iter(['c', '.', 'q'])
+        keys = iter(['c', '.', 'b'])
         manager.last_audio_check = float('inf')
         with patch.object(chat_int, 'show_response') as say, \
              patch.object(chat_int, 'show_stream') as stream:
@@ -110,7 +112,7 @@ class DecoderSpeedTests(unittest.TestCase):
         manager.session = SimpleNamespace(close=lambda: None)
         with patch.object(chat_int, 'show_response') as say, \
              patch.object(yac, '_radio_status', return_value='S 5 7.030000 CW'):
-            manager.decoder_view('c', iter(['.', 'v', 'q']).__next__)
+            manager.decoder_view('c', iter(['.', 'v', 'b']).__next__)
         spoken = [c.args[0] for c in say.call_args_list]
         self.assertEqual(spoken.count(manager.label('l129')), 2)
         self.assertIn('S 5 7.030000 CW', spoken)
@@ -120,17 +122,17 @@ class DecoderSpeedTests(unittest.TestCase):
         manager.audio_wpm = 23
         with patch.object(chat_int, 'show_response'), \
              patch.object(yac, '_radio_status', return_value='S 5 7.030000 CW'):
-            manager.decoder_view('c', iter(['s', '.', 'v', 'q']).__next__)
+            manager.decoder_view('c', iter(['s', '.', 'v', 'b']).__next__)
         self.assertEqual(manager.audio_wpm, 24)
 
     def test_cw_and_review_use_same_help_rtty_uses_its_own(self):
         manager = self.manager()
         with patch.object(chat_int, 'show_response') as say:
-            manager.decoder_view('c', iter(['h', 'r', 'h', 'q', 'q']).__next__)
+            manager.decoder_view('c', iter(['h', 'r', 'h', 'b', 'b']).__next__)
         spoken = [c.args[0] for c in say.call_args_list]
         self.assertEqual(spoken.count(help_int.get_help(ROOT, 'en', 'h052')), 2)
         with patch.object(chat_int, 'show_response') as say:
-            manager.decoder_view('r', iter(['h', 'q']).__next__)
+            manager.decoder_view('r', iter(['h', 'b']).__next__)
         self.assertIn(help_int.get_help(ROOT, 'en', 'h053'), [c.args[0] for c in say.call_args_list])
 
     def test_restarted_audio_uses_session_choice_without_writing_ini(self):

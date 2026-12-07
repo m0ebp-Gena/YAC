@@ -27,11 +27,12 @@ class OffsetControlTests(unittest.TestCase):
         radio.serial.receive = True
         radio.serial.transmit = False
         with patch.object(yac, '_cat_exchange', wraps=yac._cat_exchange) as exchange:
-            output = self.run_control(radio, ['o', 'o', 'q'])
+            output = self.run_control(radio, ['q', '?', 'o', 'o', '\r'])
         exchange.assert_not_called()
         self.assertEqual((radio.serial.offset, radio.serial.receive, radio.serial.transmit), (120, True, False))
         lines = [line for line in output.splitlines() if line]
-        self.assertEqual(lines[:2], ['Receive', 'v Verify, c Clear Offset, h Help'])
+        self.assertEqual(lines[:3], ['Receive', 'Invalid', 'Invalid'])
+        self.assertEqual(lines[-1], 'Top Level')
         self.assertEqual(lines.count('Receive'), 2)
         self.assertEqual(lines.count('Transmit'), 1)
         self.assertNotIn('Clear', lines)
@@ -41,17 +42,17 @@ class OffsetControlTests(unittest.TestCase):
         radio.serial.offset = -40
         radio.serial.receive = True
         radio.serial.transmit = False
-        output = self.run_control(radio, ['v', 'q'])
+        output = self.run_control(radio, ['v', '\r'])
         self.assertIn('Receive Minus 40, Transmit 0', output)
         self.assertEqual((radio.serial.offset, radio.serial.receive, radio.serial.transmit), (-40, True, False))
         radio.serial.receive = False
         self.assertEqual(offset_control.verify(yac, ROOT, radio, 'en'), 'Receive 0, Transmit 0')
         self.assertEqual(radio.serial.offset, -40)
 
-    def test_adjustments_start_at_retained_value_and_q_keeps_them(self):
+    def test_adjustments_start_at_retained_value_and_enter_keeps_them(self):
         radio = create_dummy_radio()
         radio.serial.offset = 40
-        output = self.run_control(radio, ['.', 'v', 'o', '.', 'v', 'q'])
+        output = self.run_control(radio, ['up', 'down', '.', 'v', 'o', 'up', 'v', '\r'])
         self.assertIn('Receive Plus 50, Transmit 0', output)
         self.assertIn('Receive Plus 60, Transmit Plus 60', output)
         self.assertEqual((radio.serial.offset, radio.serial.receive, radio.serial.transmit), (60, True, True))
@@ -60,7 +61,7 @@ class OffsetControlTests(unittest.TestCase):
         radio = create_dummy_radio()
         radio.serial.offset = 90
         radio.serial.receive = radio.serial.transmit = True
-        output = self.run_control(radio, ['o', 'c', 'v', 'q'])
+        output = self.run_control(radio, ['o', 'c', 'v', '\r'])
         self.assertIn('Clear', output.splitlines())
         self.assertIn('Receive 0, Transmit 0', output)
         self.assertEqual((radio.serial.offset, radio.serial.receive, radio.serial.transmit), (0, False, False))
@@ -71,7 +72,7 @@ class OffsetControlTests(unittest.TestCase):
         for radio, serial in test_icom_7300.Icom7300Tests().radios():
             self.assertEqual(offset_control.verify(yac, ROOT, radio, 'en'), 'Receive Plus 40, Transmit Plus 40')
             self.assertEqual((serial.offset, serial.rit, serial.xit), (40, True, True))
-            self.run_control(radio, ['c', 'v', 'q'])
+            self.run_control(radio, ['c', 'v', '\r'])
             self.assertEqual((serial.offset, serial.rit, serial.xit), (0, False, False))
 
     def test_ts480_verify_and_clear(self):
@@ -81,24 +82,20 @@ class OffsetControlTests(unittest.TestCase):
         with patch.object(yac, '_cat_exchange', side_effect=rig.exchange):
             self.assertEqual(offset_control.verify(yac, ROOT, radio, 'en'), 'Receive 0, Transmit Minus 30')
             self.assertTrue(all(command in {'TY;', 'IF;'} for command in rig.commands))
-            self.run_control(radio, ['c', 'v', 'q'])
+            self.run_control(radio, ['c', 'v', '\r'])
         self.assertEqual((rig.offset, rig.rit, rig.xit), (0, '0', '0'))
 
     def test_unknown_state_does_not_clear_or_adjust(self):
         radio = create_dummy_radio()
         with patch.object(yac, '_yaesu_offset_state', return_value=None), \
              patch.object(yac, '_set_yaesu_offset') as setter:
-            output = self.run_control(radio, ['v', 'c', '.', 'q'])
+            output = self.run_control(radio, ['v', 'c', '.', '\r'])
         setter.assert_not_called()
         self.assertEqual(output.count('Radio Error'), 3)
 
-    def test_hint_and_help_are_aligned_in_all_languages(self):
+    def test_offset_help_opens_in_all_languages(self):
         for language in ('en', 'de', 'es', 'pl'):
-            hint = (ROOT/f'lang/{language}/hints/m005').read_text(encoding='utf-8').strip()
-            self.assertLessEqual(len(hint), 50)
-            for key in ('v ', 'c ', 'h '):
-                self.assertIn(key, hint)
-            output = self.run_control(create_dummy_radio(), ['h', 'q'], language)
+            output = self.run_control(create_dummy_radio(), ['h', '\r'], language)
             self.assertIn((ROOT/f'lang/{language}/help/h040').read_text(encoding='utf-8').strip(), output)
 
 

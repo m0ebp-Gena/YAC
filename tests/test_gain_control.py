@@ -64,26 +64,70 @@ class GainTests(unittest.TestCase):
     def test_keyboard_exits_and_forwards(self):
         import io
         from contextlib import redirect_stdout
-        r=create_dummy_radio()
-        keys=iter(['a','.','q','r',',','w','q', 'y'])
-        with patch.object(yac,'connect_radio',return_value=r),patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}),patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)),redirect_stdout(io.StringIO()):
-            self.assertEqual(yac.main([]),0)
-        self.assertEqual(r.serial.gains['AG0'],143)
-        self.assertEqual(r.serial.gains['RG0'],242)
+        for increase, decrease in (('.', ','), ('up', 'down')):
+            with self.subTest(increase=increase, decrease=decrease):
+                radio = create_dummy_radio()
+
+                def key_sequence():
+                    yield from ('a', 'q', increase, '\r', 'r', decrease, 'q', '\n', 'w')
+                    self.assertEqual(radio.serial.gains['AG0'], 143)
+                    self.assertEqual(radio.serial.gains['RG0'], 242)
+                    radio.serial.mode = '4'
+                    yield from ('r', increase)
+                    self.assertGreater(radio.serial.gains['SQ0'], 0)
+                    yield from (decrease, '\r', 'q', 'y')
+
+                keys = key_sequence()
+                with patch.object(yac, 'connect_radio', return_value=radio), \
+                     patch.object(yac, '_read_settings', return_value={'call': 'test', 'lang': 'en'}), \
+                     patch.object(lang_sel, 'read_key', side_effect=keys.__next__), \
+                     redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(yac.main([]), 0)
+                self.assertEqual(output.getvalue().splitlines().count('Top Level'), 3)
+                self.assertNotIn('Done', output.getvalue().splitlines())
+                self.assertEqual(radio.serial.gains['SQ0'], 0)
 
     def test_edit_step_applies_inside_rf_control_and_saves_separately(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
         from types import SimpleNamespace
         radio = create_dummy_radio()
-        keys = iter(['s', ',', 's', ',', 'q'])
+        keys = iter(['s', ',', 's', ',', '\r'])
+        output = StringIO()
+        steps = iter([('Step 5? ', '10'), ('Step 10? ', '0')])
+
+        def read_step():
+            prompt, value = next(steps)
+            self.assertTrue(output.getvalue().endswith(prompt))
+            return value
+
         with patch.object(yac, '_read_settings', return_value={'af_gain_step': '20'}), \
              patch.object(yac, '_set_yac_value') as save, \
-             patch('builtins.input', side_effect=['10', '0']) as entry, \
+             patch('builtins.input', side_effect=read_step) as entry, redirect_stdout(output), \
              patch.object(gain.chat_int, 'show_response') as response:
             gain.control(yac, ROOT, radio, 'en', 'r', 'Test', keys.__next__,
                          SimpleNamespace(lost=False))
         save.assert_called_once_with(ROOT / 'yac.ini', 'rf_gain_step', '10')
-        self.assertEqual([call.args[0].strip() for call in entry.call_args_list],
-                         ['Step 5?', 'Step 10?'])
+        self.assertEqual(entry.call_count, 2)
         self.assertEqual([call.args[0] for call in response.call_args_list],
                          ['RF Gain 100%', 'Step 10', 'RF Gain 90%', 'Invalid', 'RF Gain 80%',
-                          'Done'])
+                          'Top Level'])
+
+    def test_step_blank_enter_aborts_but_q_is_invalid(self):
+        from types import SimpleNamespace
+
+        for key, opening in (('a', 'AF Gain 50%'), ('r', 'RF Gain 100%')):
+            with (
+                self.subTest(key=key),
+                patch.object(yac, '_read_settings', return_value={}),
+                patch.object(yac, '_set_yac_value') as save,
+                patch('builtins.input', side_effect=['', 'q']),
+                patch('builtins.print'),
+                patch.object(gain.chat_int, 'show_response') as say,
+            ):
+                keys = iter(['s', 's', '\r'])
+                gain.control(yac, ROOT, create_dummy_radio(), 'en', key, 'Test', keys.__next__,
+                             SimpleNamespace(lost=False))
+                self.assertEqual([call.args[0] for call in say.call_args_list],
+                                 [opening, 'Aborted', 'Invalid', 'Top Level'])
+                save.assert_not_called()

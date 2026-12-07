@@ -48,11 +48,11 @@ def main():
                     out=yac._set_frequency(root,r,'en',value)
                     valid=value in ['14.185123','7.159','145.5']
                     record(tag+'frequency '+value,out, (out==yac._current_frequency(root,r)) if valid else out!=value)
-                yac._set_frequency(root,r,'en','14.185123')
+                yac._set_frequency(root,r,'en','14.185400')
                 for direction in [1,-1]:
                     before=yac._current_frequency(root,r); out=yac._step_frequency(root,r,'en',{'step_ssb':'2500'},direction)
                     record(tag+'step '+str(direction),out,abs(float(out)-float(before)-direction*.0025)<.000011 if re.fullmatch(r'\d+(\.\d+)?',out) else False)
-                out=yac._round_frequency_to_khz(root,r,'en'); record(tag+'round',out,out=='14.185')
+                out=yac._round_frequency_to_500_hz(root,r,'en'); record(tag+'round',out,out=='14.1855')
                 for direction in [1,-1]:
                     before=yac._current_frequency(root,r); out=yac._band_change(root,r,'en',direction); after=yac._current_frequency(root,r)
                     record(tag+'band '+str(direction),dict(before=before,after=after,response=out),before!=after)

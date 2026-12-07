@@ -182,9 +182,9 @@ class FilterTests(unittest.TestCase):
                              'Low Cut 900 Hz')
             self.assertTrue(all(call.args[1] in replies for call in exchange.call_args_list))
 
-    def test_nested_q_and_forwarded_command(self):
+    def test_filter_adjustment_and_back_to_top_level(self):
         radio = create_dummy_radio()
-        keys = iter(['f','p','.','q','h','q','w','q', 'y'])
+        keys = iter(['f','p','q','up','\r','h','q','b','w','q', 'y'])
         output = io.StringIO()
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call':'test','lang':'en'}), \
@@ -193,6 +193,21 @@ class FilterTests(unittest.TestCase):
         self.assertEqual(radio.serial.bandwidth, '21')
         self.assertIn('Bandwidth 3200 Hz', output.getvalue())
         self.assertIn('Filters help', output.getvalue())
+
+    def test_back_exits_radio_submenus_and_q_is_invalid_there(self):
+        for menu in ('f', 'd', 'c', 's'):
+            with self.subTest(menu=menu):
+                radio = create_dummy_radio()
+                keys = iter([menu, 'q', 'b', 'q', 'y'])
+                output = io.StringIO()
+                with patch.object(yac, 'connect_radio', return_value=radio), \
+                     patch.object(yac, '_read_settings', return_value={'call': 'test', 'lang': 'en'}), \
+                     patch.object(lang_sel, 'read_key', side_effect=lambda: next(keys)), redirect_stdout(output):
+                    self.assertEqual(yac.main([]), 0)
+                lines = output.getvalue().splitlines()
+                self.assertIn('Invalid', lines)
+                self.assertEqual(lines.count('Top Level'), 1)
+                self.assertLess(lines.index('Invalid'), lines.index('Top Level'))
 
     def test_catalog_values_are_ordered_and_labels_translated(self):
         for path in (ROOT/'rad_cmds').rglob('settings.json'):

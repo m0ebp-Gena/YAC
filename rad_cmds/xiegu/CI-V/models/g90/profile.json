@@ -1,0 +1,11 @@
+{
+  "default_address": 112,
+  "minimum_hz": 500000,
+  "maximum_hz": 30000000,
+  "modes": {"00": "LSB", "01": "USB", "03": "CW", "07": "CW-R", "05": "FM-N", "02": "AM"},
+  "command_files": {
+    "read": ["frequency", "mode", "signal", "id", "selected_mode"],
+    "set": ["e", "m"]
+  },
+  "source": "https://xiegu.eu/wp-content/uploads/sites/4/2022/10/G90-CI-V-REFERENCE.pdf"
+}

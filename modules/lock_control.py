@@ -2,7 +2,7 @@
 import json
 import logging
 import re
-from modules import chat_int, ts480_control
+from modules import chat_int, setting_selector, ts480_control
 
 LOG = logging.getLogger('yac')
 
@@ -24,6 +24,8 @@ class Locks:
 
     @property
     def choices(self):
+        if 'states' in self.spec:
+            return tuple(self.spec['states'])
         return ('off', 'dial', 'panel') if self.spec.get('type_command') else ('off', 'on')
 
     def civ_read(self, command):
@@ -49,6 +51,9 @@ class Locks:
             match = re.fullmatch(self.spec['pattern'], self.yac._cat_exchange(self.radio, self.spec['read']).strip())
             if match is None:
                 raise Unknown('Unconfirmed lock state')
+            if 'states' in self.spec:
+                self.remote_lock = match[2]
+                return self.choices[int(match[1])]
             return 'off' if all(c == '0' for c in match[1]) else 'on'
         enabled = self.civ_read(self.spec['command'])
         if self.spec.get('type_command'):
@@ -59,8 +64,17 @@ class Locks:
     def change(self, current, direction):
         choices = self.choices
         target = choices[(choices.index(current) + direction) % len(choices)]
+        return self.apply(current, target)
+
+    def apply(self, current, target):
+        remote_lock = None
         if self.spec['protocol'] == 'CAT':
-            self.yac._cat_exchange(self.radio, self.spec['off' if target == 'off' else 'on'])
+            if 'states' in self.spec:
+                remote_lock = self.remote_lock
+                command = self.spec['set'].format(state=self.choices.index(target), remote=remote_lock)
+            else:
+                command = self.spec['off' if target == 'off' else 'on']
+            self.yac._cat_exchange(self.radio, command)
         elif target == 'off':
             self.civ_write(self.spec['command'], 0)
         else:
@@ -72,13 +86,12 @@ class Locks:
             if current == 'off':
                 self.civ_write(self.spec['command'], 1)
         actual = self.read()
-        if actual != target:
+        if actual != target or (remote_lock is not None and self.remote_lock != remote_lock):
             raise Unknown('Lock readback mismatch')
         return actual
 
 
 def control(yac, root, radio, language, read_key, watch):
-    """Apply one explicit top-level k action, then return without reading keys."""
     label = lambda token: yac._read_label(root, language, token, '')
     tokens = {'off': 'l404', 'on': 'l405', 'dial': 'l406', 'panel': 'l407'}
     if watch.lost:
@@ -87,14 +100,20 @@ def control(yac, root, radio, language, read_key, watch):
         backend = Locks(yac, root, radio)
         if backend.spec is None:
             chat_int.show_response(label('l129'))
-            return None
-        state = backend.change(backend.read(), 1)
-        chat_int.show_response(label(tokens[state]))
+            return
+        current = backend.read()
+
+        def apply(target):
+            if backend.read() != current:
+                raise Unknown('Lock state changed while browsing')
+            return label(tokens[backend.apply(current, target)])
+
+        return setting_selector.control(root, language, backend.choices, current,
+                                        lambda state: label(tokens[state]), apply,
+                                        read_key, watch, 'h038', forward_command=True, top_level=True)
     except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         LOG.exception('Lock state or change unconfirmed')
         chat_int.show_response(yac._radio_error(root, radio, language))
-    return None
-
 
 
 def active_status(yac, root, radio, language):

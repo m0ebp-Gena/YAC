@@ -28,14 +28,14 @@ class PitchVolumeTests(unittest.TestCase):
                 before=dict(radio.serial.cw)
                 with patch.object(yac,'_cat_exchange',wraps=yac._cat_exchange) as exchange, \
                      patch.object(cw.help_int,'get_help',wraps=cw.help_int.get_help) as help_call:
-                    output,_=self.adjust(radio,name,[letter,'h','q'],language)
+                    output,_=self.adjust(radio,name,[letter,'h','\r'],language)
                 help_call.assert_called_once_with(ROOT,language,topic)
                 allowed={'KP;'} if name=='pitch' else {'MD0;','ML1;'}
                 self.assertTrue(set(c.args[1] for c in exchange.call_args_list)<=allowed)
                 self.assertEqual(radio.serial.cw_pitch,'30')
                 self.assertEqual(radio.serial.sidetone_volume,'050')
                 self.assertEqual(radio.serial.cw,before)
-                self.assertIn(yac._read_label(ROOT,language,'l354',''),output)
+                self.assertNotIn(yac._read_label(ROOT,language,'l354',''),output.splitlines())
 
     def test_yaesu_full_pitch_and_volume_ranges_do_not_wrap(self):
         for model in ('0761','0800','0840'):
@@ -60,7 +60,7 @@ class PitchVolumeTests(unittest.TestCase):
     def test_shared_yaesu_volume_selects_cw_but_keeps_volume_unchanged(self):
         radio=create_dummy_radio()
         with patch.object(yac,'_cat_exchange',wraps=yac._cat_exchange) as exchange:
-            output,_=self.adjust(radio,'volume',['q'])
+            output,_=self.adjust(radio,'volume',['\r'])
         self.assertIn(yac._mode_name(radio,'3'),output)
         self.assertIn('Sidetone 50',output)
         commands=[c.args[1] for c in exchange.call_args_list]
@@ -70,7 +70,7 @@ class PitchVolumeTests(unittest.TestCase):
         self.assertEqual(radio.serial.sidetone_volume,'050')
         with patch.object(yac,'_current_mode_code',side_effect=['3','3','3','1']), \
              patch.object(yac,'_cat_exchange',wraps=yac._cat_exchange) as exchange:
-            output,_=self.adjust(radio,'volume',['.','q'])
+            output,_=self.adjust(radio,'volume',['.','\r'])
         self.assertIn('Not Supported',output)
         self.assertEqual([c.args[1] for c in exchange.call_args_list],['ML1;','ML1;'])
         self.assertEqual(radio.serial.sidetone_volume,'050')
@@ -80,7 +80,7 @@ class PitchVolumeTests(unittest.TestCase):
             for language in ('en','de','es','pl'):
                 radio=create_dummy_radio();radio.serial.mode=mode
                 with patch.object(yac,'_set_mode',wraps=yac._set_mode) as setter:
-                    self.adjust(radio,'volume',['h','v','q'],language)
+                    self.adjust(radio,'volume',['h','v','\r'],language)
                 setter.assert_not_called()
                 self.assertEqual(radio.serial.mode,mode)
                 self.assertEqual(radio.serial.sidetone_volume,'050')
@@ -101,7 +101,7 @@ class PitchVolumeTests(unittest.TestCase):
         radio=create_dummy_radio();radio.model_id='0840'
         with patch.object(yac,'_yaesu_vfo_side',1), \
              patch.object(yac,'_cat_exchange',wraps=yac._cat_exchange) as exchange:
-            self.adjust(radio,'volume',['q'])
+            self.adjust(radio,'volume',['\r'])
         self.assertEqual(radio.serial.split_settings['MD1'],'3')
         self.assertEqual(radio.serial.mode,'1')
         self.assertIn('MD13;',[c.args[1] for c in exchange.call_args_list])
@@ -132,7 +132,7 @@ class PitchVolumeTests(unittest.TestCase):
                 for name,letter,lo,hi,step in [('pitch','p',300,900,5),('volume','v',0,100,1)]:
                     backend=cw.Delay(yac,ROOT,radio,name)
                     raw[name]=0;writes.clear()
-                    self.adjust(radio,name,[letter,'h','q'])
+                    self.adjust(radio,name,[letter,'h','\r'])
                     self.assertEqual(writes,[])
                     self.assertEqual(raw[name],0)
                     self.assertEqual(backend.change(-1),str(lo));self.assertEqual(writes,[])
@@ -145,7 +145,7 @@ class PitchVolumeTests(unittest.TestCase):
                         raw[name]=code
                         self.assertIn(backend.read(),backend.spec['choices'])
                         before=dict(raw);writes.clear()
-                        self.adjust(radio,name,[letter,'q'])
+                        self.adjust(radio,name,[letter,'\r'])
                         self.assertEqual(raw,before);self.assertEqual(writes,[])
 
     def test_icom_menu_read_must_echo_the_exact_selector(self):
@@ -165,7 +165,7 @@ class PitchVolumeTests(unittest.TestCase):
                                    ('volume','Sidetone 50','Sidetone 51','ML1050;')]:
             with patch.object(yac,'_current_mode_code',return_value='3'), \
                  patch.object(yac,'_cat_exchange',side_effect=[reply,reply,'',reply]):
-                output,_=self.adjust(radio,name,['.','q'])
+                output,_=self.adjust(radio,name,['.','\r'])
             self.assertIn(old,output);self.assertNotIn(new,output)
 
     def test_radio_front_panel_changes_are_read_before_adjusting(self):
@@ -175,7 +175,7 @@ class PitchVolumeTests(unittest.TestCase):
             def keys():
                 setattr(radio.serial,attribute,start)
                 yield '.'
-                yield 'q'
+                yield '\r'
             self.adjust(radio,name,keys())
             self.assertEqual(getattr(radio.serial,attribute),expected)
 
@@ -195,7 +195,7 @@ class PitchVolumeTests(unittest.TestCase):
 
     def test_main_p_and_v_stay_in_cw_and_keep_values_on_q(self):
         radio=create_dummy_radio();radio.serial.mode='3'
-        keys=iter(['c','p','.','p','h','q','v','.','v','h','q','q','q','y'])
+        keys=iter(['c','p','.','p','h','\r','c','v','.','v','h','\r','q','y'])
         with patch.object(yac,'connect_radio',return_value=radio), \
              patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}), \
              patch.object(yac.lang_sel,'read_key',side_effect=keys.__next__), \

@@ -1,0 +1,44 @@
+Navigation and frequency rounding
+
+YAC is still in its early days, and some key bindings are changing as
+we learn what works best. In this release, use Bravo (b) to go back
+from menus such as Filters and Decoders. Quebec (q) still opens quit
+confirmation at Top Level. I know it takes time to get used to new
+keys, and I appreciate your patience.
+
+B (Bravo) backs out of Filters, Decoders, CW and Settings and announces
+Top Level. Enter finishes movement controls. In movement controls,
+full stop or Up Arrow moves forward and comma or Down Arrow moves back.
+H opens contextual help. Q reports Invalid inside those controls.
+Q still quits FT8/FT4 and WSPR, opens quit confirmation at Top Level,
+and remains available for the existing first-run and standalone exits.
+
+Z (Zulu) at Top Level rounds the VFO frequency to the nearest 500 Hz.
+Halfway values round up.
+
+In FT8/FT4, B opens Digital Band for the selected mode and Enter keeps
+the selected frequency. In Decoders, A opens Audio Setup. R opens
+Receive, P opens Playback and D opens Drive Set. Enter in one of these
+controls asks whether to save. Y saves and N discards the pending
+changes. Both return to Decoders.
+
+CW Break-in uses C then N. In Filters, K controls Noise Blanker.
+Top Level K controls Lock. For the current keys, press H in context.
+
+FT8 transmit timing fix
+
+Call CQ now queues during the opposite slot so Nexus can start the
+transmission at the next transmit-slot boundary. FT8 operation was
+tested on Apple Silicon. The Pi 400 passed engine startup checks.
+Live FT8 transmit timing on the Pi still needs verification.
+
+Icom IC-7610
+
+Adds CI-V discovery and rig control, including Main and Sub receivers,
+attenuation from Off to 45 dB, and the dedicated CW sidetone level.
+
+Nexus updates
+
+Approving a YAC update also refreshes an installed Nexus bundle when
+a new one is available. YAC asks before installing Nexus for the first
+time or updating it on its own. No Pi image reflash is needed.

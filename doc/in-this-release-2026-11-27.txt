@@ -1,0 +1,33 @@
+Confirmed selectors
+
+Open the control to read its current setting. Use full stop or Up Arrow
+for the next choice, and comma or Down Arrow for the previous choice.
+Enter applies the displayed choice. Q and unmapped keys report Invalid
+in the movement controls updated here. H opens contextual help.
+Filter adjustments return to Filters on Enter. Q leaves Filters or CW
+when at the menu. Decoder and voice chooser actions await review.
+AF Gain and RF Gain/Squelch also accept Up and Down Arrow alongside
+full stop and comma. Each gain or squelch step applies immediately.
+Enter finishes AF Gain, RF Gain and FM Squelch, keeps the current
+setting and announces Top Level.
+
+Band (b): browse with the same movement keys. Each step tunes the
+radio immediately. Enter keeps the band and announces Top Level.
+
+Top Level: Attenuator (u), Lock (k), Mode (m), Preamp (p).
+Settings: AGC (s a), Automatic Radio Power (s o), Region (s r),
+Tuner (s t), VFO or Receiver (s v).
+CW: Break-in (c b), Internal Keyer (c i).
+
+Offset (o) opens on Receive. The same movement keys adjust the selected
+offset. Enter keeps both offsets and announces Top Level. Use h for help.
+
+At Top Level, full stop or Up Arrow tunes up one configured step.
+Comma or Down Arrow tunes down one configured step.
+
+Split/Repeater (l): Enter at the opening status keeps the setting and
+returns to Top Level. Enter on a typed value still applies it.
+
+DX Spots: Full stop or Up Arrow moves to the next spot. Comma or Down
+Arrow moves to the previous spot. In Mode, b returns to the same spot. Q leaves Spots from
+the list or Mode. Enter on the list still tunes to the spot.

@@ -1,13 +1,12 @@
-Hilfe zur automatischen Funkgerätesteuerung
+Hilfe zum Ausschalten beim Beenden
 
-Beim Öffnen wird die gespeicherte Einstellung angesagt.
-o oder Punkt) Nächste Wahl. Komma) Vorherige Wahl.
-Zur Wahl stehen Aus, Nur Einschalten, Nur Ausschalten und Ein und Aus.
-Einschalten startet das gewählte gespeicherte Gerät, wenn sein Steueranschluss sichtbar ist.
-Ausschalten schaltet das gewählte Gerät aus, wenn Sie das Beenden bestätigen.
-Die Steuerung gilt für unterstützte Funkgeräte.
-h) Diese Hilfe lesen.
-q) Wahl behalten und zu den Einstellungen zurückkehren.
+Nur Ausschalten schaltet ein unterstütztes Funkgerät nach bestätigtem Beenden von YAC aus.
+
+Komma oder Pfeil nach unten wählt den vorherigen Eintrag.
+Punkt oder Pfeil nach oben wählt den nächsten Eintrag.
+Eingabe übernimmt die Auswahl und beendet die Einstellung.
+
+Q und unbelegte Tasten melden Ungültig.
 
 ***
 Ende der Hilfe

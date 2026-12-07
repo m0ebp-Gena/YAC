@@ -122,9 +122,9 @@ class NoiseBlankerTests(unittest.TestCase):
         with patch.object(yac,'_current_mode_code',return_value='2'),patch.object(yac,'_cat_exchange',side_effect=exchange):
             self.assertEqual(nb.operate(yac,ROOT,radio,'en',direction=1),'Radio Error')
 
-    def test_keyboard_repeat_f_b_and_b_navigation_and_q(self):
+    def test_keyboard_noise_blanker_toggle_and_back(self):
         radio=create_dummy_radio()
-        keys=iter(['f','b','.','b','.','q','b',',','b',',','q','q','q', 'y'])
+        keys=iter(['f','k','.','k','.','\r','k',',','k',',','\r','b','q', 'y'])
         output=io.StringIO()
         with patch.object(yac,'connect_radio',return_value=radio),patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}),patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)),redirect_stdout(output):
             self.assertEqual(yac.main([]),0)
@@ -141,7 +141,7 @@ class NoiseBlankerTests(unittest.TestCase):
                     radio=create_dummy_radio()
                     radio.serial.noise_blanker=state
                     radio.serial.nb_level='007'
-                    keys=iter(['b','q','b','q','q'])
+                    keys=iter(['k','\r','k','\r','b'])
                     with patch.object(yac,'_cat_exchange',wraps=yac._cat_exchange) as exchange, \
                          patch.object(filter_control.chat_int,'show_response') as say, \
                          patch.object(filter_control.chat_int,'show_done'), \

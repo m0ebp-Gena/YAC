@@ -26,8 +26,9 @@ class MicGainTests(unittest.TestCase):
                 with patch.object(yac, '_current_mode', return_value=mode), \
                      patch.object(mic, 'alc') as alc, \
                      patch.object(mic, 'prepare_meter') as meter:
-                    _, output = self.run_control(['.', 'v', 'q'], radio)
-                self.assertIn(f'{group} Mic Gain 51%', output)
+                    _, output = self.run_control(['.', 'v', '\r'], radio)
+                spoken_group = ' '.join(group) if group in {'FM', 'AM'} else group
+                self.assertIn(f'{spoken_group} Mic Gain 51%', output)
                 alc.assert_not_called()
                 meter.assert_not_called()
 
@@ -37,7 +38,7 @@ class MicGainTests(unittest.TestCase):
             for language in ['en', 'de', 'es', 'pl']:
                 radio = create_dummy_radio()
                 radio.model_id = '0840'
-                keys = iter(['h', 'q'])
+                keys = iter(['h', '\r'])
                 with patch.object(yac, '_current_mode', return_value=mode), \
                      patch.object(mic.help_int, 'show_paged') as show, \
                      redirect_stdout(io.StringIO()):
@@ -55,7 +56,7 @@ class MicGainTests(unittest.TestCase):
             with patch.object(yac, '_current_mode', return_value=mode), \
                  patch.object(mic, 'tx_state', return_value=False), \
                  patch.object(mic, 'alc') as alc:
-                self.run_control(['.', 'q'], radio)
+                self.run_control(['.', '\r'], radio)
             self.assertEqual(serial.settings[b'\x14\x0b'], bytes.fromhex('01 31'))
             alc.assert_not_called()
 
@@ -75,9 +76,9 @@ class MicGainTests(unittest.TestCase):
                  patch.object(yac, '_cat_exchange', side_effect=exchange), \
                  patch.object(mic, 'tx_state', return_value=False), \
                  patch.object(mic, 'alc') as alc:
-                _, output = self.run_control(['.', '.', '.', 'v', 'q'], radio)
+                _, output = self.run_control(['.', '.', '.', 'v', '\r'], radio)
             self.assertEqual(raw[0], 2)
-            self.assertIn('FM Mic Level High', output)
+            self.assertIn('F M Mic Level High', output)
             self.assertTrue(all(c.startswith(prefix) for c in commands))
             self.assertEqual(sum(c == prefix + '2;' for c in commands), 1)
             alc.assert_not_called()
@@ -93,8 +94,9 @@ class MicGainTests(unittest.TestCase):
 
     def test_cancel_optional_preparation_keeps_adjustment_available(self):
         with patch.object(mic, 'prepare_meter') as meter:
-            radio, _ = self.run_control([' ', 'n', '.', 'q'])
+            radio, output = self.run_control([' ', 'q', 'n', '.', '\r'])
         self.assertEqual(radio.serial.mic_gain, 51)
+        self.assertEqual(output.splitlines().count('Invalid'), 1)
         meter.assert_not_called()
 
     def run_control(self, keys, radio=None):
@@ -107,7 +109,7 @@ class MicGainTests(unittest.TestCase):
         return radio, output.getvalue()
 
     def test_open_and_quit_writes_nothing(self):
-        for keys in [['q']]:
+        for keys in [['\r']]:
             with patch.object(yac, '_cat_exchange', wraps=yac._cat_exchange) as exchange:
                 _, output = self.run_control(keys)
                 self.assertTrue(all(call.args[1] in {'MG;', 'MD0;'} for call in exchange.call_args_list))
@@ -141,7 +143,7 @@ class MicGainTests(unittest.TestCase):
 
     def test_help_does_not_enable_monitoring(self):
         with patch.object(yac, '_cat_exchange', wraps=yac._cat_exchange) as exchange:
-            _, output = self.run_control(['h', 'q'])
+            _, output = self.run_control(['h', '\r'])
             self.assertTrue(all(call.args[1] in {'MG;', 'MD0;'} for call in exchange.call_args_list))
         self.assertIn((ROOT / 'lang/en/help/h008').read_text(encoding='utf-8').strip(), output)
 
@@ -153,7 +155,7 @@ class MicGainTests(unittest.TestCase):
             commands.append(command)
             return original(radio, command)
         with patch.object(yac, '_cat_exchange', side_effect=exchange):
-            _, output = self.run_control(['.', 'v', 'q'], radio)
+            _, output = self.run_control(['.', 'v', '\r'], radio)
         self.assertEqual(radio.serial.mic_gain, 51)
         self.assertEqual(radio.serial.power, '020')
         self.assertEqual(radio.serial.frequency, 7159000)
@@ -212,7 +214,7 @@ class MicGainTests(unittest.TestCase):
 
     def test_initial_tx_blocks_adjustment(self):
         with patch.object(mic, 'tx_state', return_value=True), patch.object(mic, 'adjust') as adjust:
-            _, output = self.run_control(['.', 'q'])
+            _, output = self.run_control(['.', '\r'])
             adjust.assert_not_called()
         self.assertIn('Release PTT', output)
 
@@ -224,7 +226,7 @@ class MicGainTests(unittest.TestCase):
 
     def test_settings_route_returns_to_settings(self):
         radio = create_dummy_radio()
-        keys = iter(['s', 'm', '.', 'q', 'q', 'q', 'y'])
+        keys = iter(['s', 'm', '.', '\r', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=radio), patch.object(yac, '_read_settings', return_value={'call':'test','lang':'en'}), patch.object(lang_sel, 'read_key', side_effect=lambda **kwargs: next(keys)), redirect_stdout(io.StringIO()) as output:
             self.assertEqual(yac.main([]), 0)
         self.assertEqual(output.getvalue().count('Done'), 1)
@@ -233,7 +235,7 @@ class MicGainTests(unittest.TestCase):
 
     def test_idle_polling_reports_peak_after_ptt_release(self):
         radio = create_dummy_radio()
-        keys = iter([' ', 'y', 'q'])
+        keys = iter([' ', 'y', '\r'])
         def read_key(idle_callback=None):
             if idle_callback:
                 idle_callback()

@@ -63,7 +63,10 @@ CI_V_MODELS = {
     "7A": "IC-7600",
     "98": "IC-7610",
     "88": "IC-7100",
+    "g90": "g90",
 }
+G90_BAUD = 19200
+G90_ADDRESSES = (0x70, 0x88)
 YAESU_CAT_IDS = frozenset({"0761", "0800", "0840"})
 KENWOOD_CAT_IDS = frozenset({"021", "023", "019", "024", "020"})
 
@@ -281,7 +284,8 @@ def _rank_ports(ports: list[Any], preferred_ports: tuple[str, ...] = ()) -> list
 
 def _is_icom_candidate(port: Any, paired_silabs: bool) -> bool:
     text = _port_text(port)
-    if any(word in text for word in ("icom", "ci-v", "ic-705", "ic-7300", "ic-9700", "ic-7600")):
+    if any(word in text for word in ("icom", "ci-v", "ic-705", "ic-7300", "ic-9700", "ic-7600",
+                                    "ic-7610", "xiegu", "g90")):
         return True
     # A Silicon Labs bridge is a useful radio clue; a second matching COM port
     # raises its ranking, but a single bridge can still be the radio CAT port.
@@ -442,16 +446,25 @@ def _valid_civ_frequency(data: bytes | None) -> bool:
 
 
 def _civ_transceiver_id(connection: Any, address: int) -> str:
-    """Read Icom's CI-V transceiver ID (command 19 00), when supported."""
+    """Identify an Icom or a G90 from a radio-to-controller reply."""
+    model_id = ""
     try:
         request = bytes((0xFE, 0xFE, address, CONTROLLER_ADDRESS, 0x19, 0x00, 0xFD))
         response = _exchange(connection, request, b"\xFD", 32)
         data = _civ_response_data(response, address, 0x19)
         if data and data[0] == 0x00 and len(data) >= 2:
-            return f"{data[1]:02X}"
+            model_id = f"{data[1]:02X}"
     except Exception:
         pass
-    return ""
+    if connection.baudrate == G90_BAUD and (address in G90_ADDRESSES or model_id not in CI_V_MODELS):
+        try:
+            request = bytes((0xFE, 0xFE, address, CONTROLLER_ADDRESS, 0x1D, 0x19, 0xFD))
+            response = _exchange(connection, request, b"\xFD", 32)
+            if _civ_response_data(response, address, 0x1D) == b"\x19\x00\x90":
+                return "g90"
+        except Exception:
+            pass
+    return model_id
 
 
 def _probe_civ(
@@ -506,7 +519,7 @@ class RadioConnection:
     def manufacturer_key(self) -> str:
         """Return the command-catalog manufacturer namespace, when known."""
         if self.protocol == "CI-V":
-            return "icom"
+            return "xiegu" if self.model_id.casefold() == "g90" else "icom"
         if self.protocol == "CAT":
             if self.model_id == "kx2":
                 return "elecraft"
@@ -525,7 +538,7 @@ class RadioConnection:
         """Return the model-specific command directory in the catalog tree."""
         if self.protocol == "CI-V":
             model_key = self.model_id.casefold().replace(" ", "-")
-            return f"rad_cmds/icom/CI-V/models/{model_key}"
+            return f"rad_cmds/{self.manufacturer_key}/CI-V/models/{model_key}"
         protocol = "CAT" if self.protocol == "CAT" else self.protocol
         return (
             f"rad_cmds/{self.manufacturer_key}/{protocol}/models/"
@@ -645,7 +658,8 @@ def _probe_saved_profiles(
             found.append(RadioConnection(
                 serial=connection, port=actual_port, baudrate=baudrate,
                 protocol="CI-V", model_id=detected_model or model_id,
-                model_name=detected_model or profile.get("model", "CI-V radio"),
+                model_name="Xiegu G90" if detected_model == "g90" else (
+                    detected_model or profile.get("model", "CI-V radio")),
                 civ_address=address, usb_identity=_usb_identity(port_info),
                 port_details=_port_details(port_info),
             ))
@@ -836,9 +850,10 @@ def find_radios(
 
         paired_silabs = _is_paired_silabs(port_info, ports)
         try:
-            if civ_was_requested or (
+            try_civ = civ_was_requested or (
                 not known_cat_profile and _is_icom_candidate(port_info, paired_silabs)
-            ):
+            )
+            if try_civ:
                 civ_result = _probe_civ(connection, baudrates, address_hints)
                 if civ_result:
                     baudrate, address, frequency, transceiver_id = civ_result
@@ -852,7 +867,7 @@ def find_radios(
                     )
                     explicit_model = CI_V_MODELS.get(transceiver_id, "") or explicit_model
                     if explicit_model:
-                        model_name = explicit_model
+                        model_name = "Xiegu G90" if explicit_model == "g90" else explicit_model
                         model_id = explicit_model
                     else:
                         maker = "Icom" if "icom" in description else "CI-V"
@@ -884,6 +899,18 @@ def find_radios(
                 )
                 _record_radio(found_radios, found)
                 continue
+            if not try_civ and not known_cat_profile:
+                # Generic USB serial cables often have no radio make in their
+                # description. Require the G90 ID before accepting this probe.
+                result = _probe_civ(connection, [G90_BAUD], list(G90_ADDRESSES))
+                if result and result[3] == "g90":
+                    _record_radio(found_radios, RadioConnection(
+                        serial=connection, port=port_name, baudrate=result[0],
+                        protocol="CI-V", model_id="g90", model_name="Xiegu G90",
+                        civ_address=result[1], usb_identity=usb_identity,
+                        port_details=_port_details(port_info),
+                    ))
+                    continue
         except Exception:
             DEBUG_LOG.exception("Radio probe failed port=%s", port_name)
         try:
@@ -928,7 +955,8 @@ def find_radio(
     selection = 1
     if sys.stdin.isatty():
         try:
-            entered = input(f"Select a radio [1-{len(radios)}]: ").strip()
+            print(f"Select a radio [1-{len(radios)}]:", end=' ', flush=True)
+            entered = input().strip()
             if entered:
                 selection = int(entered)
         except (EOFError, ValueError):

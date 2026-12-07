@@ -1,0 +1,17 @@
+Xiegu G90 CI-V
+==============
+
+Initial support covers discovery, frequency and mode readback, verified
+frequency and mode changes, and raw signal-meter readback. Use the CAT
+cable in the COMM jack on the display unit. The CAT speed is 19200 baud.
+
+Discovery uses the Xiegu radio ID command added in display firmware 1.8
+and recognises the G90 itself, even when the serial cable has a generic
+description. The default CI-V address is 70 hex. An outgoing frame
+echoed by the interface is distinct from a reply addressed to YAC.
+
+Start with W to verify the received frequency and mode, then try E and
+M. This first profile covers the documented basic modes. Data-mode and
+model-specific accessory controls require separate verification.
+
+Sources: Xiegu G90 CI-V Reference and Xiegu G90 User Manual v4.34.

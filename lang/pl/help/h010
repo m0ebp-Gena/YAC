@@ -2,15 +2,18 @@ Pomoc: Procesor mowy
 
 Przy otwarciu wyłączonego procesora podawane jest tylko wyłączenie, bez nieaktywnego poziomu i bez włączania procesora. Gdy jest włączony, podaje także bieżący poziom. Ukryty zachowany poziom jest ustalany dopiero po jawnym e włączającym procesor; anulowanie może wtedy przywrócić tę wartość.
 
-Procesor: s e odczytuje stan i poziom bez zmian. e włącza/wyłącza; kropka/przecinek regulują gdy włączony. Kenwood i wybiera Wejście, o Wyjście; drugi poziom bez zmian. v odczytuje; h pomaga. q kończy zachowując zmiany. n oznacza Bez zmian: przywraca początkowy stan i dokładne poziomy natywne, sprawdzając odczyt; bez edycji nie zapisuje. Oba wracają z Poziom główny.
+Procesor: s e odczytuje stan i poziom bez zmian. e włącza/wyłącza; kropka/przecinek regulują gdy włączony. Kenwood i wybiera Wejście, o Wyjście; drugi poziom bez zmian. v odczytuje; h pomaga. Enter kończy zachowując zmiany. n oznacza Bez zmian: przywraca początkowy stan i dokładne poziomy natywne, sprawdzając odczyt; bez edycji nie zapisuje. Oba wracają z Poziom główny.
 
-Zwolnij PTT przed zmianą lub przywróceniem. YAC zmienia tylko procesor, nie moc, częstotliwość, emisję, mikrofon, korektor ani AMC i nie rozpoczyna nadawania. Przywrócenie wymaga początkowej częstotliwości, emisji i odbiornika. Po błędzie migawka pozostaje podczas tej sesji; początkowe wartości w logu, jeśli włączony. Wróć, zwolnij PTT, otwórz s e i ponów n. q akceptuje aktualne wartości. Awaria programu nie gwarantuje przywrócenia.
+Zwolnij PTT przed zmianą lub przywróceniem. YAC zmienia tylko procesor, nie moc, częstotliwość, emisję, mikrofon, korektor ani AMC i nie rozpoczyna nadawania. Przywrócenie wymaga początkowej częstotliwości, emisji i odbiornika. Po błędzie migawka pozostaje podczas tej sesji; początkowe wartości w logu, jeśli włączony. Wróć, zwolnij PTT, otwórz s e i ponów n. Enter akceptuje aktualne wartości. Awaria programu nie gwarantuje przywrócenia.
 
-Spacja otwiera opcjonalne przygotowanie miernika. Podłącz antenę dopasowaną do częstotliwości lub odpowiednie sztuczne obciążenie. Złe obciążenie może uszkodzić nadajnik; YAC nie sprawdza. Sam ustaw moc; mała moc nie czyni złego obciążenia bezpiecznym. Wcześniej ustaw mikrofon z wyłączonym procesorem. y potwierdza; n lub q wraca do regulacji. Trzymaj PTT i mów normalnie; zwolnij aby usłyszeć próbkowany szczyt COMP. Nie krzycz. Krótkie szczyty mogą być pominięte; surowe wartości to nie dB ani poziom. Brak odczytu to nieznane, nie zero. Kenwood sam wybierz COMP; Wyjście wymaga wskazówek ALC.
+Spacja otwiera opcjonalne przygotowanie miernika. Podłącz antenę dopasowaną do częstotliwości lub odpowiednie sztuczne obciążenie. Złe obciążenie może uszkodzić nadajnik; YAC nie sprawdza. Sam ustaw moc; mała moc nie czyni złego obciążenia bezpiecznym. Wcześniej ustaw mikrofon z wyłączonym procesorem. y potwierdza; n wraca do regulacji. Trzymaj PTT i mów normalnie; zwolnij aby usłyszeć próbkowany szczyt COMP. Nie krzycz. Krótkie szczyty mogą być pominięte; surowe wartości to nie dB ani poziom. Brak odczytu to nieznane, nie zero. Kenwood sam wybierz COMP; Wyjście wymaga wskazówek ALC.
 
 Icom SSB zwykle 10-20dB, Kenwood Wejście około 10dB, Wyjście w granicy ALC. AMC Yaesu osobne. Bez automatycznej oceny; kalibracja i testy fizyczne oczekują.
-Przygotowanie pomiaru: Spacja wyświetla pomoc i Continue Y/N?. y rozpoczyna monitorowanie; n lub q wraca do regulacji bez zmian.
-Błąd Przywróc. oznacza brak potwierdzenia przywrócenia ustawień procesora. Zwolnij przycisk nadawania, wróć do pierwotnego trybu, częstotliwości i odbiornika, otwórz regulację i naciśnij n. Wartości pozostają zapisane podczas tego uruchomienia oraz w dzienniku, jeśli diagnostyka jest włączona. q świadomie zachowuje bieżące ustawienia.
+Przygotowanie pomiaru: Spacja wyświetla pomoc i Continue Y/N?. y rozpoczyna monitorowanie; n wraca do regulacji bez zmian.
+Błąd Przywróc. oznacza brak potwierdzenia przywrócenia ustawień procesora. Zwolnij przycisk nadawania, wróć do pierwotnego trybu, częstotliwości i odbiornika, otwórz regulację i naciśnij n. Wartości pozostają zapisane podczas tego uruchomienia oraz w dzienniku, jeśli diagnostyka jest włączona. Enter świadomie zachowuje bieżące ustawienia.
+
+Kropka lub strzałka w górę przechodzi dalej. Przecinek lub strzałka w dół cofa.
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
 
 ***
 Koniec pomocy

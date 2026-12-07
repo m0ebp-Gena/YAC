@@ -43,7 +43,7 @@ changes accordingly. q finishes the control.
 AF Gain?
 
 Dial tuning (turn radio dial, w, z): YAC tracks the dial frequency; z rounds
-to the nearest kHz and the new frequency is confirmed.
+to the nearest 500 Hz and the new frequency is confirmed.
 Dial tuning?
 
 Band Select (b . , q): reads the current band, changes in both directions
@@ -73,9 +73,39 @@ for review of native commands and approximate readback. This does not test
 measured RF output or require transmitting.
 Power?
 
-Help and menus (h; f h q; s h q): main, Filters and Settings help are
+Help and menus (h; f h b; s h b; c h b; d h b): main, Filters, Settings, CW and Decoders help are
 readable; leaving each submenu announces Top Level.
 Help and menus?
+
+Digital presets (d f; d w)
+On an unconfigured copy, try d f, d w and d a p before installing
+the Nexus bundle. Each gives the install hint, announces Decoders
+and asks Update Now Y/N? Try N and Y on separate attempts. N announces
+Top Level. Y opens the usual s u flow, with the YAC update offer first
+if one is available. After installing the bundle, try d f and d w
+before saving both audio devices. The audio hint leaves you in
+Decoders. These checks keep frequency and mode. With the bundle and
+both devices saved, the decoders open.
+
+Test in receive. Use a band with a preset and note the starting settings.
+For FT8/FT4, press d f, then d to choose FT8 or FT4. Confirm that a
+preset sets the matching frequency and USB data mode, or USB on a radio
+without a separate data mode. Repeat for the other FT mode. Inside the
+FT decoder, m reports Invalid. Top Level m still selects the radio mode.
+For WSPR, press d w. Opening keeps the frequency and mode. A successful
+preset change sets the WSPR frequency and USB data mode or USB.
+
+In each decoder, press g. Opening Band only reads the current tuning.
+Press h for Band help, then q for Invalid. Both keep Band open and
+leave frequency and mode as they were. Up Arrow and full stop tune
+forward. Down Arrow and comma tune back. Try Enter and B on separate
+visits. Both announce FT8/FT4 or WSPR and keep the new tuning and mode.
+Try a supported preset digit from the decoder. If an unavailable preset
+can be tested, check that it leaves both settings unchanged. Use w to
+check the frequency and mode. If w says USB without the data state,
+check the radio or its CI-V readback in the debug log. Press b from
+the decoder and confirm that both settings remain selected.
+Digital presets?
 
 Radio reconnection (a . , q after reconnect): loss and return are announced;
 AF Gain control works after reconnection. Note any delay or silence.
@@ -99,7 +129,7 @@ Speech settings (s o): a changed setting is kept after quitting and after
 rebooting the Pi.
 Speech settings?
 
-Speech and braille (s b): braille-only works; speech can be restored.
+Speech and braille (s y): braille-only works; speech can be restored.
 Speech and braille?
 
 Wi-Fi (s w): entry and connection work.

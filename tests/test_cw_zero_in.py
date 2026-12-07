@@ -113,7 +113,7 @@ class ZeroInTests(unittest.TestCase):
              patch.object(cw_zero_in.time,'sleep'), \
              patch('modules.cw_audio.AudioCW') as audio, \
              patch('modules.chat_int.show_response') as say:
-            manager.decoder_view('c',iter(['z','q']).__next__)
+            manager.decoder_view('c',iter(['z','b']).__next__)
         self.assertTrue(closed)
         self.assertEqual(audio.call_args.args[1]['cw_audio_pitch_hz'],'700')
         self.assertIn('CQ TEST',manager.buffer.snapshot())

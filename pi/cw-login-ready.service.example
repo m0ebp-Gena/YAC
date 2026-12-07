@@ -8,8 +8,9 @@ Requires=getty@tty1.service
 [Service]
 Type=oneshot
 User=yac
+WorkingDirectory=/home/yac/.local/yac
 ExecStartPre=/bin/sleep 5
-ExecStart=/usr/bin/cw -s alsa -w 15 -t 950 -v 60 -f /home/yac/.local/share/cw/de
+ExecStart=/usr/bin/python3 -B -m modules.pi_audio_output --cue /home/yac/.local/share/cw/de
 
 [Install]
 WantedBy=multi-user.target

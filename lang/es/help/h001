@@ -4,8 +4,8 @@ Para obtener ayuda sobre un control o submenú, ábrelo y pulsa h.
 
 Navegación por frecuencia
 
-Coma) Bajar la frecuencia
-Punto) Subir la frecuencia
+Coma o flecha abajo) Bajar la frecuencia
+Punto o flecha arriba) Subir la frecuencia
 Pulsa s s para ajustar el paso de sintonía.
 
 Submenús
@@ -14,6 +14,7 @@ c) CW
 d) Decodificadores
 f) Filtros
 s) Ajustes
+y) Memorias
 
 Controles del nivel principal
 
@@ -35,7 +36,7 @@ u) Atenuador
 v) Verificar el estado
 w) ¿Dónde estoy? Leer señal, frecuencia y modo.
 x) Antenas
-z) Redondear la frecuencia al kHz más cercano
+z) Redondear la frecuencia al múltiplo de 500 Hz más cercano
 
 ***
 Fin de la ayuda

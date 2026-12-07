@@ -37,11 +37,18 @@ sudo install -d -m 755 /usr/local/libexec
 sudo install -m 755 pi/audio-settings.py /usr/local/libexec/yac-pi-audio
 sudo install -m 755 pi/speakup-settings.py /usr/local/libexec/yac-speakup-settings
 sudo install -m 755 pi/wifi-settings.py /usr/local/libexec/yac-pi-wifi
+sudo install -m 755 pi/ssh-password-settings.py /usr/local/libexec/yac-pi-ssh-password
+sudo install -m 755 pi/password-settings.py /usr/local/libexec/yac-pi-password
 sudo install -m 644 pi/yac-speakup-restore.service /etc/systemd/system/yac-speakup-restore.service
 sudo install -m 440 "$policy" /etc/sudoers.d/yac-pi-complete
 sudo /usr/sbin/visudo -c >/dev/null
 sudo systemctl daemon-reload
 sudo systemctl --quiet enable --now yac-speakup-restore.service
+if [ -x /usr/bin/usbreset ]; then
+    sudo sh pi/install-braille-recovery.sh "$account"
+else
+    echo 'Braille Recovery requires usbutils.'
+fi
 # Read-only checks: no connection changes and no private password entry.
 printf '%s\n' '{"action":"status"}' | sudo -n /usr/local/libexec/yac-pi-wifi | python3 -c 'import json,sys; r=json.load(sys.stdin); sys.exit(0 if r.get("ok") else "Wi-Fi helper check failed: " + r.get("error", "unknown"))'
 sudo systemctl is-enabled --quiet yac-speakup-restore.service

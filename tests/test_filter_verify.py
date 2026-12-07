@@ -73,9 +73,9 @@ class FilterVerifyTests(unittest.TestCase):
         with patch.object(yac,'_cat_exchange',return_value='?;') as exchange:
             self.assertEqual(filter_verify.verify(yac,ROOT,radio,'en'),'Not Supported')
             self.assertEqual(exchange.call_count,1)
-    def test_verify_keeps_adjustment_and_nested_q(self):
+    def test_verify_keeps_adjustment_and_nested_enter(self):
         radio=create_dummy_radio()
-        keys=iter(['f','c','c','l','v','.','q','v','q','v','q', 'y'])
+        keys=iter(['f','c','c','l','v','.','\r','v','b','v','q', 'y'])
         output=io.StringIO()
         with patch.object(yac,'connect_radio',return_value=radio),patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}),patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)),redirect_stdout(output):
             self.assertEqual(yac.main([]),0)
@@ -112,9 +112,9 @@ class FilterVerifyTests(unittest.TestCase):
         self.assertEqual(review.next(yac,ROOT,radio,'en'),'Man Notch Off')
         self.assertEqual(review.next(yac,ROOT,radio,'en'),'No Filters On')
 
-    def test_keyboard_repeated_v_q_and_other_key_reset(self):
+    def test_keyboard_repeated_v_back_and_other_key_reset(self):
         radio=create_dummy_radio()
-        keys=iter(['f','v','v','v','h','v','q','f','v','v','q','q', 'y'])
+        keys=iter(['f','v','v','v','h','v','b','f','v','v','b','q', 'y'])
         output=io.StringIO()
         with patch.object(yac,'connect_radio',return_value=radio),patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}),patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)),redirect_stdout(output):
             self.assertEqual(yac.main([]),0)

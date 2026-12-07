@@ -23,7 +23,7 @@ def profile(yac, radio):
     return None
 
 
-def cycle(yac, root, radio, language, *, advance=True):
+def cycle(yac, root, radio, language, *, advance=True, read_key=None, watch=None):
     def label(token):
         return settings._label(yac, root, language, token)
     spec = profile(yac, radio)
@@ -46,7 +46,31 @@ def cycle(yac, root, radio, language, *, advance=True):
         return result
     # Yaesu Auto is returned as Auto-Fast/Mid/Slow, not writable value 4.
     selected = '4' if spec['family'] == 'yaesu' and current in {'4', '5', '6'} else current
-    target = spec['choices'][(spec['choices'].index(selected) + 1) % len(spec['choices'])]
+    def describe(value):
+        result = label(spec['labels'][current if value == selected else value])
+        if spec['family'] == 'yaesu' and radio.model_id == '0840':
+            result = ('Main' if spec['side'] == 0 else 'Sub') + ' ' + result
+        return result
+
+    if read_key is None:
+        choices = spec['choices']
+        return _apply(yac, root, radio, language, spec, mode,
+                      choices[(choices.index(selected) + 1) % len(choices)])
+    from modules import setting_selector
+
+    def apply(target):
+        if settings.read(yac, radio, spec) != current:
+            return yac._radio_error(root, radio, language)
+        return _apply(yac, root, radio, language, spec, mode, target)
+
+    return setting_selector.control(root, language, spec['choices'], selected,
+                                    describe, apply, read_key, watch, 'h091')
+
+
+def _apply(yac, root, radio, language, spec, mode, target):
+    def label(token):
+        return settings._label(yac, root, language, token)
+
     actual_mode = yac._current_mode(radio)
     if actual_mode != mode:
         return yac._radio_error(root, radio, language) if actual_mode is None else label('l001')

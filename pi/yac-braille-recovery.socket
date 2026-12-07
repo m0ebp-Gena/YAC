@@ -1,0 +1,9 @@
+[Unit]
+Description=YAC local braille recovery control
+
+[Socket]
+ListenStream=/run/yac-braille-recovery.sock
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target

@@ -56,9 +56,9 @@ class RegionTests(unittest.TestCase):
                                     _set_yac_value=yac._set_yac_value,
                                     _read_label=lambda r, lang, token, fallback:
                                         yac._read_label(ROOT, lang, token, fallback))
-            keys = iter(['r', 'r', 'h', 'q'])
+            keys = iter(['.', 'up', 'h', '\r'])
             output = io.StringIO()
-            with patch('modules.region_control.help_int.get_help', return_value='Region help'), \
+            with patch('modules.setting_selector.help_int.get_help', return_value='Region help'), \
                  redirect_stdout(output):
                 region_control.control(proxy, root, 'en', lambda: next(keys))
             text = output.getvalue()
@@ -70,7 +70,7 @@ class RegionTests(unittest.TestCase):
             self.assertIn('[radio]\nport=COM1', path.read_text())
             original = path.read_bytes()
             with redirect_stdout(io.StringIO()):
-                region_control.control(proxy, root, 'en', lambda: 'q')
+                region_control.control(proxy, root, 'en', lambda: '\r')
             self.assertEqual(path.read_bytes(), original)
 
     def test_tables_have_distinct_edges_and_never_include_air_or_marine(self):

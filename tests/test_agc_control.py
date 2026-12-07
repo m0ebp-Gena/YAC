@@ -86,15 +86,15 @@ class AgcTests(unittest.TestCase):
             self.assertEqual(agc.cycle(yac, ROOT, radio, 'en'), 'Mode Changed')
             write.assert_not_called()
 
-    def test_keyboard_stays_in_settings_and_help(self):
+    def test_keyboard_applies_selection_and_returns_to_top_level(self):
         radio = create_dummy_radio()
-        keys = iter(['s', 'a', 'a', 'h', 'q', 'q', 'y'])
+        keys = iter(['s', 'a', 'up', 'h', '\r', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=radio), patch.object(yac, '_read_settings', return_value={'call':'test','lang':'en'}), patch.object(lang_sel, 'read_key', side_effect=lambda: next(keys)), redirect_stdout(io.StringIO()) as output:
             self.assertEqual(yac.main([]), 0)
         self.assertIn('AGC Off', output.getvalue())
         self.assertIn('AGC Auto Slow', output.getvalue())
         self.assertNotIn('AGC Fast', output.getvalue().splitlines())
-        self.assertIn('a) Automatic Gain Control', output.getvalue())
+        self.assertIn('Help AGC', output.getvalue())
         self.assertIn('Done', output.getvalue())
-        self.assertNotIn('Top Level', output.getvalue().splitlines())
+        self.assertIn('Top Level', output.getvalue().splitlines())
         self.assertIn('Bye test', output.getvalue())

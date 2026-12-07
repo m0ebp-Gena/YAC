@@ -3,7 +3,10 @@ Pomoc: Ręczny notch
 n) Włącz lub wyłącz ręczny notch.
 Gdy jest włączony, przecinek obniża pozycję; kropka ją podwyższa.
 w) Zmień szerokość włączonego filtra notch.
-q) Zakończ i wróć do Filtrów. Zmiany zostają zachowane.
+Enter) Zakończ i wróć do Filtrów. Zmiany zostają zachowane.
+
+Kropka lub strzałka w górę przechodzi dalej. Przecinek lub strzałka w dół cofa.
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
 
 ***
 Koniec pomocy

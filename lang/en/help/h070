@@ -1,7 +1,9 @@
 Squelch help
 
-Comma decreases. Full stop increases. YAC announces the new percentage.
-q) Return to Top Level. Changes are kept.
+Comma or Down Arrow decreases. Full stop or Up Arrow increases. YAC announces the new percentage.
+Enter) Return to Top Level. Changes are kept.
+
+Q and unmapped keys report Invalid.
 
 ***
 End of help

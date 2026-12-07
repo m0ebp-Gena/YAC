@@ -1,0 +1,24 @@
+WSPR-Hilfe
+
+Das Nexus-Paket mit s u installieren. Empfang und Wiedergabe mit d a speichern.
+
+WSPR startet mit aktueller Frequenz und Betriebsart. Vorwahlen stellen beides für WSPR ein. Ein Empfangszyklus dauert zwei Minuten.
+
+s) Empfang starten oder stoppen.
+v) Letztes Ergebnis lesen.
+Komma oder Pfeil nach unten) Früheres Ergebnis.
+Punkt oder Pfeil nach oben) Späteres Ergebnis.
+c) Ergebnisse löschen.
+w) Signal, Frequenz und Betriebsart lesen.
+h) Diese Hilfe lesen.
+g) Band wählen. Eingabe oder B behält die Frequenz.
+Die Ziffern 1 bis 9 und 0 wählen 160, 80, 60, 40, 30, 20, 17, 15, 12 und 10 Meter. Ohne Vorwahl bleibt die Frequenz erhalten.
+b) Stoppen und zur Hauptebene zurückkehren.
+
+i) Wer hat mich gehört? Letzte Stunde abfragen.
+k) Eine Bake planen. Leistung auf max. 5 W setzen.
+x) Bake abbrechen oder stoppen.
+
+***
+Ende der Hilfe
+***

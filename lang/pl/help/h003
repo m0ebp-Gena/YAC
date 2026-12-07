@@ -1,9 +1,10 @@
 Pomoc wyboru trybu
 
-Kropka) Wybierz następny tryb.
-Przecinek) Wybierz poprzedni tryb.
-q) Wróć do poprzedniego menu i zachowaj wybrany tryb.
-Inny klawisz polecenia kończy wybór trybu i wykonuje to polecenie.
+Przecinek lub strzałka w dół wybiera poprzednią opcję.
+Kropka lub strzałka w górę wybiera następną opcję.
+Enter zatwierdza wybór i zamyka ustawienie.
+
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
 
 ***
 Koniec pomocy

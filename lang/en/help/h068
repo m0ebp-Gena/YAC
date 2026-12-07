@@ -1,14 +1,11 @@
 VFO Selection help
 
-Available choices depend on your radio, such as VFO A/B or Main/Sub. Opening reads the current selection where available, without changing it.
+Comma or Down Arrow selects the previous choice.
+Full stop or Up Arrow selects the next choice.
+Enter applies the choice and leaves the control.
+If the radio cannot report its selection, browse to the required VFO or receiver.
 
-Some radios allow VFO selection but cannot report the current choice. YAC announces Unknown in that case. Opening this control does not change the selection.
-
-Full stop) Select the next choice.
-Comma) Select the previous choice.
-v) Select the next choice.
-h) Read this help.
-q) Quit and save.
+Q and unmapped keys report Invalid.
 
 ***
 End of help

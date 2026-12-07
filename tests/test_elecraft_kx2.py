@@ -65,7 +65,7 @@ class KX2Tests(unittest.TestCase):
             self.assertIn('10.106', yac._band_change(ROOT, self.radio, 'en', 1))
         settle.assert_called_once_with(0.3)
         self.assertTrue(yac._set_mode(self.radio, '4'))
-        self.assertEqual(yac._radio_status(ROOT, self.radio, 'en'), 'S 6 10.106 FM')
+        self.assertEqual(yac._radio_status(ROOT, self.radio, 'en'), 'S 6 10.106 F M')
         self.values.update(RVM='02.88', MD='3')
         self.commands.clear()
         self.assertFalse(yac._set_mode(self.radio, '4'))
@@ -117,7 +117,7 @@ class KX2Tests(unittest.TestCase):
                 return ''
             self.fail(command)
 
-        keys = iter(['r', 'h', 'r', 'r', 'q', 'q'])
+        keys = iter(['r', 'h', 'r', 'r', 'q', '\r', 'b'])
         with patch.object(yac, '_cat_exchange', side_effect=exchange), \
              patch.object(filter_control.chat_int, 'show_response') as response:
             filter_control.control(yac, ROOT, self.radio, 'en', 'Test',
@@ -126,6 +126,7 @@ class KX2Tests(unittest.TestCase):
         self.assertEqual(output[1], 'NR Off')
         self.assertIn('Noise reduction help', output[2])
         self.assertEqual(output[3:5], ['NR On', 'NR Off'])
+        self.assertEqual(output[5:], ['Invalid', 'Done', 'Top Level'])
         self.assertEqual(commands.count('SWH19;'), 2)
         self.assertEqual(commands[:7], ['MD;', 'K3;', 'K31;', 'K3;', 'DS;', 'K30;', 'K3;'])
         self.assertEqual(cat_format, 'K30;')

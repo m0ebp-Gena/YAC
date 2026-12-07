@@ -1,0 +1,5 @@
+# BEGIN YAC PIPER CONSOLE START
+if [ -z "${SSH_CONNECTION:-}" ] && [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty 2>/dev/null)" = /dev/tty1 ] && [ ! -e "$HOME/.config/yac/disable-autostart" ]; then
+    "$HOME/.local/bin/yac-pi"
+fi
+# END YAC PIPER CONSOLE START

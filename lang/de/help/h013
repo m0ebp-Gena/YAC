@@ -6,11 +6,12 @@ a) Empfangsaudio einrichten
 c) CW-Decodierung
 f) FT8- und FT4-Decodierung (Windows, Linux, Mac)
 r) RTTY-Decodierung
+w) WSPR
 
 Hat das Funkgerät keinen eingebauten Decoder für die gewählte Betriebsart,
 ist die Audio-Decodierung von YAC experimentell.
 
-q) Zur Hauptebene zurückkehren.
+b) Zur Hauptebene zurückkehren.
 
 ***
 Ende der Hilfe

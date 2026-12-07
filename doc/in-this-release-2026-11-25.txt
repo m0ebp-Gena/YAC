@@ -1,0 +1,8 @@
+YAC update and experimental Nexus download
+
+Use Settings, Update (s u) to check for YAC updates and install the
+optional Nexus package for your platform. The package includes the FT8
+and FT4 engine, country definitions, and the Hamlib radio control tools.
+
+Radio testing confirmed frequency changes and transmit keying. A full
+contact through to saving the contact data remains to be verified.

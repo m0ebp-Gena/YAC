@@ -1,0 +1,38 @@
+YAC 001, 7 December 2026, revision 2
+
+Decoder keys
+
+Several decoder key bindings have changed. After updating YAC and
+installing the Nexus bundle, open each decoder you use and press H
+to review its current keys. Press H again inside a control such as
+Digital Band for the keys that apply there. FT8/FT4 and WSPR help
+inside the decoder requires completed Nexus and audio setup.
+
+Decoder setup
+
+FT8/FT4 (d f) and WSPR (d w) open when the required Nexus engine is
+installed and receive and playback devices have been saved in Audio
+Setup (d a). If the engine is missing, those entries and Playback in
+Audio Setup announce Decoders and ask Update Now Y/N? Y opens the
+standard update flow. N returns to Top Level.
+
+Digital presets
+
+In FT8/FT4 or WSPR, G opens the band selector. Movement and preset
+digits set the dial frequency and the radio's USB data mode, or USB
+on radios that use it for digital audio. Enter and B in the band
+selector keep both settings and announce the decoder. D in FT8/FT4
+chooses FT8 or FT4. Manual Mode (M) is available at Top Level.
+
+Radio profiles
+
+This release adds initial Kenwood TS-2000 and Xiegu G90 control for
+discovery, tuning, mode, signal readback and Lock. For operating
+details and limits, see the radio notes.
+
+The IC-7610 offers Main/Sub selection with S V and Dualwatch with D
+inside that selector. With Dualwatch on, W identifies the controlled
+receiver and reports Main and Sub on separate lines. IC-7610
+Dualwatch has been tested in simulation. Live-radio feedback is welcome.
+
+Nexus remains an optional download through S U.

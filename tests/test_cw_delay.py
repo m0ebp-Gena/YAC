@@ -28,7 +28,7 @@ class DelayTests(unittest.TestCase):
                 radio.serial.cw_delay = f'{value:02}'
                 before = dict(radio.serial.cw)
                 with patch.object(yac, '_cat_exchange', wraps=yac._cat_exchange) as exchange:
-                    output, _ = self.adjust(radio, ['d', 'h', 'q'], language)
+                    output, _ = self.adjust(radio, ['d', 'h', '\r'], language)
                 self.assertEqual([c.args[1] for c in exchange.call_args_list], ['SD;', 'SD;'])
                 self.assertEqual(radio.serial.cw_delay, f'{value:02}')
                 self.assertEqual(radio.serial.cw, before)
@@ -69,7 +69,7 @@ class DelayTests(unittest.TestCase):
 
     def test_failed_cat_change_does_not_announce_target(self):
         with patch.object(yac, '_cat_exchange', side_effect=['SD06;', 'SD06;', '', 'SD06;']):
-            output, _ = self.adjust(create_dummy_radio(), ['.', 'q'])
+            output, _ = self.adjust(create_dummy_radio(), ['.', '\r'])
         self.assertIn('Delay 300 milliseconds', output)
         self.assertNotIn('Delay 400 milliseconds', output)
 
@@ -81,11 +81,11 @@ class DelayTests(unittest.TestCase):
             def keys():
                 radio.serial.cw_delay = '06'
                 yield '.'
-                yield 'q'
+                yield '\r'
             self.adjust(radio, keys())
             self.assertEqual(radio.serial.cw_delay, '07')
             self.assertEqual(radio.serial.cw, before)
-            self.adjust(radio, ['q'])
+            self.adjust(radio, ['\r'])
             self.assertEqual(radio.serial.cw_delay, '07')
 
     def test_icom_relative_levels_all_raw_values_directions_and_languages(self):
@@ -119,7 +119,7 @@ class DelayTests(unittest.TestCase):
                 for language in ('en','de','es','pl'):
                     raw[0] = 10
                     writes.clear()
-                    output, _ = self.adjust(radio, ['d','h','q'], language)
+                    output, _ = self.adjust(radio, ['d','h','\r'], language)
                     self.assertEqual(raw[0], 10)
                     self.assertEqual(writes, [])
                     self.assertIn(yac._read_label(ROOT, language, 'l421', '').format(value=2), output)
@@ -135,16 +135,16 @@ class DelayTests(unittest.TestCase):
             self.assertNotIn('Delay Level', output)
         with patch.object(yac, '_civ_exchange', return_value=prefix+b'\x14\x0f\x00\x00\xfd'), \
              patch.object(yac, '_civ_send', return_value=prefix+b'\xfa\xfd'):
-            output, _ = self.adjust(radio, ['.','q'])
+            output, _ = self.adjust(radio, ['.','\r'])
         self.assertIn('Delay Level 1', output)
         self.assertNotIn('Delay Level 2', output)
         with patch.object(yac, '_civ_exchange', return_value=prefix+b'\x14\x0f\x00\x00\xfd'), \
              patch.object(yac, '_civ_send', return_value=prefix+b'\xfb\xfd'):
-            output, _ = self.adjust(radio, ['.','q'])
+            output, _ = self.adjust(radio, ['.','\r'])
         self.assertNotIn('Delay Level 2', output)  # Acknowledgement alone is insufficient.
 
     def test_unsupported_delay_no_commands_and_disconnect_no_change(self):
-        radio = RadioConnection(None, 'test', 115200, 'CI-V', 'IC-7610', 'IC-7610', civ_address=0x98)
+        radio = RadioConnection(None, 'test', 115200, 'CI-V', 'IC-9999', 'IC-9999', civ_address=0x98)
         with patch.object(yac, '_civ_exchange') as read, patch.object(yac, '_civ_send') as send:
             output, _ = self.adjust(radio, [])
         self.assertIn('Not Supported', output)
@@ -157,7 +157,7 @@ class DelayTests(unittest.TestCase):
 
     def test_menu_d_returns_to_cw_before_q_leaves_and_help_is_generic(self):
         radio = create_dummy_radio()
-        keys = iter(['d', '.', 'd', 'h', 'q', 'q'])
+        keys = iter(['d', '.', 'd', 'h', '\r'])
         with redirect_stdout(io.StringIO()) as output:
             cw.control(yac, ROOT, radio, 'en', keys.__next__, SimpleNamespace(lost=False))
         self.assertIn('Delay 50 milliseconds', output.getvalue())

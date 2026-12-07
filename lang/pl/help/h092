@@ -1,0 +1,24 @@
+Pomoc WSPR
+
+Zainstaluj pakiet Nexus przez s u. Zapisz urządzenia odbioru i odtwarzania przez d a.
+
+WSPR otwiera się z bieżącą częstotliwością i trybem. Częstotliwości domyślne ustawiają oba parametry dla WSPR. Cykl odbioru trwa dwie minuty.
+
+s) Uruchom lub zatrzymaj odbiór.
+v) Odczytaj ostatni wynik.
+Przecinek lub strzałka w dół) Wcześniejszy wynik.
+Kropka lub strzałka w górę) Późniejszy wynik.
+c) Wyczyść wyniki.
+w) Odczytaj sygnał, częstotliwość i tryb.
+h) Odczytaj tę pomoc.
+g) Zmień pasmo. Enter lub B zachowuje częstotliwość.
+Klawisze od 1 do 9 oraz 0 wybierają kolejno 160, 80, 60, 40, 30, 20, 17, 15, 12 i 10 metrów. Brak częstotliwości domyślnej pozostawia bieżącą częstotliwość.
+b) Zatrzymaj odbiór i wróć do poziomu głównego.
+
+i) Kto mnie słyszał? Sprawdź ostatnią godzinę.
+k) Zaplanuj jeden sygnał. Ustaw moc na 5 W lub mniej.
+x) Anuluj lub zatrzymaj nadawanie.
+
+***
+Koniec pomocy
+***

@@ -1,0 +1,40 @@
+Wählen Sie auf dem Pi zuerst Ihre Sprache. Vor dem Rufzeichen bietet YAC
+die passende Piper-Stimme an. Drücken Sie Enter zum Anhören und Y zum
+Übernehmen. Punkt und Komma wechseln die Stimme. Nach der Einrichtung
+öffnen Sie mit s l die Spracheinstellungen und mit m weitere Stimmen.
+Downloads erfordern Internetzugang.
+
+Optionale Piper-Sprachausgabe für YAC
+
+Das erste Linux-Modul spricht YAC-Terminalantworten und erhält den Text für
+Braille. Es liest weder Linux-Anmeldung noch Shell oder andere Anwendungen
+und ersetzt keinen Konsolenbildschirmleser. Standardmäßig ist es aus.
+Speakup, BRLTTY, Dienste und Audio-Standardgeräte werden nicht geändert.
+Nicht zwei Leser für dieselbe YAC-Ausgabe aktivieren. Bestehenden Zugang
+beim ersten Gerätetest beibehalten.
+
+Ein eigener Helfer nutzt die vorhandene Piper-Python-Umgebung und lädt die
+Stimme einmal pro Sitzung. Synthese und aplay-Wiedergabe laufen im Hintergrund.
+Bis zu 16 Ansagen warten; bei voller Warteschlange entfällt die älteste
+wartende Ansage. Lange Sprache endet beim Beenden von YAC. Bei Sprachfehlern
+bleibt Terminaltext verfügbar; Fehler stehen in logs/yac-piper.log und bei
+aktiviertem Debugging im YAC-Protokoll. Sprachtext wird nicht gezielt protokolliert.
+
+Explizite Einstellungen unter [yac] in yac.ini, vor Aktivierung am Pi prüfen:
+speech_backend=piper
+piper_python=~/.local/piper-venv/bin/python
+piper_model=~/.local/share/piper/en_GB-southern_english_female-low.onnx
+piper_length_scale=0.9
+piper_volume=1
+piper_device=default
+
+Die .onnx.json-Datei muss neben dem Modell liegen. Kein automatischer Download.
+Kleinere length_scale bedeutet schneller. 0.9 ist der Anfangswert des
+Pi-400-Stimmtests, kein gemessenes Worttempo. Ein explizites ALSA-Gerät ist
+möglich, ohne den Systemstandard zu ändern. speech_backend=terminal kehrt
+zur bisherigen Ausgabe zurück. Die Stimme wechselt nicht automatisch mit
+der YAC-Sprache; eine passende getestete Stimme muss gewählt werden.
+
+Automatische Prüfungen nutzen simulierte Sprach-/Audioaufrufe. Die Stimme
+wurde separat gehört. Integrierte YAC-Sprache, FT8-Last, Aussprache und
+Braille sind noch nicht am Gerät geprüft. Der optionale Starter verwendet die vorhandene YAC-Installation und richtet keine Dienste ein.

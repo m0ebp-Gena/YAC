@@ -21,17 +21,17 @@ class SpeedTests(unittest.TestCase):
                                      watch or SimpleNamespace(lost=False))
         return output.getvalue(), pending
 
-    def test_entry_immediate_help_and_q_are_read_only_all_languages(self):
+    def test_entry_immediate_help_and_blank_enter_are_read_only_all_languages(self):
         for language in ('en', 'de', 'es', 'pl'):
             radio = create_dummy_radio()
             before = dict(radio.serial.cw)
             with patch.object(yac, '_cat_exchange', wraps=yac._cat_exchange) as exchange:
-                output, _ = self.entry(radio, ['h', 'q'], language)
+                output, _ = self.entry(radio, ['h', '\r'], language)
             self.assertEqual([c.args[1] for c in exchange.call_args_list], ['KS;'])
             self.assertEqual(radio.serial.keyer_speed, '020')
             self.assertEqual(radio.serial.cw, before)
             self.assertIn(yac._read_label(ROOT, language, 'l422', '').format(value=20), output)
-            self.assertIn(yac._read_label(ROOT, language, 'l354', ''), output)
+            self.assertIn(yac._read_label(ROOT, language, 'l355', ''), output)
 
     def test_help_preserves_both_typed_digits_without_enter(self):
         radio = create_dummy_radio()
@@ -47,9 +47,12 @@ class SpeedTests(unittest.TestCase):
         for keys, expected in [(['4', '\r'], '004'), (['0', '4', '\r'], '004'),
                                (['2', '5', '\b', '6', '\r'], '026'),
                                (['2', '5', '\x7f', '7', '\r'], '027'),
-                               (['2', '5', 'Q'], '020')]:
+                               (['2', '5', 'Q', '\r'], '025'),
+                               (['2', '5', '\b', '\b', '\r'], '020')]:
             radio = create_dummy_radio()
-            self.entry(radio, keys)
+            output, _ = self.entry(radio, keys)
+            if 'Q' in keys:
+                self.assertIn('Invalid', output)
             self.assertEqual(radio.serial.keyer_speed, expected)
 
     def test_blank_invalid_and_third_digit_end_without_a_write(self):
@@ -104,7 +107,7 @@ class SpeedTests(unittest.TestCase):
                 for initial, expected in [(0,6),(1,7),(84,20),(85,21),(128,27),(250,48),(255,48)]:
                     raw[0]=initial
                     writes.clear()
-                    output, _ = self.entry(radio,['q'])
+                    output, _ = self.entry(radio,['\r'])
                     self.assertIn(f'Speed {expected} WPM',output)
                     self.assertEqual(raw[0],initial)
                     self.assertEqual(writes,[])
@@ -152,7 +155,7 @@ class SpeedTests(unittest.TestCase):
 
     def test_main_c_k_submission_returns_to_cw(self):
         radio=create_dummy_radio()
-        keys=iter(['c','k','2','5','h','\r','q','q','y'])
+        keys=iter(['c','k','2','5','h','\r','b','q','y'])
         with patch.object(yac,'connect_radio',return_value=radio), \
              patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}), \
              patch.object(yac.lang_sel,'read_key',side_effect=keys.__next__), \

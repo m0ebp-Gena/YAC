@@ -107,10 +107,10 @@ class RadioInfoTests(unittest.TestCase):
         self.assertIn('Model: FT-DX10 simulation', output)
         self.assertNotIn('Baud rate: 0', output)
 
-    def test_settings_i_returns_to_settings_then_top_level(self):
+    def test_settings_i_returns_to_top_level(self):
         from modules import lang_sel
         from modules.dummy_radio import create_dummy_radio
-        keys = iter(['s', 'i', 'a', 'q', 'q', 'y'])
+        keys = iter(['s', 'i', 's', 'a', 'q', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=create_dummy_radio()), \
              patch.object(yac, '_read_settings', return_value={'call': 'Test', 'lang': 'en'}), \
              patch.object(lang_sel, 'read_key', side_effect=lambda: next(keys)), \

@@ -8,7 +8,11 @@ SSB microphone gain help
 6. With PTT released, press comma to decrease mic gain or full stop to increase it.
 7. Repeat steps 4 to 6 until the ALC indication meets the guidance in your radio manual.
 
-q) Return to Settings and keep the mic gain.
+Enter) Return to Top Level and keep the mic gain.
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Enter keeps the setting and returns to Top Level.
+Q and unmapped keys report Invalid.
 
 ***
 End of help

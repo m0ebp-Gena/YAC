@@ -22,14 +22,14 @@ class PowerTests(unittest.TestCase):
                 self.assertTrue(output.getvalue().endswith(expected))
                 write.assert_not_called()
 
-    def test_blank_power_returns_to_settings(self):
+    def test_blank_power_returns_to_top_level(self):
         radio=create_dummy_radio()
-        keys=iter(['s','p','a','q','q','y'])
+        keys=iter(['s','p','w','q','y'])
         output=io.StringIO()
         with patch.object(yac,'connect_radio',return_value=radio),patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}),patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)),patch('builtins.input',return_value=''),redirect_stdout(output):
             self.assertEqual(yac.main([]),0)
         self.assertIn('Aborted',output.getvalue())
-        self.assertIn('AGC Auto Slow',output.getvalue())
+        self.assertIn('Top Level',output.getvalue())
         self.assertEqual(radio.serial.power,'020')
 
     def test_demo_edit_and_invalid_values(self):
@@ -73,7 +73,7 @@ class PowerTests(unittest.TestCase):
         output=io.StringIO()
         with patch.object(yac,'_cat_exchange',side_effect=exchange),patch('builtins.input',return_value='1'),redirect_stdout(output):
             power.edit(yac,ROOT,radio,'en')
-        self.assertIn('Power 1 to 10 W?',output.getvalue())
+        self.assertIn('1 - 10W Enter PWR',output.getvalue())
         self.assertEqual(state[0],'PC1001;')
 
     def test_ftx_prompt_reads_current_power_after_edit(self):
@@ -87,8 +87,8 @@ class PowerTests(unittest.TestCase):
         with patch.object(yac,'_cat_exchange',side_effect=exchange),patch('builtins.input',side_effect=['5','']),redirect_stdout(output):
             power.edit(yac,ROOT,radio,'en')
             power.edit(yac,ROOT,radio,'en')
-        self.assertIn('Power 10 W. Power 5 to 100 W?',output.getvalue())
-        self.assertIn('Power 5 W. Power 5 to 100 W?',output.getvalue())
+        self.assertIn('Power 10 W\n5 - 100W Enter PWR',output.getvalue())
+        self.assertIn('Power 5 W\n5 - 100W Enter PWR',output.getvalue())
         self.assertEqual(state[0],'PC2005;')
 
     def test_icom_relative_power_and_rejected_write(self):
@@ -100,9 +100,9 @@ class PowerTests(unittest.TestCase):
         serial.reject_setting=True
         self.assertEqual(power.set_value(yac,radio,spec,'50'),'l050')
 
-    def test_settings_power_stays_in_settings_and_confirms_success(self):
+    def test_settings_power_confirms_success_and_returns_to_top_level(self):
         radio=create_dummy_radio()
-        keys=iter(['s','p','q','v','q', 'y'])
+        keys=iter(['s','p','v','q','y'])
         output=io.StringIO()
         with patch.object(yac,'connect_radio',return_value=radio),patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}),patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)),patch('builtins.input',return_value='33'),redirect_stdout(output):
             self.assertEqual(yac.main([]),0)
@@ -147,13 +147,13 @@ class PowerTests(unittest.TestCase):
         with patch('builtins.input',side_effect=['h','999']) as entered,redirect_stdout(output):
             power.edit(yac,ROOT,radio,'en')
         self.assertIn('Output Power help',output.getvalue())
-        self.assertEqual(output.getvalue().count('Power 5 to 100 W?'),2)
+        self.assertEqual(output.getvalue().count('5 - 100W Enter PWR'),2)
         self.assertTrue(output.getvalue().endswith('Invalid'))
         self.assertEqual(entered.call_count,2)
         self.assertEqual(radio.serial.power,'020')
 
     def test_cancel_power_does_not_write_or_refresh(self):
-        for cancel in ('', 'q', ' Q '):
+        for cancel in ('', ' '):
             with self.subTest(cancel=cancel):
                 radio=create_dummy_radio()
                 spec=power.prepare(yac,ROOT,radio)
@@ -164,7 +164,7 @@ class PowerTests(unittest.TestCase):
 
     def test_invalid_power_cancels_in_all_languages_without_writing(self):
         for language,expected in [('en','Invalid'),('de','Ungültig'),('es','Inválido'),('pl','Nieprawidłowe')]:
-            for value in ('text','0','999','3.5','-1'):
+            for value in ('q',' Q ','text','0','999','3.5','-1'):
                 with self.subTest(language=language,value=value):
                     radio=create_dummy_radio()
                     output=io.StringIO()
@@ -174,12 +174,12 @@ class PowerTests(unittest.TestCase):
                     self.assertEqual(entered.call_count,1)
                     write.assert_not_called()
 
-    def test_invalid_power_returns_to_settings(self):
+    def test_invalid_power_returns_to_top_level(self):
         radio=create_dummy_radio()
-        keys=iter(['s','p','a','q','q','y'])
+        keys=iter(['s','p','w','q','y'])
         output=io.StringIO()
-        with patch.object(yac,'connect_radio',return_value=radio),patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}),patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)),patch('builtins.input',return_value='text'),redirect_stdout(output):
+        with patch.object(yac,'connect_radio',return_value=radio),patch.object(yac,'_read_settings',return_value={'call':'test','lang':'en'}),patch.object(lang_sel,'read_key',side_effect=lambda:next(keys)),patch('builtins.input',return_value='q'),redirect_stdout(output):
             self.assertEqual(yac.main([]),0)
         self.assertIn('Invalid',output.getvalue())
-        self.assertIn('AGC Auto Slow',output.getvalue())
+        self.assertIn('Top Level',output.getvalue())
         self.assertEqual(radio.serial.power,'020')

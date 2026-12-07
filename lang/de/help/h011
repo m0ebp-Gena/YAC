@@ -6,7 +6,7 @@ In FM verwendet YAC einen gespeicherten Versatz, falls vorhanden. Bei Aufforderu
 In anderen Betriebsarten die Sendefrequenz in MHz eingeben.
 Enter) Wert übernehmen.
 Leeres Enter) Einrichtung abbrechen.
-q) Zur Hauptebene zurückkehren und die aktuelle Einstellung behalten.
+Bei der Statusmeldung kehrt Eingabe zur Hauptebene zurück und behält die Einstellung.
 
 ***
 Ende der Hilfe

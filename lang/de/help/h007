@@ -3,13 +3,13 @@ Filterhilfe
 h) Dieses Hilfedokument.
 Für Hilfe zu einem bestimmten Filter öffnen Sie ihn und drücken h.
 
-q) Einstellung beenden und im Filtermenü bleiben. Im Filtermenü führt q zur Hauptebene zurück. Änderungen bleiben erhalten.
+Eingabe) Einstellung beenden und im Filtermenü bleiben. Im Filtermenü führt b zur Hauptebene zurück. Änderungen bleiben erhalten.
 
 Die Unterstützung hängt von Funkgerät und Betriebsart ab. Eine Filtertaste liest die aktuelle Einstellung ohne Änderung.
 
 a) Automatische Notchfilterung
-b) Störaustaster
 c) Contour
+k) Störaustaster
 l) Untere Grenzfrequenz
 n) Manuelle Notchfilterung
 p) Durchlassbandbreite

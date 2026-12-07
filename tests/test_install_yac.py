@@ -41,6 +41,31 @@ class Installer(unittest.TestCase):
             result = install_yac.main(self.source, self.home)
         return result, commands, shortcut, output.getvalue()
 
+    def test_pi_update_replaces_only_the_managed_launcher(self):
+        shipped = self.source / "pi/piper-launcher.py"
+        shipped.parent.mkdir()
+        shipped.write_text("# updated launcher\n", encoding="utf-8")
+        launcher = self.home / ".local/bin/yac-pi"
+        launcher.parent.mkdir(parents=True)
+        original = "from modules.pi_audio_output import select\n"
+        launcher.write_text(original, encoding="utf-8")
+        install_yac.update_pi_launcher(self.source, self.home)
+        self.assertEqual(launcher.read_text(encoding="utf-8"), original)
+
+        settings = self.home / ".config/yac/piper.ini"
+        settings.parent.mkdir(parents=True)
+        speaker = b"[piper]\ndevice=plughw:CARD=Speaker,DEV=0\n"
+        settings.write_bytes(speaker)
+        with patch.object(Path, "replace", side_effect=OSError("rename failed")):
+            with self.assertRaises(OSError):
+                install_yac.update_pi_launcher(self.source, self.home)
+        self.assertEqual(launcher.read_text(encoding="utf-8"), original)
+        self.assertEqual(list(launcher.parent.iterdir()), [launcher])
+
+        install_yac.update_pi_launcher(self.source, self.home)
+        self.assertEqual(launcher.read_bytes(), b"# updated launcher\n")
+        self.assertEqual(settings.read_bytes(), speaker)
+
     def test_enter_accepts_yes_and_eof_cancels(self):
         with patch('builtins.input', return_value='') as entered:
             self.assertTrue(install_yac.ask('Install YAC?'))

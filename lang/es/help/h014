@@ -1,16 +1,25 @@
-Ayuda de selección de audio recibido
+Ayuda para elegir dispositivos de audio
+
+En la ayuda larga, Espacio avanza una página y b cierra la ayuda.
+
+Flecha abajo o coma recorre Recepción, Reproducción y Nivel de TX. Flecha arriba o punto va al revés. Intro abre la opción. r abre Recepción, p Reproducción y d Nivel de TX.
+b en una lista deja la elección pendiente y vuelve a Ajustes de audio. b en Ajustes de audio descarta los cambios y vuelve a Decodificadores.
 
 Elija la entrada de grabación que lleva el audio de la radio. YAC utiliza los nombres del sistema, como USB Audio CODEC. En Windows, compare con la pestaña Grabación de Sonido. USB en el nombre no demuestra que sea la radio.
 
-Coma selecciona la entrada anterior; punto la siguiente. Se detienen en los extremos. c cambia el canal de entrada. Los números no significan necesariamente Main y Sub. Explorar no abre una entrada ni guarda cambios.
+Coma o flecha abajo selecciona la entrada anterior. Punto o flecha arriba selecciona la siguiente. Se detienen en los extremos. c cambia el canal de entrada. Los números no significan necesariamente Main y Sub. Explorar no abre una entrada ni guarda cambios.
 
-Enter comprueba el formato, guarda la elección para YAC y vuelve al menú del decodificador. Si falla la comprobación o el guardado, la selección sigue abierta. h lee la ayuda. q sale sin guardar los cambios de exploración. Se conserva la elección guardada anteriormente.
+Intro en una lista pregunta si quieres guardar. Con y, YAC comprueba y guarda. n descarta los cambios. Ambas teclas vuelven a Decodificadores. Si hay un error, la lista sigue abierta. h lee la ayuda.
 
 v comprueba el canal durante un segundo y anuncia su nivel sin reproducirlo. Reciba una señal constante y compare la lectura. Comprueba audio, no una decodificación correcta. La saturación indica una entrada demasiado alta. Comprobar o guardar detiene la captura CW por audio activa; reiníciela con c en el menú del decodificador.
 
 YAC no cambia los dispositivos predeterminados de Windows, el sonido del lector de pantalla ni los altavoces. Conserva la entrada guardada. Las entradas ausentes o ambiguas se notifican, sin sustituirlas automáticamente. Sin entrada elegida, use primero punto/coma o c. El CW por audio requiere la biblioteca de audio opcional.
 
 En Linux y Mac, la lista también contiene entradas FT. Una elección guarda ambos decodificadores si YAC identifica la misma entrada. Una opción anunciada como FT guarda solo la entrada FT. El canal y el nivel se aplican al CW por audio. FT usa la mezcla de entrada del motor.
+
+Reproducción muestra las salidas de FT8/FT4. Usa las mismas teclas para elegir el dispositivo conectado a la radio.
+
+t en Reproducción abre Nivel de TX para el dispositivo anunciado. Desde Ajustes de audio se usa el dispositivo seleccionado o guardado. Si no está disponible, elige uno en Reproducción.
 
 ***
 Fin de la ayuda

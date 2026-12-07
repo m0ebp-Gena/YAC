@@ -1,26 +1,41 @@
-Ayuda para la recepción de FT8 y FT4
+Ayuda de FT8 y FT4
 
-Elige la entrada de radio en la configuración del audio de recepción.
-En Linux y Mac, YAC elige un dispositivo de solo reproducción si no hay
-una salida configurada. Se requiere un localizador.
+Recepción
 
-Al abrir, YAC sintoniza la frecuencia predefinida del modo en la banda
-actual y empieza a decodificar. Si no hay una, usa e para sintonizar y s para iniciar.
+Instala el paquete Nexus con s u. Guarda los dispositivos de recepción y reproducción con d a.
 
-Al leer mensajes con un localizador válido, se indica la distancia estimada en todos los modos de filtro.
+Al abrir, YAC sintoniza la frecuencia predefinida de la banda y empieza a decodificar.
+Si no hay una frecuencia predefinida, pulsa e para sintonizar y s para empezar.
 
-b) Banda. Sintonizar la frecuencia de recepción del modo digital.
-d) Modo digital. Seleccionar FT8 o FT4.
-e) Introducir una frecuencia en MHz.
-f) Filtrar los mensajes decodificados.
-m) Seleccionar el modo de la radio.
+Las frecuencias predefinidas ajustan la frecuencia y el modo USB de datos, o USB si el equipo carece de modo de datos.
+d) Seleccionar FT8 o FT4 y sintonizar su frecuencia predefinida en esta banda.
+g) Cambia de banda y sintoniza la frecuencia predefinida de FT8 o FT4.
+Los dígitos del 1 al 9 y el 0 seleccionan 160, 80, 60, 40, 30, 20, 17, 15, 12 y 10 metros en ese orden.
+e) Introducir una frecuencia personalizada en MHz.
+
 s) Iniciar o detener la decodificación.
-v) Leer el último mensaje.
-w) ¿Dónde estoy? Leer señal, frecuencia y modo.
-Coma) Leer el mensaje anterior.
-Punto) Leer el mensaje siguiente.
-c) Borrar los resultados.
-q) Detener la decodificación y volver. El modo y los resultados se conservan durante esta sesión de YAC.
+f) Filtrar resultados.
+c) Borrar resultados.
+v) Leer el último resultado breve.
+Coma / flecha abajo) Resultado breve anterior.
+Punto / flecha arriba) Resultado breve siguiente.
+t) Leer el resultado completo sin cambiar de posición.
+w) Leer señal, frecuencia y modo de la radio.
+b) Detiene la decodificación y vuelve al nivel principal.
+
+Los resultados breves muestran el prefijo del país y + o - en el nivel de señal.
+El resultado completo incluye el mensaje original, hora UTC, modo,
+nombre completo del país, frecuencia sintonizada y distancia, si están disponibles.
+
+x) Detener la transmisión FT8/FT4 en el motor.
+
+Transmisión
+
+k) Llama CQ hasta dos veces. x detiene.
+
+r) Espera un CQ que coincida e intenta un contacto. Usa el nivel guardado. Nexus controla la radio durante el intento. x detiene.
+
+YAC se detiene tras dos llamadas sin respuesta o si la estación responde a otra.
 
 ***
 Fin de la ayuda

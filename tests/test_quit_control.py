@@ -16,11 +16,15 @@ class QuitTests(unittest.TestCase):
     def test_yes_confirms(self):
         self.assertTrue(self.confirm(['Y'])[0])
 
-    def test_no_and_q_cancel(self):
-        for key in ['N', 'q']:
-            result, text = self.confirm([key])
-            self.assertFalse(result)
-            self.assertIn('Quit cancelled', text)
+    def test_no_cancels(self):
+        result, text = self.confirm(['N'])
+        self.assertFalse(result)
+        self.assertIn('Quit cancelled', text)
+
+    def test_q_does_not_cancel_the_quit_prompt(self):
+        result, text = self.confirm(['q', 'y'])
+        self.assertTrue(result)
+        self.assertNotIn('Quit cancelled', text)
 
     def test_other_commands_and_enter_do_not_confirm(self):
         self.assertFalse(self.confirm(['', '\n', 'w', 'n'])[0])

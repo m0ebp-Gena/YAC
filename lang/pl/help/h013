@@ -6,11 +6,12 @@ a) Konfiguracja dźwięku odbiorczego
 c) Dekodowanie CW
 f) Dekodowanie FT8 i FT4 (Windows, Linux, Mac)
 r) Dekodowanie RTTY
+w) WSPR
 
 Jeśli radio nie ma wbudowanego dekodera dla wybranego trybu,
 dekodowanie dźwięku w YAC jest eksperymentalne.
 
-q) Wróć do poziomu głównego.
+b) Wróć do poziomu głównego.
 
 ***
 Koniec pomocy

@@ -209,9 +209,11 @@ def control(yac, root, radio, language, read_key, watch=None):
             return
         elif key == 'h':
             chat_int.show_response(help_int.get_help(root, language, 'h035'))
-        elif key == 'q':
+        elif key in ('\r', '\n'):
             error = recover(radio)
             if error:
                 say(error)
-            chat_int.show_done(root, language)
+            chat_int.show_back(root, language)
             return
+        elif key == 'q':
+            chat_int.show_invalid(root, language)

@@ -20,6 +20,8 @@ def documents(root, platform):
         result[base / 'decoder-radio-notes.txt'] = root / base / 'decoder-radio-notes.txt'
         result[base / 'cw-radio-notes.txt'] = root / base / 'cw-radio-notes.txt'
         result[base / 'mic-gain-radio-notes.txt'] = root / base / 'mic-gain-radio-notes.txt'
+        if platform != 'win':
+            result[base / 'piper-speech.txt'] = root / base / 'piper-speech.txt'
     for name in ('linux-macos-setup.txt', 'debian-trixie-setup.txt'):
         if platform != 'win':
             result[Path('doc/English') / name] = root / 'doc' / name

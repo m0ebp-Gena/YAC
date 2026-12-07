@@ -1,0 +1,15 @@
+Hilfe zu Sicherungen
+
+B führt zur Hauptebene.
+
+L öffnet das Funklogbuch zum separaten Sichern und Wiederherstellen.
+
+R öffnet die Einstellungssicherungen. Punkt oder Pfeil nach oben geht vorwärts, Komma oder Pfeil nach unten zurück. Enter stellt die gewählte Sicherung wieder her und führt zur Hauptebene. B verlässt die Liste ohne Wiederherstellung. Starten Sie YAC neu, um alle wiederhergestellten Einstellungen zu laden. I liest Datum, Uhrzeit und Ort der gewählten Sicherung. Sicherung-01 ist die neueste. Die wiederhergestellten Schnellmerker ersetzen die aktuelle Liste. Zurücksetzen stellt die vorherige Liste wieder her.
+
+S sichert die Einstellungen sofort.
+
+U öffnet Zurücksetzen? Enter stellt die Einstellungen vor der letzten Wiederherstellung wieder her. B bricht ab. Eine Kopie bleibt beim Neustart erhalten. Starten Sie YAC danach neu, um die Einstellungen zu laden.
+
+***
+Ende der Hilfe
+***

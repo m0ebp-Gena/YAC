@@ -1,0 +1,37 @@
+Na obrazie dla Pi najpierw wybierz język. Przed podaniem znaku YAC
+zaproponuje odpowiedni głos Piper. Naciśnij Enter, aby go odsłuchać,
+a potem Y, aby go zachować. Kropka i przecinek zmieniają głos. Po
+konfiguracji użyj s l, aby otworzyć ustawienia mowy, i m, aby znaleźć
+więcej głosów. Pobieranie wymaga dostępu do Internetu.
+
+Opcjonalna mowa Piper dla YAC
+
+Pierwszy moduł Linux czyta odpowiedzi YAC, zachowując tekst dla brajla.
+Nie czyta logowania, powłoki ani innych aplikacji i nie zastępuje czytnika
+konsoli. Domyślnie jest wyłączony. Nie zmienia Speakup, BRLTTY, usług ani
+domyślnych urządzeń audio. Nie włączaj dwóch czytników tej samej treści YAC;
+zachowaj dotychczasowy dostęp podczas pierwszej próby.
+
+Oddzielny pomocnik używa istniejącego środowiska Python Pipera i ładuje głos
+raz na sesję. Synteza i odtwarzanie aplay działają w tle. Może czekać 16
+komunikatów; po zapełnieniu znika najstarszy oczekujący. Długa mowa jest
+zatrzymywana przy zamknięciu YAC. Błędy zachowują tekst i trafiają do
+logs/yac-piper.log oraz dziennika diagnostycznego, jeśli włączony. Tekst
+mowy nie jest celowo zapisywany w dziennikach.
+
+Jawne ustawienia w sekcji [yac] pliku yac.ini; sprawdź ścieżki przed włączeniem:
+speech_backend=piper
+piper_python=~/.local/piper-venv/bin/python
+piper_model=~/.local/share/piper/en_GB-southern_english_female-low.onnx
+piper_length_scale=0.9
+piper_volume=1
+piper_device=default
+
+Plik .onnx.json musi leżeć obok modelu. Nic nie jest pobierane automatycznie.
+Mniejszy length_scale oznacza szybszą mowę. 0.9 to ustawienie próby na Pi 400,
+nie zmierzone tempo. Można wskazać urządzenie ALSA bez zmiany domyślnego.
+speech_backend=terminal przywraca dotychczasową ścieżkę. Głos nie zmienia
+się automatycznie z językiem YAC; trzeba wybrać odpowiedni sprawdzony głos.
+
+Testy automatyczne symulują syntezę/audio. Próbkę głosu odsłuchano osobno.
+Mowa z YAC, obciążenie FT8, wymowa i brajl wymagają próby na sprzęcie. Opcjonalny program uruchamiający używa istniejącej instalacji YAC i nie konfiguruje usług.

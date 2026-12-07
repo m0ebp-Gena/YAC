@@ -11,7 +11,7 @@ LOG = logging.getLogger('yac')
 
 def profile(yac, radio):
     if radio.protocol == 'CI-V' and radio.model_id.casefold() in {
-            'ic-705', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-9700'}:
+            'ic-705', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700'}:
         return {'protocol': 'civ', 'read': '14 0B', 'set': '14 0B',
                 'encoding': 'bcd', 'maximum': 255, 'step': 3, 'family': 'icom'}
     if radio.protocol == 'CAT' and radio.manufacturer_key == 'yaesu' and radio.model_id in {'0761', '0800', '0840'}:
@@ -145,8 +145,9 @@ def mode_profile(yac, root, radio, mode):
 
 
 def control(yac, root, radio, language, read_key, watch):
-    def say(token, **values):
-        chat_int.show_response(settings._label(yac, root, language, token, **values))
+    def say(token, *, movement=False, **values):
+        chat_int.show_response(settings._label(yac, root, language, token, **values),
+                               movement=movement)
 
     spec = None
     try:
@@ -181,7 +182,7 @@ def control(yac, root, radio, language, read_key, watch):
                 say('l001')
             return False
 
-        def announce():
+        def announce(*, movement=False):
             current = settings.read(yac, radio, spec)
             if current is None:
                 chat_int.show_response(yac._radio_error(root, radio, language))
@@ -189,7 +190,7 @@ def control(yac, root, radio, language, read_key, watch):
             token = 'l427' if spec.get('level') else 'l426'
             value = (settings._label(yac, root, language, f'l{428 + int(current)}')
                      if spec.get('level') else round(int(current) * 100 / spec['maximum']))
-            say(token, mode=group, value=value)
+            say(token, mode=yac._spoken_mode(group, root, language), value=value, movement=movement)
             return True
 
         def tick():
@@ -216,24 +217,24 @@ def control(yac, root, radio, language, read_key, watch):
             key = read_key(idle_callback=tick).casefold()
             if watch.lost or changed_mode:
                 break
-            if key in {'q', '\x03', '\x04'}:
+            if key in {'\r', '\n', '\x03', '\x04'}:
                 break
             if not same_mode():
                 break
             if key == 'h':
                 show_help()
-            elif key in {yac.UP_KEY, yac.DOWN_KEY}:
+            elif key in {yac.UP_KEY, yac.DOWN_KEY, "up", "down"}:
                 if tx_state(yac, radio, spec) is not False:
                     say('l217')
                     continue
                 if not same_mode():
                     break
-                value = adjust(yac, radio, spec, 1 if key == yac.UP_KEY else -1)
+                value = adjust(yac, radio, spec, 1 if key in {yac.UP_KEY, "up"} else -1)
                 if value is None:
                     chat_int.show_response(yac._radio_error(root, radio, language))
                 else:
                     peak.reset()
-                    announce()
+                    announce(movement=True)
             elif key == 'v':
                 announce()
             elif key == ' ':
@@ -257,8 +258,10 @@ def control(yac, root, radio, language, read_key, watch):
                     elif answer == 'y':
                         proceed = True
                         break
-                    elif answer in {'n', 'q', '\x03', '\x04'}:
+                    elif answer in {'n', '\x03', '\x04'}:
                         break
+                    elif answer == 'q':
+                        chat_int.show_invalid(root, language)
                 if not proceed:
                     continue
                 if tx_state(yac, radio, spec) is not False:
@@ -276,6 +279,8 @@ def control(yac, root, radio, language, read_key, watch):
                 monitoring = True
                 peak.reset()
                 say('l212')
+            elif key:
+                chat_int.show_invalid(root, language)
     except (EOFError, KeyboardInterrupt, RuntimeError, OSError):
         pass
     finally:

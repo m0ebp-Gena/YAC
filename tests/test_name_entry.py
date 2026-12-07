@@ -22,9 +22,9 @@ class NameEntryTests(unittest.TestCase):
 
         with patch.object(names, '_edit_line', side_effect=['io83', 'io83ps']) as edit, \
              patch.object(lang_sel, 'read_key', side_effect=read_key), redirect_stdout(io.StringIO()) as output:
-            names.collect_locator(ROOT, ini, 'en', '', save)
+            names.collect_locator(ROOT, ini, 'en', save)
 
-        self.assertEqual([call.args[0] for call in edit.call_args_list], ['', 'IO83'])
+        self.assertEqual([call.args[0] for call in edit.call_args_list], ['', ''])
         self.assertIn('Locator = IO83\nContinue Y/N?', output.getvalue())
         self.assertIn('Locator = IO83PS\nContinue Y/N?', output.getvalue())
         save.assert_called_once_with(ini, 'ft_grid', 'IO83PS')
@@ -52,13 +52,13 @@ class NameEntryTests(unittest.TestCase):
                     self.assertIn(label,text)
                 self.assertIn(names._read_label(ROOT,language,'l006','')+' Gena',text)
 
-    def test_n_preserves_text_and_saves_only_revised_entry(self):
+    def test_n_opens_blank_field_and_saves_only_revised_entry(self):
         with patch.object(names,'_edit_line',side_effect=['Gena','M0EBP']) as edit, \
              patch.object(lang_sel,'read_key',side_effect=['n','y']), \
              patch.object(names,'_save_call') as save,patch.object(names.os,'system'), \
              redirect_stdout(io.StringIO()):
-            self.assertEqual(names.collect_name(ROOT,ROOT/'yac.ini','en',initial='Old'),'M0EBP')
-        self.assertEqual([c.args[0] for c in edit.call_args_list],['Old','Gena'])
+            self.assertEqual(names.collect_name(ROOT,ROOT/'yac.ini','en'),'M0EBP')
+        self.assertEqual([c.args[0] for c in edit.call_args_list],['',''])
         save.assert_called_once_with(ROOT/'yac.ini','M0EBP')
 
     def test_space_and_e_do_not_confirm_or_edit_and_h_returns(self):

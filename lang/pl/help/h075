@@ -1,14 +1,16 @@
-Filtry komunikatów FT8 i FT4
+Pomoc filtrów wiadomości FT8 i FT4
 
-Kropka) Wybierz następny filtr.
-Przecinek) Wybierz poprzedni filtr.
+Kropka / strzałka w górę) Wybierz następny filtr.
+Przecinek / strzałka w dół) Wybierz poprzedni filtr.
 
 Wszystkie pokazuje wszystkie komunikaty. Wywołania CQ obejmują także kierunkowe CQ.
 Odległość jest szacowana z lokatora w komunikacie. Domyślnie jest to 2000 km.
 
-e) Edytuj próg odległości. Naciśnij k dla kilometrów lub m dla mil. Przy wyborze jednostki q anuluje edycję. Wpisz dodatnią liczbę i naciśnij Enter, aby zapisać i wybrać filtr odległości. Pusty wpis anuluje edycję i zachowuje poprzedni filtr. Potem wrócisz do wyboru filtra.
+c) Filtruj według kraju. Działa razem z wybranym filtrem wiadomości.
 
-q) Wróć do wyników. Filtr pozostaje do końca tej sesji YAC.
+e) Edytuj próg odległości. Naciśnij k dla kilometrów lub m dla mil. Przy wyborze jednostki b anuluje edycję. Wpisz dodatnią liczbę i naciśnij Enter, aby zapisać i wybrać filtr odległości. Pusty wpis anuluje edycję i zachowuje poprzedni filtr. Potem wrócisz do wyboru filtra.
+
+b) Wróć do wyników. Filtr pozostaje do końca tej sesji YAC.
 
 ***
 Koniec pomocy

@@ -1,20 +1,23 @@
 YAC — Skróty klawiszowe
 
+Wybór z zatwierdzeniem: otwarcie odczytuje ustawienie. Kropka lub strzałka w górę wybiera dalej, przecinek lub strzałka w dół wstecz. Enter zatwierdza i wraca do poziomu głównego. Q odrzuca wybór.
+k, m, p, u, s a, s o, s r, s t, s v, c b, c i
+
 c p: Ton CW. Kropka podnosi; przecinek obniża; p odczytuje ponownie.
 c v: Głośność odsłuchu. Kropka zwiększa; przecinek zmniejsza; v odczytuje ponownie. Wybiera CW automatycznie w razie potrzeby; q zachowuje tryb.
 
-c k: Tempo klucza. Do dwóch cyfr; Enter stosuje. h pomaga natychmiast; q anuluje.
+c k: Tempo klucza. Do dwóch cyfr; Enter stosuje. h odczytuje pomoc od razu. Aby anulować, usuń cyfry klawiszem Backspace i naciśnij Enter.
 
 c d: Zwłoka Break-in. Kropka zwiększa; przecinek zmniejsza; d odczytuje ponownie; q zachowuje ustawienie.
 
-c: CW. b Break-in; i klucz wewnętrzny; h pomoc; q wraca na poziom główny. Otwarcie odczytuje stan; kolejne b lub i zmienia go. Kropka/przecinek wybiera dalej/wstecz. q w regulacji zachowuje ustawienie i wraca do CW.
+c: CW. b Break-in; i klucz wewnętrzny; h pomoc; q wraca na poziom główny.
 
 Główne v podaje także aktywną blokadę, blokadę pokrętła lub panelu. Pomija wyłączoną blokadę. Nieczytelna obsługiwana blokada jest zgłaszana jako nieznana. Sprawdzanie niczego nie zmienia.
 
 Otwarcie filtra odczytuje bieżący stan bez zmiany. Gdy jest wyłączony, podaje tylko wyłączenie; gdy włączony, także aktywną wartość, jeśli dotyczy. Dopiero kolejne polecenie zmienia ustawienie.
 
-Przedwzmacniacz p, tłumik u i VFO/odbiornik s v: otwarcie odczytuje ustawienie bez zmiany. Kropka wybiera następne, przecinek poprzednie; powtórzona litera także przechodzi dalej. q zachowuje wybór i wraca o poziom; h wyjaśnia. Jeśli bieżącego VFO nie można odczytać, zgłasza Nieznane bez wybierania VFO.
-k: Blokada. Od razu wybiera następny stan i pozostaje na poziomie głównym. Nie wymaga q.
+
+k          Blokada
 
 Naciskaj po jednym klawiszu. Większość poleceń nie wymaga Enter.
 Polecenia zależą od funkcji obsługiwanych przez podłączone radio.
@@ -24,27 +27,28 @@ a          Wzmocnienie AF
 b          Wybór pasma
 e          Nowa częstotliwość w MHz; wpisz np. 7.103, potem Enter
 f          Otwórz Filtry
-g          SWR: g mierzy raz i wraca do poziomu głównego; h pomoc; q anuluje. Najpierw podłącz antenę.
+g          SWR: g mierzy raz i wraca do poziomu głównego; h pomoc. Enter wychodzi bez pomiaru. Najpierw podłącz antenę.
 h          Pomoc
-i          Wprowadzanie tonu/kodu (CTCSS/DCS, jeśli obsługiwane); h: pomoc
+i          Wprowadzanie tonu/kodu (CTCSS/DCS, jeśli obsługiwane); h: pomoc. Puste Enter przy wpisywaniu lub Enter przy TX/Oba anuluje.
 m          Wybór emisji
-o          Przesunięcie: o przełącza Odbiór i Nadawanie. c zeruje oba; v sprawdza oba; h pomaga; q zachowuje i wraca.
-p          Przedwzmacniacz: odczytuje stan; kropka dalej, przecinek wstecz; q kończy.
+o          Przesunięcie: o przełącza Odbiór i Nadawanie. c zeruje oba; v sprawdza oba; h pomaga; Enter zachowuje i wraca.
+p          Przedwzmacniacz
 q          Zakończ YAC
 r          Wzmocnienie RF; blokada szumów w FM
 s          Otwórz Ustawienia
-u          Tłumik: odczytuje stan; kropka dalej, przecinek wstecz; q kończy.
+u          Tłumik
 v          Sprawdź tłumik, przedwzmacniacz, moc i obsługiwany tuner
 w          Gdzie jestem? Siła sygnału, częstotliwość i emisja
-z          Zaokrąglij częstotliwość do najbliższego kiloherca
+y          Otwórz Pamięci. q otwiera Zakładki.
+z          Zaokrąglij częstotliwość do najbliższej wielokrotności 500 Hz
 Kropka     Zwiększ częstotliwość o ustawiony krok
 Przecinek  Zmniejsz częstotliwość o ustawiony krok
 
 USTAWIENIA — najpierw naciśnij s
 s potem p  Wpisz moc wyjściową i Enter. Puste pole anuluje.
-s potem r  Region: wejście odczytuje; r przełącza 1, 2, 3 i zapisuje. q do Ustawień.
-s potem s  Krok dla bieżącej emisji w hercach; wpisz wartość, potem Enter
-s potem t  Tuner: odczyt stanu; kropka następny, przecinek poprzedni; q wraca do Ustawień.
+s potem r   Region
+s potem s  Krok dla bieżącej emisji w hercach. Enter zapisuje wartość. Puste Enter anuluje.
+s potem t   Tuner
 s potem v  Wybierz VFO A/B lub Main/Sub, jeśli obsługiwane
 q          Opuść Ustawienia
 
@@ -60,12 +64,12 @@ na obu końcach; Yaesu działa zgodnie z zachowaniem radia.
 Na górnej granicy użyj przecinka w dół lub e, aby wpisać częstotliwość.
 
 PODCZAS USTAWIANIA PRZESUNIĘCIA
-o          Przesunięcie: o przełącza Odbiór i Nadawanie. c zeruje oba; v sprawdza oba; h pomaga; q zachowuje i wraca.
+o          Przesunięcie: o przełącza Odbiór i Nadawanie. c zeruje oba; v sprawdza oba; h pomaga; Enter zachowuje i wraca.
 Kropka     Dodaj 10 herców
 Przecinek  Odejmij 10 herców
-Otwarcie wybiera Odbiór i podaje wskazówkę bez zmiany radia. Kropka dodaje 10 herców; przecinek odejmuje. Tylko c zeruje oba przesunięcia. v odczytuje obie czynne wartości; nieaktywna strona podaje 0. q zachowuje bieżące ustawienia.
+Otwarcie wybiera Odbiór bez zmiany radia. Kropka lub strzałka w górę dodaje 10 herców. Przecinek lub strzałka w dół odejmuje. Tylko c zeruje oba przesunięcia. v odczytuje obie czynne wartości; nieaktywna strona podaje 0. Enter zachowuje bieżące ustawienia.
 
-q          Wróć do poziomu głównego
+Enter      Wróć do poziomu głównego
 
 
 UWAGI
@@ -77,7 +81,7 @@ Moc: ustawione waty dla Yaesu/Kenwood; względny procent dla Icom.
 Nieznany: ustawienie nieczytelne. Nieobsługiwane tunery są pomijane.
 Lista zawiera tylko wdrożone polecenia. h: szczegółowa pomoc.
 
-a reguluje wzmocnienie AF. r reguluje blokadę szumów w FM, w innych trybach wzmocnienie RF. Początek od bieżącej wartości radia, w zaokrąglonych procentach. Kropka zwiększa; przecinek zmniejsza. W regulacji AF lub RF klawisz s pyta o krok w punktach procentowych (od 1 do 100). Enter zapisuje go do natychmiastowego użycia. Pusty Enter lub q i Enter anuluje. Domyślnie 6 dla AF i 5 dla RF. Blokada szumów ma stały krok. Bez zapętlania na krańcach. q wychodzi i zachowuje wartość. Inny klawisz polecenia uruchamia to polecenie.
+a reguluje wzmocnienie AF. r reguluje blokadę szumów w FM, w innych trybach wzmocnienie RF. Początek od bieżącej wartości radia, w zaokrąglonych procentach. Kropka zwiększa; przecinek zmniejsza. W regulacji AF lub RF klawisz s pyta o krok w punktach procentowych (od 1 do 100). Enter zapisuje go do natychmiastowego użycia. Puste Enter anuluje wpisywanie kroku. Domyślnie 6 dla AF i 5 dla RF. Blokada szumów ma stały krok. Bez zapętlania na krańcach. Enter zamyka regulację i zachowuje wartość. Inny klawisz polecenia uruchamia to polecenie.
 
 Pole mocy: całe waty; h i Enter daje pomoc; puste Enter anuluje. Waty dla Icom są szacowane i przeliczane na procent; v podaje procent. Po udanym zapisie i odczycie pojawia się potwierdzenie wpisanej wartości, na przykład 33W Ustawiono. Potwierdza ono żądane ustawienie, a nie zmierzoną moc wyjściową. Przed v opuść Ustawienia przez q.
 
@@ -104,22 +108,24 @@ Weryfikacja filtrów: f v odczytuje z radia włączone przełączane filtry dla 
 
 Przegląd przez kolejne v: pierwsze v podaje włączone filtry. Następne kolejne v pokazują po jednym obsługiwanym filtrze, również wyłączonym lub o nieznanym stanie, potem wracają do podsumowania. Stan jest odczytywany na bieżąco. Inne polecenie lub zmiana trybu/odbiornika rozpoczyna od podsumowania. q opuszcza menu filtrów; podczas regulacji pierwsze q wraca do menu filtrów. Główne v pozostaje bez zmian.
 
-s potem m  Wzmocnienie mikrofonu bieżącej emisji: kropka/przecinek regulują; v odczyt; h pomoc emisji; Spacja opcjonalne przygotowanie ALC, jeśli dostępne; q zachowuje wartość. Ręczne PTT.
+s potem m  Wzmocnienie mikrofonu bieżącej emisji: kropka/przecinek regulują; v odczyt; h pomoc emisji; Spacja otwiera opcjonalne przygotowanie ALC. n anuluje przygotowanie. Enter zachowuje wartość. Ręczne PTT.
 
-s potem a  Odczytaj AGC bez zmiany; powtarzaj a dla następnego ustawienia. Odczyt sprawdzany. q ogłasza Gotowe. s h daje pomoc.
+s potem a   AGC
 
-s potem e  Procesor: otwiera bez zmian; e przełącza; kropka/przecinek gdy włączony. Kenwood i/o Wejście/Wyjście. n anuluje i przywraca; q zachowuje; h pomaga.
+s potem e  Procesor: otwiera bez zmian; e przełącza; kropka/przecinek gdy włączony. Kenwood i/o Wejście/Wyjście. Spacja otwiera przygotowanie miernika. n je anuluje. W regulacji n anuluje i przywraca, a Enter zachowuje ustawienie. h pomaga.
 
-Nowe funkcje: l split/przemiennik; kolejne w pokazuje RX/TX i ton; x anteny (x główna, r odbiorcza, h pomoc, q Wstecz); t strojenie wybranym tunerem. d dekodery: c CW, r RTTY, a audio odbioru, h pomoc, q Wstecz. W dekoderze: s start/stop, v tekst, przecinek/kropka historia, n usuń; q pozostawia odbiór. Audio: kropka/przecinek urządzenia, c kanał, v poziom, Enter zapisz, q Wstecz. CW z audio jest eksperymentalne; przeczytaj pomoc.
+Nowe funkcje: l split/przemiennik; kolejne w pokazuje RX/TX i ton; x anteny (x główna, r odbiorcza, h pomoc, q Wstecz); t strojenie wybranym tunerem. d dekodery: c CW, r RTTY, a audio odbioru, h pomoc, q Wstecz. W dekoderze: s start/stop, v tekst, przecinek/kropka historia, n usuń; q pozostawia odbiór. d a otwiera ustawienia audio. Strzałka w dół lub przecinek przełącza między Odbiorem, Odtwarzaniem i Poziomem TX. Enter otwiera opcję. r otwiera Odbiór, p Odtwarzanie, a d Poziom TX. Tam c zmienia poziom, t nadaje próbę, a x ją kończy. Enter na liście lub w Poziomie TX pyta o zapis. y zapisuje, n porzuca zmiany. Oba klawisze wracają do dekoderów. CW z audio jest eksperymentalne; przeczytaj pomoc.
 
 s b: h Pomoc; b Mowa i brajl; r Tylko brajl; s Tylko mowa; q Wstecz. Każdy wybór działa od razu i zapisuje się na kolejne uruchomienia. r wycisza Speakup, zachowując brajl na wejściu i wyjściu. b lub s przywraca mowę. Podłączona linijka brajlowska pozostaje dostępna w każdym trybie. q wraca, zachowując wybór.
-s l: h Pomoc; . zwiększa; , zmniejsza; q Wstecz. r Tempo; v Głośność; p Wysokość; u Interpunkcja; t Test; d Domyślne. Zmiany działają i zapisują się natychmiast.
-s o: Automatyczne zasilanie radia. Otwiera zapisaną opcję. o lub kropka wybiera następną; przecinek poprzednią. h Pomoc; q Wstecz.
+s l: Wybierz głos. Enter odtwarza próbkę. y zachowuje odsłuchany głos. n wraca do wyboru. b wychodzi i zachowuje zapisany głos. Przy pierwszym uruchomieniu q opuszcza wybór głosu i kontynuuje konfigurację. m otwiera Więcej głosów. b wraca do zainstalowanych głosów z listy lub pytania o pobranie. s otwiera wybór mówcy. b wraca w trybie normalnym, a q podczas pierwszego uruchomienia.
+s o: Automatic radio power.
 h Pomoc; r Tempo; v Głośność; p Wysokość; u Interpunkcja; . zwiększa; , zmniejsza; t Test; d Domyślne; q Wstecz. Każda zmiana działa i zapisuje się natychmiast. Na początku wybrane jest tempo. Tempo i wysokość: 0 do 9; głośność: 1 do 9. Interpunkcja: Brak, Niektóre, Większość lub Wszystkie. q zachowuje zmiany. d od razu przywraca wartości YAC: tempo 2, głośność 5, wysokość 5, Niektóre znaki. t pokazuje zdanie testowe z obecnymi ustawieniami. Głośność systemu, brajl i inne ustawienia Speakup pozostają bez zmian.
 
-s u: Aktualizacja YAC. Wyświetla pomoc i Szukam. Brak internetu lub Brak zmian wraca do Ustawień. Nowa wersja pyta Opis Y/N?, potem Update Y/N?. y potwierdza; n pomija opis lub odmawia instalacji; q wraca. Przy długim opisie Spacja przechodzi dalej, q opuszcza opis.
+s u: Aktualizacja YAC. Ogłasza Szukam. Brak internetu lub aktualizacji powoduje powrót do poziomu głównego. Nowa wersja pyta Opis Y/N?, potem Update Y/N?. y potwierdza; n pomija opis lub odmawia instalacji. b anuluje sprawdzanie lub pytanie. Przy długim opisie Spacja przechodzi dalej, a b wraca do pytania o aktualizację.
 
-s w: Konfiguracja Wi-Fi jest dostępna tylko w obrazie Raspberry Pi. Tutaj użyj ustawień Wi-Fi systemu. Konfiguracja Wi-Fi: kraj, nazwa sieci i hasło. Ctrl+C anuluje wpisywanie; interpunkcja i litery poleceń są zwykłymi znakami.
+s c: Zmień hasło systemowe w obrazie Raspberry Pi. Przy pierwszym pytaniu n anuluje.
+
+s w: Konfiguracja Wi-Fi jest dostępna tylko w obrazie Raspberry Pi. Tutaj użyj ustawień Wi-Fi systemu. Konfiguracja Wi-Fi: kraj, nazwa sieci i hasło. Puste Enter przy nazwie sieci anuluje. Enter przy haśle otwiera pytanie. Litery i interpunkcja są zwykłymi znakami. Przy Połączyć Y/N? n anuluje i wraca do poziomu głównego. Naciśnij s w, aby zacząć od nowa.
 
 s i: Informacje o radiu. Identyfikacja i połączenie, jedna wartość w wierszu. i ponowny odczyt; h pomoc; q powrót do Ustawień. Bez zmian ustawień.
 

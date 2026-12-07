@@ -1,17 +1,16 @@
 Hilfe: WLAN-Einrichtung
 
-WLAN einrichten: s w im Hauptmenü. Erst die y bestätigt den Verbindungsversuch.
+WLAN einrichten: s w im Hauptmenü. y bestätigt den Verbindungsversuch.
 
-Abgebrochen: Eingabe abgebrochen oder Netzwerkname leer. Eingegebene Daten werden verworfen; zurück zu Einstellungen. Dort w oder im Hauptmenü s w wiederholen.
+Abgebrochen: Eingabe abgebrochen oder Netzwerkname leer. Eingegebene Daten werden verworfen; zurück zur Hauptebene. Zum Wiederholen s w drücken.
 Land: Zweibuchstabigen Code eingeben. UK wird als GB akzeptiert. Leeres Enter behält das aktuelle Land, falls vorhanden.
 y: Bei Bestätigung verbinden und speichern. Bis dahin lassen Abbruch oder ungültige Eingabe die Verbindung unverändert.
 Netzwerkname: Exakte SSID eingeben, 1 bis 32 UTF-8-Bytes ohne Steuerzeichen. Leeres Enter bricht ab.
 Passwort: Eingabe verborgen; Speakup-Tastenecho vorübergehend aus und danach wiederhergestellt. Leer bedeutet offenes Netz, keinen Abbruch. h, q, Leerzeichen und Satzzeichen sind in Netzwerkname und Passwort normale Zeichen.
-Strg+C: In jedem Feld abbrechen. Bei Bestätigung bricht auch q ab.
-Ungültig: Eingabe nicht akzeptiert. Anfrage endet; eingegebene Daten werden verworfen. Hauptebene zu Einstellungen; w mit gültigen Daten wiederholen.
+Zum Abbrechen den Netzwerknamen leer lassen und Enter drücken. Beim Passwort Enter und bei Verbinden Y/N? n drücken.
+Ungültig: Ein ungültiges Feld beendet die Einrichtung. Eine unbelegte Taste lässt die Bestätigung offen.
 Verbinden: Verbindung läuft; kann zwei Minuten dauern.
 Verbunden: WLAN verbunden und gespeichert; Internetzugang ist damit nicht bestätigt.
-e: Bei Bestätigung zurück zu den Eingabefeldern.
 h: Beim Land h und Enter, bei Bestätigung h für Hilfe. Danach zurück zur gleichen Abfrage.
 
 WLAN-Einrichtung nicht verfügbar. Abbild-Helfer, Rechte und NetworkManager prüfen.
@@ -20,7 +19,7 @@ WLAN-Land konnte nicht eingestellt werden.
 Netzwerk nicht gefunden. Genaue SSID, Router und Signal prüfen.
 Verbindung fehlgeschlagen. Passwort und Signal prüfen. Das bisherige gespeicherte Netzwerk bleibt erhalten.
 Private Passworteingabe konnte nicht vorbereitet werden. Es wurde kein Passwort abgefragt.
-Bei Verbinden Y/N? verbindet y mit den eingegebenen Daten und speichert sie. n kehrt zur Eingabe zurück; q bricht ohne Verbindung ab.
+Bei Verbinden Y/N? verbindet y mit den eingegebenen Daten und speichert sie. n bricht ab und kehrt zur Hauptebene zurück. Für einen neuen Versuch s w drücken.
 
 ***
 Ende der Hilfe

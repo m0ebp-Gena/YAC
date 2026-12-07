@@ -1,0 +1,13 @@
+Transmit monitor help
+
+n toggles the transmit monitor.
+Full stop raises the level. Comma lowers it.
+Adjust the level while the monitor is on.
+Enter returns to Top Level and keeps the setting.
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Q and unmapped keys report Invalid.
+
+***
+End of help
+***

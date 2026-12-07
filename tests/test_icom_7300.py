@@ -182,9 +182,10 @@ class Icom7300Tests(unittest.TestCase):
 
     def test_rounding_preserves_offsets_and_enable_states(self):
         for radio, serial in self.radios():
-            for hz, expected in [(7159123,7159000),(7159500,7160000)]:
+            for hz, expected in [(7_159_249, 7_159_000), (7_159_250, 7_159_500),
+                                 (7_159_500, 7_159_500), (7_159_750, 7_160_000)]:
                 serial.frequencies[0] = hz
-                self.assertEqual(round(float(yac._round_frequency_to_khz(ROOT, radio, 'en'))*1e6), expected)
+                self.assertEqual(round(float(yac._round_frequency_to_500_hz(ROOT, radio, 'en'))*1e6), expected)
                 self.assertEqual((serial.offset,serial.rit,serial.xit),(40,True,True))
 
     def test_offsets_receive_transmit_and_clear(self):
@@ -224,8 +225,8 @@ class Icom7300Tests(unittest.TestCase):
 
     def test_keyboard_loop_uses_new_radio_controls(self):
         for radio, serial in self.radios():
-            keys = iter(['w', 'e', '.', ',', 'm', '.', 'q', 'b', '.', 'q',
-                         'o', '.', 'o', ',', 'o', '.', 'q', 'z', 's', 's', 'v', 'v', 'v', 'q', 'q', 'q', 'y'])
+            keys = iter(['w', 'e', '.', ',', 'm', '.', '\r', 'b', '.', '\r',
+                         'o', '.', 'o', ',', 'o', '.', '\r', 'z', 's', 's', 's', 'v', '.', '\r', 's', 'v', ',', '\r', 'q', 'y'])
             output = io.StringIO()
             with patch.object(yac, 'connect_radio', return_value=radio), \
                  patch.object(yac, '_read_settings', return_value={'call':'test','lang':'en'}), \

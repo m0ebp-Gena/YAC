@@ -19,7 +19,7 @@ def get_help(root: Path, language: str, help_id: str = "h001") -> str:
 
 
 def show_paged(root, language, text, read_key, *, page_lines=None, columns=None):
-    """Short text returns directly; Space advances long text and q leaves it."""
+    """Show text one page at a time. Space advances and b goes back."""
     size = shutil.get_terminal_size((80, 24))
     width = max(1, columns or size.columns)
     height = max(1, page_lines or size.lines - 4)
@@ -35,7 +35,7 @@ def show_paged(root, language, text, read_key, *, page_lines=None, columns=None)
             chat_int.show_response(chat_int.label(root, language, 'l362'))
             while True:
                 key = read_key().casefold()
-                if key in {'q', '\x03', '\x04'}:
+                if key in {'b', '\x03', '\x04'}:
                     return
                 if key == ' ':
                     break

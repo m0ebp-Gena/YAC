@@ -1,26 +1,41 @@
-Pomoc dotycząca odbioru FT8 i FT4
+Pomoc dla FT8 i FT4
 
-Wybierz wejście radia w konfiguracji dźwięku odbiorczego. W systemach
-Linux i Mac YAC wybiera urządzenie tylko do odtwarzania, jeśli nie
-ustawiono wyjścia. Wymagany jest lokator.
+Odbiór
 
-Po otwarciu YAC ustawia domyślną częstotliwość trybu w bieżącym paśmie
-i zaczyna dekodowanie. Jeśli nie ma nastawy, użyj e do strojenia i s do startu.
+Zainstaluj pakiet Nexus przez s u. Zapisz urządzenia odbioru i odtwarzania przez d a.
 
-Przy odczycie komunikatów z prawidłowym lokatorem każdy tryb filtra podaje szacowaną odległość.
+Po otwarciu YAC ustawia częstotliwość dla bieżącego pasma i zaczyna dekodowanie.
+Jeśli brak ustawionej częstotliwości, dostrój klawiszem e i uruchom dekodowanie klawiszem s.
 
-b) Pasmo. Ustaw częstotliwość odbioru wybranego trybu cyfrowego.
-d) Tryb cyfrowy. Wybierz FT8 lub FT4.
-e) Wprowadź częstotliwość w MHz.
-f) Filtruj zdekodowane komunikaty.
-m) Wybierz tryb pracy radia.
+Częstotliwości domyślne ustawiają częstotliwość i tryb USB danych lub USB w radiu bez osobnego trybu danych.
+d) Wybierz FT8 lub FT4 i ustaw częstotliwość dla tego trybu na bieżącym paśmie.
+g) Zmień pasmo i ustaw częstotliwość dla FT8 lub FT4.
+Klawisze od 1 do 9 oraz 0 wybierają kolejno 160, 80, 60, 40, 30, 20, 17, 15, 12 i 10 metrów.
+e) Wprowadź własną częstotliwość w MHz.
+
 s) Rozpocznij lub zatrzymaj dekodowanie.
-v) Odczytaj najnowszy komunikat.
-w) Gdzie jestem? Odczytaj sygnał, częstotliwość i tryb.
-Przecinek) Odczytaj poprzedni komunikat.
-Kropka) Odczytaj następny komunikat.
-c) Usuń wyniki.
-q) Zatrzymaj dekodowanie i wróć. Tryb i wyniki pozostają do końca tej sesji YAC.
+f) Filtruj wyniki.
+c) Wyczyść wyniki.
+v) Odczytaj najnowszy skrócony wynik.
+Przecinek / strzałka w dół) Poprzedni skrócony wynik.
+Kropka / strzałka w górę) Następny skrócony wynik.
+t) Odczytaj pełny wynik bez zmiany pozycji.
+w) Odczytaj sygnał, częstotliwość i tryb radia.
+b) Zatrzymaj dekodowanie i wróć do poziomu głównego.
+
+Skrócone wyniki pokazują prefiks kraju oraz znak + lub - przy poziomie sygnału.
+Pełny wynik zawiera oryginalną wiadomość, czas UTC, tryb, pełną nazwę kraju,
+częstotliwość radia i odległość, jeśli są dostępne.
+
+x) Zatrzymaj nadawanie FT8/FT4 w silniku.
+
+Nadawanie
+
+k) Wywołaj CQ do dwóch razy. x kończy.
+
+r) Czekaj na pasujące CQ i spróbuj jednej łączności. Używa zapisanego poziomu. Nexus steruje radiem do końca próby. x kończy.
+
+YAC kończy po dwóch wywołaniach bez odpowiedzi lub gdy stacja odpowie komuś innemu.
 
 ***
 Koniec pomocy

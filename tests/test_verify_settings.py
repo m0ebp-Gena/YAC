@@ -62,7 +62,7 @@ class VerifySettingsTests(unittest.TestCase):
 
     def test_keyboard_routes_top_level_and_settings_keys(self):
         radio = create_dummy_radio()
-        keys = iter(['v','p','p','p','q','u','u','q','s','t','.','.','q','q','v','q', 'y'])
+        keys = iter(['v','p','.','up','\r','u','up','\r','s','t','.','.','\r','v','q', 'y'])
         output = io.StringIO()
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call':'test','lang':'en'}), \
@@ -70,13 +70,13 @@ class VerifySettingsTests(unittest.TestCase):
             self.assertEqual(yac.main([]), 0)
         self.assertIn('ATT 6 dB, preamp 2, Power 20 W, tuner external', output.getvalue())
 
-    def test_tuner_q_returns_to_settings_before_power_and_top_level(self):
+    def test_settings_and_tuner_q_return_to_top_level(self):
         radio = create_dummy_radio()
-        keys = iter(['s','t','q','p','q','q','y'])
+        keys = iter(['s','b','s','t','\r','s','p','q','y'])
         output = io.StringIO()
         def power_edit(*args):
             self.assertIn('Done', output.getvalue())
-            self.assertNotIn('Top Level', output.getvalue())
+            self.assertEqual(output.getvalue().count('Top Level'), 2)
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call':'test','lang':'en'}), \
              patch.object(lang_sel, 'read_key', side_effect=lambda: next(keys)), \

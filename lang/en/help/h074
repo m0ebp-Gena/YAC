@@ -1,26 +1,41 @@
-Help for FT8 and FT4 reception
+Help for FT8 and FT4
 
-Choose the radio input in Receive Audio Setup. On Linux and Mac, YAC
-selects a playback-only device when none is configured. A grid locator
-is required.
+Receiving
 
-Opening tunes to the selected mode’s preset on the current band and
-starts decoding. If there is no preset, use e to tune and s to start.
+Install the Nexus bundle with s u. Save receive and playback devices with d a.
 
-Reviewed messages with a usable locator include an estimated distance in every filter mode.
+Opening tunes to the band preset and starts decoding.
+If there’s no preset, press e to tune, then s to start.
 
-b) Band. Tune to the selected digital mode’s receive frequency.
-d) Digital Mode. Select FT8 or FT4.
-e) Enter a frequency in MHz.
-f) Filter decoded messages.
-m) Select the radio mode.
+Presets set the frequency and select USB data mode, or USB where there is no separate data mode.
+d) Select FT8 or FT4 and tune to its preset on this band.
+g) Go to Band and tune to the FT8 or FT4 preset.
+Digits 1 through 9 and 0 select 160, 80, 60, 40, 30, 20, 17, 15, 12 and 10 metres in that order.
+e) Enter a custom frequency in MHz.
+
 s) Start or stop decoding.
-v) Read the latest message.
-w) Where am I? Read signal, frequency and mode.
-Comma) Read the previous message.
-Full stop) Read the next message.
-c) Clear the results.
-q) Stop decoding and return. The selected mode and results stay for this YAC session.
+f) Filter results.
+c) Clear results.
+v) Read the latest short result.
+Comma / Down Arrow) Previous short result.
+Full stop / Up Arrow) Next short result.
+t) Read the full result without moving.
+w) Read signal, frequency and radio mode.
+b) Stop decoding and return to Top Level.
+
+Short results use a country prefix and + or - for signal.
+The full result gives the original message, UTC time, mode,
+full country name, dial frequency and distance when available.
+
+x) Stop FT8/FT4 transmission in the engine.
+
+Transmitting
+
+k) Call CQ up to twice. Press x to stop.
+
+r) Wait for a matching CQ and attempt one contact. Uses the saved playback drive. Nexus controls the radio until the attempt ends. Press x to stop.
+
+YAC stops after two unanswered calls or if the station answers someone else.
 
 ***
 End of help

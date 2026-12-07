@@ -14,11 +14,60 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class NexusAudioChannelTests(unittest.TestCase):
+    def test_linux_x64_bundled_engine_supports_wspr_and_replaces_legacy_ft(self):
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(nexus_ft8, 'engine_target', return_value='linux-x86_64'),
+        ):
+            root = Path(temporary)
+            legacy = root / nexus_ft8.downloaded_engine('linux-x86_64')
+            legacy.parent.mkdir(parents=True)
+            legacy.touch()
+            bundled = root / nexus_ft8.LINUX_X86_64_ENGINE
+            self.assertEqual(nexus_ft8.configured_engine(root, {}), legacy)
+            self.assertEqual(nexus_ft8.wspr_engine(root), bundled)
+            self.assertFalse(bundled.is_file())
+            bundled.parent.mkdir(parents=True)
+            bundled.touch()
+            self.assertEqual(nexus_ft8.configured_engine(root, {}), bundled)
+            self.assertEqual(nexus_ft8.wspr_engine(root), bundled)
+            self.assertEqual(nexus_ft8.configured_engine(root, {'ft_engine': str(legacy)}), legacy)
+
+    def test_linux_arm64_keeps_older_ft_only_bundle_out_of_wspr(self):
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(nexus_ft8, 'engine_target', return_value='linux-arm64'),
+        ):
+            root = Path(temporary)
+            legacy = root / nexus_ft8.LINUX_ARM64_ENGINE
+            legacy.parent.mkdir(parents=True)
+            legacy.touch()
+            wspr = root / nexus_ft8.LINUX_ARM64_WSPR_ENGINE
+            self.assertEqual(nexus_ft8.configured_engine(root, {}), legacy)
+            self.assertEqual(nexus_ft8.wspr_engine(root), wspr)
+            self.assertFalse(wspr.is_file())
+            wspr.parent.mkdir(parents=True)
+            wspr.touch()
+            self.assertEqual(nexus_ft8.configured_engine(root, {}), wspr)
+
+    def test_halt_requires_engine_acknowledgement_and_keeps_receiver_open(self):
+        receiver = nexus_ft8.NexusReceive(Mock(), ROOT, 'Radio', 'Speakers', 'N0CALL', 'IO91')
+        receiver.control_port = 12345
+        receiver.process = Mock()
+        receiver.process.poll.return_value = None
+        with patch.object(nexus_ft8, 'control', side_effect=[b'OK\n', b'ERR\n']) as control:
+            receiver.halt_tx()
+            control.assert_called_once_with(12345, 'HALT_TX')
+            with self.assertRaises(RuntimeError):
+                receiver.halt_tx()
+        receiver.process.terminate.assert_not_called()
+
     def test_macos_arm64_uses_engine_input_and_excludes_radio_playback(self):
         app = Mock()
         app._read_label.return_value = 'Decoder Started'
         app._read_settings.return_value = {
             'ft_audio_input': 'USB Audio Device', 'call': 'N0CALL', 'ft_grid': 'IO91',
+            'ft_audio_output': 'MacBook Air Speakers',
             'ft_distance': '300', 'ft_distance_unit': 'mi',
         }
         with tempfile.TemporaryDirectory() as temporary:
@@ -29,10 +78,7 @@ class NexusAudioChannelTests(unittest.TestCase):
             manager = DecoderManager(app, root, SimpleNamespace(model_id='demo'), 'en')
             with patch.object(nexus_ft8.sys, 'platform', 'darwin'), \
                  patch.object(nexus_ft8.platform, 'machine', return_value='arm64'), \
-                 patch.object(nexus_ft8, 'audio_devices', side_effect=[
-                     ['USB Audio Device', 'MacBook Air Microphone'],
-                     ['USB Audio Device', 'MacBook Air Speakers'],
-                 ]), patch.object(nexus_ft8, 'NexusReceive') as receiver:
+                 patch.object(nexus_ft8, 'NexusReceive') as receiver:
                 self.assertEqual(manager.start('f'), 'Decoder Started')
                 self.assertEqual(receiver.call_args.args[1:4],
                                  (engine, 'USB Audio Device', 'MacBook Air Speakers'))
@@ -44,6 +90,7 @@ class NexusAudioChannelTests(unittest.TestCase):
         app._read_label.return_value = 'Decoder Started'
         app._read_settings.return_value = {
             'ft_audio_input': 'plughw:CARD=Device,DEV=0',
+            'ft_audio_output': 'plughw:CARD=Headphones,DEV=0',
             'call': 'N0CALL', 'ft_grid': 'IO91',
         }
         with tempfile.TemporaryDirectory() as temporary:
@@ -54,10 +101,6 @@ class NexusAudioChannelTests(unittest.TestCase):
             manager = DecoderManager(app, root, SimpleNamespace(model_id='demo'), 'en')
             with patch('modules.decoder_control.sys.platform', 'linux'), \
                  patch('modules.nexus_ft8.platform.machine', return_value='aarch64'), \
-                 patch.object(nexus_ft8, 'audio_devices', side_effect=[
-                     ['plughw:CARD=Device,DEV=0'],
-                     ['plughw:CARD=Device,DEV=1', 'default', 'plughw:CARD=Headphones,DEV=0'],
-                 ]), \
                  patch.object(nexus_ft8, 'NexusReceive') as receiver:
                 self.assertEqual(manager.start('f'), 'Decoder Started')
                 self.assertEqual(receiver.call_args.args[1], engine)
@@ -69,9 +112,10 @@ class NexusAudioChannelTests(unittest.TestCase):
                     'call': 'N0CALL', 'ft_grid': 'IO91', 'cw_audio_channel': '2'}
         manager = DecoderManager(yac, ROOT, SimpleNamespace(model_id='demo'), 'en')
         with patch('modules.decoder_control.sys.platform', 'linux'), \
+             patch.object(nexus_ft8.platform, 'machine', return_value='x86_64'), \
              patch.object(yac, '_read_settings', return_value=settings), \
              patch.object(nexus_ft8, 'NexusReceive') as receiver:
-            self.assertEqual(manager.start('f'), 'Audio input not set')
+            self.assertEqual(manager.start('f'), 'Save receive and playback devices with d a.')
             receiver.assert_not_called()
 
             settings['ft_audio_input'] = 'plughw:CARD=CODEC,DEV=0'
@@ -90,6 +134,7 @@ class NexusAudioChannelTests(unittest.TestCase):
             with self.subTest(channel=channel):
                 manager = DecoderManager(yac, ROOT, SimpleNamespace(model_id='demo'), 'en')
                 with patch('modules.decoder_control.sys.platform', 'win32'), \
+                     patch.object(nexus_ft8.platform, 'machine', return_value='AMD64'), \
                      patch.dict('sys.modules', sounddevice=Mock()), \
                      patch.object(yac, '_read_settings', return_value=dict(settings, cw_audio_channel=str(channel))), \
                      patch('modules.audio_setup.resolve', return_value=device), \
@@ -99,7 +144,7 @@ class NexusAudioChannelTests(unittest.TestCase):
                         self.assertEqual(receiver.call_args.kwargs['input_channel'], channel)
                         receiver.return_value.start.assert_called_once()
                     else:
-                        self.assertEqual(manager.start('f'), 'Saved audio channel unavailable')
+                        self.assertEqual(manager.start('f'), 'Save receive and playback devices with d a.')
                         receiver.assert_not_called()
 
     def test_old_engine_refuses_channel_selection_before_capture(self):

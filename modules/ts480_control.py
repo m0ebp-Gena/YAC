@@ -29,14 +29,15 @@ def vfo(yac, radio):
     return match.group(1) if match else None
 
 
-def select_vfo(yac, root, radio, language):
+def select_vfo(yac, root, radio, language, *, target=None):
     if variant(yac, radio) is None:
         return yac._read_label(root, language, 'l129', 'Not supported')
     current = vfo(yac, radio)
     if current is None:
         return yac._radio_error(root, radio, language)
     spec = profile(yac, radio)
-    target = '1' if current == '0' else '0'
+    if target is None:
+        target = '1' if current == '0' else '0'
     # FR selects the receive VFO. Preserve FT (transmit VFO) and split state.
     yac._cat_exchange(radio, spec['vfo_set'].format(value=target))
     if vfo(yac, radio) != target:

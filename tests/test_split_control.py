@@ -174,9 +174,11 @@ class SplitTests(unittest.TestCase):
             civ=Civ()
             output=io.StringIO()
             with patch.object(yac,'_civ_exchange',side_effect=civ.exchange), patch.object(yac,'_civ_send',side_effect=civ.send), \
-                 patch('builtins.input',return_value=entered), redirect_stdout(output):
+                 patch('builtins.input',side_effect=[entered, ''] if entered else ['']), redirect_stdout(output):
                 split.control(yac,ROOT,civ.radio,'en',iter(['l']).__next__)
-            self.assertIn('Done',output.getvalue())
+            self.assertIn('Top Level',output.getvalue())
+            if entered == 'q':
+                self.assertIn('Invalid',output.getvalue())
             self.assertEqual(civ.sent,[])
         civ=Civ(fm=True)
         output=io.StringIO()

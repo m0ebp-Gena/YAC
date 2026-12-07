@@ -4,7 +4,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import yac
 from modules import filter_control, setting_selector, speech_processor, split_control
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class ControlEntryTests(unittest.TestCase):
     def test_filter_entry_reentry_preserves_on_and_off_states(self):
-        cases = [('a', 'auto_notch', '1'), ('b', 'noise_blanker', '1'),
+        cases = [('a', 'auto_notch', '1'), ('k', 'noise_blanker', '1'),
                  ('n', 'manual_notch', '001'), ('r', 'noise_reduction', '1'),
                  ('c', 'contour', '0001')]
         for key, field, enabled in cases:
@@ -34,7 +34,7 @@ class ControlEntryTests(unittest.TestCase):
                     def exchange(radio, command):
                         commands.append(command)
                         return original(radio, command)
-                    keys = iter([key, 'q', key, 'q', 'q'])
+                    keys = iter([key, '\r', key, '\r', 'b'])
                     with patch.object(yac, '_cat_exchange', side_effect=exchange), \
                          patch('modules.verify_settings._write') as setter, \
                          redirect_stdout(io.StringIO()) as output:
@@ -45,20 +45,28 @@ class ControlEntryTests(unittest.TestCase):
                     if not on:
                         self.assertFalse(set(commands) & {'NL0;', 'RL0;', 'BP01;', 'CO01;'}, commands)
 
-    def test_preamp_and_attenuator_entry_do_not_cycle(self):
+    def test_preamp_applies_only_on_enter_and_attenuator_entry_is_read_only(self):
         radio = create_dummy_radio()
-        keys = iter(['p', 'q', 'u', 'q', 'q', 'y'])
+        def next_key():
+            for key in ('p', '.', 'up'):
+                yield key
+                self.assertEqual(radio.serial.preamp, '0')
+            yield '\r'
+            self.assertEqual(radio.serial.preamp, '2')
+            yield from ('u', 'q', '\r', 'q', 'y')
+        keys = next_key()
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call':'test','lang':'en'}), \
              patch.object(yac.lang_sel, 'read_key', side_effect=keys.__next__), \
-             patch.object(yac.verify_settings, 'cycle') as cycle, redirect_stdout(io.StringIO()):
+             redirect_stdout(io.StringIO()) as output:
             self.assertEqual(yac.main([]), 0)
-        cycle.assert_not_called()
+        self.assertEqual(radio.serial.preamp, '2')
+        self.assertIn('preamp 1\npreamp 2', output.getvalue())
 
     def test_vfo_entry_is_read_only_and_reports_unknown_without_selecting(self):
         radio = SimpleNamespace(protocol='CI-V', civ_address=0x94, model_id='IC-7300')
         with patch.object(yac, '_icom_select_vfo') as select, redirect_stdout(io.StringIO()) as output:
-            setting_selector.vfo(yac, ROOT, radio, 'en', iter(['q']).__next__, SimpleNamespace(lost=False))
+            setting_selector.vfo(yac, ROOT, radio, 'en', iter(['\r']).__next__, SimpleNamespace(lost=False))
         select.assert_not_called()
         self.assertIn('Unknown', output.getvalue())
 
@@ -70,7 +78,7 @@ class ControlEntryTests(unittest.TestCase):
         with patch.object(yac, '_cat_exchange', side_effect=exchange), \
              patch.object(speech_processor, 'set_status') as setter, \
              redirect_stdout(io.StringIO()) as output:
-            speech_processor.control(yac, ROOT, radio, 'en', iter(['q']).__next__, SimpleNamespace(lost=False))
+            speech_processor.control(yac, ROOT, radio, 'en', iter(['\r']).__next__, SimpleNamespace(lost=False))
         setter.assert_not_called()
         self.assertTrue(output.getvalue().startswith('Processor Off'))
         # Help can explain levels; the opening status itself must omit them.
@@ -86,7 +94,7 @@ class ControlEntryTests(unittest.TestCase):
                 with patch.object(split_control.Radio, 'enable') as enable, \
                      patch.object(split_control.Radio, 'off') as disable, \
                      redirect_stdout(io.StringIO()):
-                    split_control.control(yac, ROOT, radio, 'en', iter(['q']).__next__)
+                    split_control.control(yac, ROOT, radio, 'en', iter(['q', '\r']).__next__)
                 enable.assert_not_called()
                 disable.assert_not_called()
                 self.assertEqual(radio.serial.split_settings, before)
@@ -99,7 +107,7 @@ class ControlEntryTests(unittest.TestCase):
         with patch.dict('sys.modules', {'sounddevice':sd}), \
              patch.object(yac, '_read_settings', return_value={}), \
              redirect_stdout(io.StringIO()):
-            manager.control(iter(['a', 'q', 'q']).__next__)
+            manager.control(iter(['a', 'b', 'b']).__next__)
         self.assertIs(manager.session, session)
         session.close.assert_not_called()
         sd.RawInputStream.assert_not_called()
@@ -109,7 +117,7 @@ class ControlEntryTests(unittest.TestCase):
         prepare = Mock()
         def read():
             prepare.assert_not_called()
-            return 'q'
+            return 'b'
         with patch.dict('sys.modules', {'sounddevice':sd}), \
              patch.object(yac, '_read_settings', return_value={}), \
              redirect_stdout(io.StringIO()):
@@ -120,7 +128,7 @@ class ControlEntryTests(unittest.TestCase):
         with patch.object(access_control, 'image_enabled', return_value=True), \
              patch.object(access_control, 'bridge', return_value={'preferences': dict(access_control.DEFAULTS)}), \
              redirect_stdout(io.StringIO()) as output:
-            access_control.control(ROOT, 'en', iter(['q']).__next__, SimpleNamespace(lost=False))
+            access_control.control(ROOT, 'en', iter(['\r']).__next__, SimpleNamespace(lost=False))
         self.assertIn('2', output.getvalue().splitlines())
 
 

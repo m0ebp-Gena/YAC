@@ -134,15 +134,27 @@ class AntennaTests(unittest.TestCase):
         self.assertEqual(ant.operate(yac,ROOT,radio,'en'),'Not Supported')
 
     def test_menu_entry_help_back_and_command_passthrough(self):
-        keys=iter(['h','q', 'y'])
-        radio=create_dummy_radio()
+        keys=iter(['h','q','k','x','\r'])
+        radio=self.cat('023')
         output=io.StringIO()
-        with redirect_stdout(output):
+        state = '000'
+
+        def exchange(radio, command):
+            nonlocal state
+            if command == 'AN199;':
+                state = '100'
+            return f'AN{state};'
+
+        with patch.object(yac, '_cat_exchange', side_effect=exchange) as cat, redirect_stdout(output):
             self.assertIsNone(ant.control(yac,ROOT,radio,'en',lambda:next(keys),SimpleNamespace(lost=False)))
+        self.assertEqual([call.args[1] for call in cat.call_args_list].count('AN199;'), 1)
         self.assertIn('TX 1, RX 1', output.getvalue())
         self.assertIn((ROOT / 'lang/en/help/h012').read_text(encoding='utf-8').strip(), output.getvalue())
-        self.assertTrue(output.getvalue().endswith('Done'))
-        self.assertEqual(ant.control(yac,ROOT,radio,'en',lambda:'w',SimpleNamespace(lost=False)),'w')
+        self.assertEqual(output.getvalue().splitlines().count('Invalid'), 2)
+        self.assertIn('TX 2, RX 2', output.getvalue())
+        self.assertTrue(output.getvalue().endswith('Top Level'))
+        with patch.object(yac, '_cat_exchange', side_effect=exchange), redirect_stdout(io.StringIO()):
+            self.assertEqual(ant.control(yac,ROOT,radio,'en',lambda:'w',SimpleNamespace(lost=False)),'w')
 
     def test_top_level_x_dispatch_and_localized_help_and_fields(self):
         keys=iter(['x','q', 'y'])

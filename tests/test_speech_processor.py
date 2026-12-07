@@ -37,7 +37,7 @@ class ProcessorTests(unittest.TestCase):
         self.assertFalse(radio.serial.processor_on)
 
     def test_q_keeps_only_processor_changes(self):
-        radio, output = self.run_control(['e', '.', 'q'])
+        radio, output = self.run_control(['e', '.', '\r'])
         self.assertTrue(radio.serial.processor_on)
         self.assertEqual(radio.serial.processor_level, 26)
         self.assertEqual(radio.serial.mic_gain, 50)
@@ -54,7 +54,7 @@ class ProcessorTests(unittest.TestCase):
         self.assertIn('Restored', output.splitlines())
 
     def test_navigation_while_off_changes_nothing(self):
-        radio, _ = self.run_control(['.', ',', 'q'])
+        radio, _ = self.run_control(['.', ',', '\r'])
         self.assertFalse(radio.serial.processor_on)
         self.assertEqual(radio.serial.processor_level, 25)
 
@@ -165,18 +165,19 @@ class ProcessorTests(unittest.TestCase):
 
     def test_keyboard_routes_and_returns_to_settings(self):
         radio = create_dummy_radio()
-        keys = iter(['s', 'e', 'e', '.', 'n', 'q', 'q', 'y'])
+        keys = iter(['s', 'e', 'e', '.', 'n', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=radio), patch.object(yac, '_read_settings', return_value={'call':'test','lang':'en'}), patch.object(lang_sel, 'read_key', side_effect=lambda **kwargs: next(keys)), redirect_stdout(io.StringIO()) as output:
             self.assertEqual(yac.main([]), 0)
-        self.assertEqual(output.getvalue().count('Done'), 1)
+        self.assertEqual(output.getvalue().splitlines().count('Done'), 1)
         self.assertEqual(output.getvalue().splitlines().count('Top Level'), 1)
         self.assertFalse(radio.serial.processor_on)
 
-    def test_n_in_meter_preparation_cancels_control(self):
-        radio, output = self.run_control(['e', '.', ' ', 'q', 'n'])
+    def test_n_cancels_meter_preparation_then_can_restore_processor(self):
+        radio, output = self.run_control(['e', '.', ' ', 'q', 'n', 'n'])
         self.assertFalse(radio.serial.processor_on)
         self.assertEqual(radio.serial.processor_level, 25)
         self.assertIn('Restored', output.splitlines())
+        self.assertEqual(output.splitlines().count('Invalid'), 1)
 
     def test_partial_write_still_undoes_when_unconfirmed(self):
         radio = create_dummy_radio()
@@ -185,14 +186,14 @@ class ProcessorTests(unittest.TestCase):
             original_write(yac, radio, spec, levels)
             return False  # Acknowledgement lost, but the radio changed.
         with patch.object(proc, 'set_levels', side_effect=uncertain):
-            keys = iter(['e', '.', 'n', 'q', 'y'])
+            keys = iter(['e', '.', 'n', '\r', 'y'])
             self.run_control(keys, radio)
         # Even the failed restore write is kept for retry, never claimed restored.
         self.assertEqual(radio.serial.processor_level, 25)
 
     def test_monitor_captures_comp_peak_with_manual_ptt(self):
         radio = create_dummy_radio()
-        keys = iter([' ', 'y', 'q', 'y'])
+        keys = iter([' ', 'y', '\r', 'y'])
         def read_key(idle_callback=None):
             if idle_callback:
                 idle_callback()
@@ -207,7 +208,7 @@ class ProcessorTests(unittest.TestCase):
     def test_receive_state_blocks_toggle_without_dirty_snapshot(self):
         radio = create_dummy_radio()
         with patch.object(proc.mic_gain, 'tx_state', side_effect=[False, True]), patch.object(proc, 'set_status') as setter:
-            _, output = self.run_control(['e', 'q'], radio)
+            _, output = self.run_control(['e', '\r'], radio)
         setter.assert_not_called()
         self.assertIn('Release PTT', output)
         self.assertFalse(radio.serial.processor_on)

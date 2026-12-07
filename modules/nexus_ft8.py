@@ -21,16 +21,39 @@ NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 CHANNEL_ENV = 'YAC_NEXUS_INPUT_CHANNEL'
 CHANNEL_CAPABILITY = 'yac-input-channel-v1'
 LINUX_ARM64_ENGINE = Path('modules/nexus-linux-aarch64/jimmy-engine-host')
+LINUX_ARM64_WSPR_ENGINE = Path('modules/nexus-linux-aarch64-wspr/jimmy-engine-host')
+LINUX_X86_64_ENGINE = Path('modules/nexus-linux-x86_64/jimmy-engine-host')
 MACOS_ARM64_ENGINE = Path('modules/nexus-macos-arm64/jimmy-engine-host')
 LINUX_ENGINE_MACHINES = {'linux-arm64': 183, 'linux-x86_64': 62}
 MACOS_ENGINE_MACHINES = {'macos-arm64': 0x0100000C, 'macos-x86_64': 0x01000007}
-BUNDLED_ENGINES = {'linux-arm64': LINUX_ARM64_ENGINE, 'macos-arm64': MACOS_ARM64_ENGINE}
+WINDOWS_ENGINE_MACHINES = {'windows-x86_64': 0x8664}
+BUNDLED_ENGINES = {
+    'linux-arm64': LINUX_ARM64_ENGINE,
+    'linux-x86_64': LINUX_X86_64_ENGINE,
+    'macos-arm64': MACOS_ARM64_ENGINE,
+}
+BUNDLED_WSPR_ENGINES = {
+    'linux-arm64': LINUX_ARM64_WSPR_ENGINE,
+    'linux-x86_64': LINUX_X86_64_ENGINE,
+}
+SUPPORT_DIR = Path('ft-support')
+WSPR_ENGINE = SUPPORT_DIR / 'jimmy-engine-host-wspr.exe'
+WSPR_ENGINES = {
+    **BUNDLED_WSPR_ENGINES,
+    'windows-x86_64': WSPR_ENGINE,
+    'macos-x86_64': SUPPORT_DIR / 'wspr-macos-x86_64/jimmy-engine-host',
+    'macos-arm64': MACOS_ARM64_ENGINE,
+}
+COUNTRY_DATA = Path('rad_cmds/ft-country')
+COUNTRY_FILES = ('cty.dat', 'cty.dat_copyright.txt')
 
 
 def engine_target():
-    if sys.platform not in ('linux', 'darwin') or struct.calcsize('P') != 8:
+    if sys.platform not in ('linux', 'darwin', 'win32') or struct.calcsize('P') != 8:
         return None
     machine = platform.machine().lower()
+    if sys.platform == 'win32':
+        return 'windows-x86_64' if machine in ('amd64', 'x86_64') else None
     if machine in ('aarch64', 'arm64'):
         return 'macos-arm64' if sys.platform == 'darwin' else 'linux-arm64'
     if machine == 'x86_64':
@@ -42,9 +65,40 @@ def downloaded_engine(target):
     return Path('nexus-engines') / target / 'jimmy-engine-host'
 
 
+def wspr_engine(root):
+    relative = WSPR_ENGINES.get(engine_target())
+    return root / relative if relative is not None else None
+
+
+def support_engine(target):
+    return SUPPORT_DIR / ('jimmy-engine-host.exe' if target in WINDOWS_ENGINE_MACHINES
+                          else 'jimmy-engine-host')
+
+
+def country_file(root):
+    installed = root / SUPPORT_DIR / COUNTRY_FILES[0]
+    return installed if installed.is_file() else root / COUNTRY_DATA / COUNTRY_FILES[0]
+
+
 def configured_engine(root, settings):
     path = settings.get('ft_engine', '').strip()
-    if not path and (target := engine_target()):
+    if path and (root / path).is_file():
+        return root / path
+    if target := engine_target():
+        managed = root / support_engine(target)
+        if managed.is_file():
+            return managed
+        if path:
+            return root / path
+        if target in WINDOWS_ENGINE_MACHINES:
+            for legacy in ('nexus', '_internal/nexus'):
+                engine = root / legacy / managed.name
+                if engine.is_file():
+                    return engine
+            return managed
+        if bundled_wspr := BUNDLED_WSPR_ENGINES.get(target):
+            if (root / bundled_wspr).is_file():
+                return root / bundled_wspr
         engine = root / downloaded_engine(target)
         if target in BUNDLED_ENGINES and not engine.is_file():
             return root / BUNDLED_ENGINES[target]
@@ -66,7 +120,7 @@ def read_text(packet, offset):
     return packet[start:end].decode('utf-8'), end
 
 
-def decode_message(packet, plus='Plus', minus='Minus'):
+def decode_message(packet):
     """Return the on-air message and its display line from the Nexus feed."""
     try:
         if HEADER.unpack_from(packet) != DECODE_HEADER:
@@ -83,9 +137,7 @@ def decode_message(packet, plus='Plus', minus='Minus'):
         return None
     hours, seconds = divmod(time_ms // 1000, 3600)
     minutes, seconds = divmod(seconds, 60)
-    signal = str(abs(snr))
-    if snr:
-        signal = f'{minus if snr < 0 else plus} {signal}'
+    signal = f'{snr:+d}' if snr else '0'
     return message, f'{hours:02d}:{minutes:02d}:{seconds:02d} UTC. {message}. {signal} dB.'
 
 
@@ -129,8 +181,8 @@ def macos_receive_output(engine, input_device):
     return next((name for name in outputs if name not in inputs and outputs.count(name) == 1), '')
 
 
-def control(port, command):
-    with socket.create_connection(('127.0.0.1', port), timeout=0.5) as connection:
+def control(port, command, timeout=0.5):
+    with socket.create_connection(('127.0.0.1', port), timeout=timeout) as connection:
         connection.sendall((command + '\n').encode('ascii'))
         with connection.makefile('rb') as response:
             return response.readline(1_048_576)
@@ -138,20 +190,22 @@ def control(port, command):
 
 class NexusReceive:
     def __init__(self, output, engine, input_device, output_device, callsign, grid, mode='FT8',
-                 plus='Plus', minus='Minus', *, input_channel=None):
+                 *, input_channel=None, radio_args=None):
         self.output = output
         self.engine = engine
         self.input_device = input_device
         self.input_channel = input_channel
         self.output_device = output_device
         self.callsign, self.grid, self.mode = callsign, grid, mode
-        self.plus, self.minus = plus, minus
         self.listener = self.process = None
+        self.control_port = None
+        self.radio_args = radio_args
+        self.session_token = None
         self.error = None
 
     def start(self):
         if (not all((self.input_device, self.output_device, self.callsign, self.grid)) or
-                self.input_device.casefold() == self.output_device.casefold()):
+                (not self.radio_args and self.input_device.casefold() == self.output_device.casefold())):
             raise ValueError('Configure radio input, non-radio output, callsign and grid')
         require_device(self.engine, '--list-devices', self.input_device,
                        select_channel=self.input_channel is not None)
@@ -177,6 +231,11 @@ class NexusReceive:
                 '--rig-model', '0', '--ptt-method', 'vox', '--control-port', str(control_port),
                 '--session-token', token, '--clock-check', 'off', '--wsjtx-out', f'{address}:{port}',
             ]
+            if self.radio_args:
+                command.extend(self.radio_args)
+                env['PATH'] = os.pathsep.join((
+                    str(self.engine.parent / 'hamlib'), str(self.engine.parent), env.get('PATH', ''),
+                ))
             self.process = subprocess.Popen(command, cwd=self.engine.parent, stdout=subprocess.DEVNULL,
                                             stderr=subprocess.DEVNULL, env=env,
                                             creationflags=NO_WINDOW)
@@ -192,6 +251,8 @@ class NexusReceive:
                 reply = control(control_port, f'SET_TIER {self.mode}')
                 if reply.split()[:2] != [b'OK', self.mode.encode('ascii')]:
                     raise RuntimeError('Nexus engine could not select the decode mode')
+                self.control_port = control_port
+                self.session_token = token
                 return
             raise RuntimeError(f'Nexus engine did not start. Exit code {self.process.poll()}')
         except BaseException:
@@ -211,11 +272,34 @@ class NexusReceive:
             except OSError as error:
                 self.error = str(error)
                 return
-            decoded = decode_message(packet, self.plus, self.minus)
+            decoded = decode_message(packet)
             if decoded is not None:
                 self.output(*decoded)
 
+    def halt_tx(self):
+        if self.control_port is None or self.process is None or self.process.poll() is not None:
+            raise RuntimeError('Nexus engine is not running')
+        if control(self.control_port, 'HALT_TX').strip() != b'OK':
+            raise RuntimeError('Nexus did not acknowledge HALT_TX')
+
+    def command(self, command):
+        if self.control_port is None or self.process is None or self.process.poll() is not None:
+            raise RuntimeError('Nexus engine is not running')
+        return control(self.control_port, command)
+
+    def shutdown_radio(self):
+        if self.control_port is None or self.process is None or self.process.poll() is not None:
+            raise RuntimeError('Nexus engine is not running')
+        reply = json.loads(control(self.control_port, f'SHUTDOWN {self.session_token}', timeout=5))
+        try:
+            self.process.wait(timeout=5)
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError('Nexus did not exit after releasing the radio') from error
+        if reply.get('unkeyed') is not True:
+            raise RuntimeError('Nexus did not confirm release')
+
     def close(self):
+        self.control_port = None
         if self.listener is not None:
             self.listener.close()
             self.listener = None

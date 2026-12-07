@@ -1,16 +1,25 @@
-Pomoc wyboru odbieranego audio
+Pomoc wyboru urządzeń audio
+
+W długiej pomocy Spacja przechodzi dalej, a b zamyka pomoc.
+
+Strzałka w dół lub przecinek przełącza między Odbiorem, Odtwarzaniem i Poziomem TX. Strzałka w górę lub kropka przechodzi w odwrotnej kolejności. Enter otwiera odczytaną opcję. r otwiera Odbiór, p Odtwarzanie, a d Poziom TX.
+b na liście urządzeń odkłada wybór i wraca do ustawień audio. b w ustawieniach audio porzuca oczekujące zmiany i wraca do dekoderów.
 
 Wybierz wejście nagrywania przenoszące dźwięk radia. YAC używa nazw urządzeń systemu, na przykład USB Audio CODEC. W Windows porównaj z kartą Nagrywanie w ustawieniach Dźwięku. USB w nazwie nie dowodzi, że to radio.
 
-Przecinek wybiera poprzednie wejście, kropka następne. Zatrzymują się na końcach. c zmienia kanał wejściowy. Numery nie muszą oznaczać Main i Sub. Przeglądanie nie otwiera wejścia i niczego nie zapisuje.
+Przecinek lub strzałka w dół wybiera poprzednie wejście. Kropka lub strzałka w górę wybiera następne. Zatrzymują się na końcach. c zmienia kanał wejściowy. Numery nie muszą oznaczać Main i Sub. Przeglądanie nie otwiera wejścia i niczego nie zapisuje.
 
-Enter sprawdza format, zapisuje wybór dla YAC i wraca do menu dekodera. Jeśli sprawdzenie lub zapis się nie powiedzie, wybór pozostaje otwarty. h czyta pomoc. q wychodzi bez zapisywania zmian przeglądania. Poprzedni zapisany wybór pozostaje.
+Enter na liście pyta o zapis. Po y YAC sprawdza urządzenia i zapisuje. n porzuca zmiany. Oba klawisze wracają do dekoderów. Przy błędzie lista pozostaje otwarta. h odczytuje pomoc.
 
 v sprawdza kanał przez sekundę i podaje poziom bez odtwarzania. Odbieraj stały sygnał i porównuj wynik. Sprawdza to audio, nie poprawne dekodowanie. Przesterowanie oznacza za głośne wejście. Sprawdzenie lub zapis zatrzymuje aktywny odbiór CW z audio; uruchom go ponownie klawiszem c w menu dekodera.
 
 YAC nie zmienia domyślnych urządzeń Windows, dźwięku czytnika ani głośników. Zachowuje zapisane wejście. Brak lub niejednoznaczność wejścia jest zgłaszana bez automatycznej zamiany. Gdy nie wybrano wejścia, najpierw użyj kropki/przecinka lub c. Odbiór CW z audio wymaga opcjonalnej biblioteki audio.
 
 W systemach Linux i Mac lista zawiera także wejścia FT. Jeden wybór zapisuje ustawienia obu dekoderów, gdy YAC rozpozna to samo wejście. Pozycja oznajmiana jako FT zapisuje tylko wejście FT. Kanał i poziom dotyczą CW z audio. FT korzysta z miksu wejścia silnika.
+
+Odtwarzanie pokazuje wyjścia FT8/FT4. Tymi samymi klawiszami wybierz urządzenie podłączone do radia.
+
+t na liście odtwarzania otwiera Poziom TX dla odczytanego urządzenia. Ustawienia audio używają wybranego lub zapisanego urządzenia. Jeśli jest niedostępne, wybierz urządzenie na liście.
 
 ***
 Koniec pomocy

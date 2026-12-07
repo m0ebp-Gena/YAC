@@ -1,0 +1,7 @@
+FT8 and FT4 receive review
+
+Use v, comma or full stop to review decoded messages. The short result
+shows the primary DXCC prefix when the transmitting callsign is known.
+Press t for the full result without moving. It includes the UTC time,
+mode, original message, full DXCC entity name when known, dial frequency
+at reception when available, and estimated distance when available.

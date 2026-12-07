@@ -1,0 +1,5 @@
+YAC next update
+
+The next YAC update fixes callsign and Maidenhead locator entry.
+Both fields open blank, including after N at confirmation.
+Y saves the displayed entry. Skipping the locator keeps any saved value.

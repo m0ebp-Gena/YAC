@@ -1,0 +1,94 @@
+Pi image public release preparation
+Recorded 25 November 2026
+
+Include libgfortran5 and verify all native dependencies of the arm64
+Nexus/Jimmy FT8 and FT4 decoder. Verify decoder startup on a clean image.
+
+Publish a Piper-enabled YAC update before distributing the image. Verify
+that updating from the image preserves Piper and its saved voice settings.
+The November 17 release previously replaced the Piper-enabled entry point.
+
+Retest Wi-Fi setup on the local Pi console with Piper and braille. The
+reported missing speech is at the Country and SSID prompts. Check the
+Password prompt as well, without speaking or echoing the password itself.
+YAC now sends all three prompts through its speech output before input.
+
+Rebuild the public image after the release fixes, then test a fresh flash
+on a 16 GB card on the Pi 400 and Pi 500. Check first-boot expansion, Piper,
+braille, Wi-Fi, the decoder and the update path before publishing.
+
+Pi 400 fresh-card result, rpi-yac-2026-11-25-r3.img.gz
+
+The tester first observed both the USB braille dropout and the missing
+startup audio on 25 November 2026. Neither occurred in their previous
+fresh YAC SD card tests. The image change that exposed each is unknown.
+
+Morse and YAC speech passed. After the first-boot filesystem expansion
+and automatic reboot, the USB Focus 40 went to sleep and disappeared from
+the Pi's USB device list. BRLTTY stayed running.
+
+Workaround: Unplug and reconnect the Focus 40 USB cable once. The Pi
+detected the display again and BRLTTY restored braille without restarting.
+A subsequent normal reboot worked without reconnecting the display.
+The cause is still unknown. Record this workaround in the image's
+first-start instructions and check the expansion reboot on the Pi 500.
+
+Release audit, 25 November 2026
+
+Prior Pi 500 operation was confirmed by the tester. That evidence
+predates the r4 first-boot identity changes.
+
+The tested image reports Raspberry Pi reference 2026-10-06, built with
+pi-gen b2cd98a9ee08a31ef7d0110ed09f2492bbd972ec at stage2. The upstream
+64-bit Lite archive is 2026-10-06-raspios-trixie-arm64-lite.img.xz.
+Raspberry Pi publishes the following SHA-256 for that archive.
+483db18a48da399b5b7022ffae9a07bc6d99daab30e593aedac09b69ff422843
+This identifies the published base archive from its build stamp. The
+original downloaded file was not independently hashed in this review.
+
+The r3 filesystem contained test SSH access, reused host keys and a
+machine ID, plus shell history and YAC logs. The r4 image preparation
+removes those items, leaves an empty machine ID for systemd and adds a
+boot unit to generate SSH host keys. No NetworkManager connection files
+were present. Verify identity generation on a fresh r4 boot.
+
+The r4 image is 2,107,458,819 bytes and passed the offline filesystem,
+gzip and SHA-256 checks. Its manifest lists 663 installed packages. The
+matching Pi inventory maps all 663 to 397 exact source package versions.
+The mapping identifies versions. The required corresponding source
+materials and their distribution method still need to be verified before
+public upload, including the exact YAC runtime and Pi launcher sources.
+
+The tested Pi retains the copyright files for raspi-firmware
+1:1.20260915-1 and firmware-brcm80211 1:20260519-1~bpo13+1+rpt2.
+The boot partition's LICENCE.broadcom matched Raspberry Pi's published
+licence byte for byte at review time. The Piper model cards identify
+CC0 for Kerstin, CC BY 4.0 for both MLS voices, and CC BY-NC-SA 4.0
+for Ryan's dataset. Follow the models' training lineage and prepare
+the required notices before distributing the voice files.
+
+On the r4 fresh boot, pressing q at the callsign prompt entered q in the
+edit field and did not quit. The tester rejected that entry. The next
+attempt displayed only the newly entered callsign, with no leading q.
+Clearing a rejected entry passed. Quitting from callsign entry is a
+separate issue.
+
+The read-only check on the r4 card after its Pi 400 first boot confirmed
+a generated machine ID, a new SSH host key, no test SSH access entries,
+and Ryan selected and saved. The MiniPC report is stored at
+/home/gena/pi-stuff/r4-first-boot-check.txt.
+
+Release companion files prepared on the MiniPC
+
+The OS source bundle contains 1,238 individually SHA-256 verified
+files covering 396 exact source versions. It includes the older
+Raspberry Pi kernel source obtained from the upstream archive pool.
+Raspberry Pi Connect Lite 2.15.0 is distributed upstream as a binary.
+Its exact package copyright file identifies BSD, MIT and Apache terms
+and is included in the OS source bundle.
+
+The application source bundle contains the YAC runtime and launcher
+extracted directly from r4, the workspace installer and Pi integration
+files, the Piper 1.8.0 build source and its pinned eSpeak NG source,
+the Python package sources, the verified ONNX Runtime wheel's notices,
+and the voice attribution notes and multilingual first-boot guide.

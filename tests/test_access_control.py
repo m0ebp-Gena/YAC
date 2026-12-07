@@ -33,60 +33,60 @@ class AccessTests(unittest.TestCase):
     def test_normal_source_never_invokes_helper(self):
         for modes in (False, True):
             with patch.object(access, 'image_enabled', return_value=False), patch.object(access, 'bridge') as bridge, redirect_stdout(io.StringIO()):
-                access.control(ROOT, 'en', lambda: 'q', SimpleNamespace(lost=False), modes=modes)
+                access.control(ROOT, 'en', lambda: '\r', SimpleNamespace(lost=False), modes=modes)
             bridge.assert_not_called()
 
     def test_adjustment_applies_and_saves_without_e_before_quit(self):
-        requests, output = self.menu(['r', '.', 'q'])
+        requests, output = self.menu(['r', '.', '\r'])
         self.assertEqual(requests, [{'action': 'status'}, {'action':'apply', 'changes':{'speech-rate':'3'}}])
         self.assertEqual([line for line in output.splitlines() if line][:5], ['Rate', '2', 'Rate', '2', '3'])
 
     def test_each_adjustment_is_immediate(self):
-        requests, output = self.menu(['r', '.', '.', 'p', ',', 't', 'q'])
+        requests, output = self.menu(['r', '.', '.', 'p', ',', 't', '\r'])
         self.assertEqual([r['changes'] for r in requests[1:]], [{'speech-rate':'3'}, {'speech-rate':'4'}, {'speech-pitch':'4'}])
         self.assertIn('14.250', output)
 
     def test_rate_selected_on_entry_like_offset(self):
-        self.assertEqual(self.menu(['.', 'q'])[0][1]['changes'], {'speech-rate':'3'})
+        self.assertEqual(self.menu(['.', '\r'])[0][1]['changes'], {'speech-rate':'3'})
 
     def test_rate_upper_endpoint_is_nine(self):
         state=copy.deepcopy(STATE); state['preferences']['speech-rate']='8'
-        self.assertEqual(len(self.menu(['r', '.', '.', 'q'],state)[0]), 2)
+        self.assertEqual(len(self.menu(['r', '.', '.', '\r'],state)[0]), 2)
 
     def test_volume_endpoint_does_not_write(self):
         state=copy.deepcopy(STATE); state['preferences']['speech-volume']='1'
-        self.assertEqual(len(self.menu(['v', ',', 'q'],state)[0]), 1)
+        self.assertEqual(len(self.menu(['v', ',', '\r'],state)[0]), 1)
 
     def test_punctuation_includes_most(self):
-        self.assertEqual(self.menu(['u', '.', 'q'])[0][1]['changes'], {'speech-punctuation':'most'})
+        self.assertEqual(self.menu(['u', '.', '\r'])[0][1]['changes'], {'speech-punctuation':'most'})
 
     def test_defaults_apply_immediately_and_change_only_speech_fields(self):
         state=copy.deepcopy(STATE); state['preferences']['speech-rate']='8'
-        self.assertEqual(self.menu(['d','q'],state)[0][1]['changes'], {'speech-rate':'2'})
+        self.assertEqual(self.menu(['d','\r'],state)[0][1]['changes'], {'speech-rate':'2'})
 
     def test_failed_change_does_not_announce_unconfirmed_rate(self):
         with patch.object(access, 'image_enabled', return_value=True), \
              patch.object(access, 'bridge', side_effect=[copy.deepcopy(STATE), RuntimeError('disk full')]), \
              self.assertLogs(access.LOG, level='ERROR'), redirect_stdout(io.StringIO()) as output:
-            access.control(ROOT, 'en', iter(['.', 'q']).__next__, SimpleNamespace(lost=False))
+            access.control(ROOT, 'en', iter(['.', '\r']).__next__, SimpleNamespace(lost=False))
         self.assertNotIn('3', output.getvalue().splitlines())
 
     def test_selection_names_and_adjustment_values_without_navigation_prompts(self):
-        requests, output = self.menu(['o', '.', 'o', ',', 'o', '.', 'q'])
+        requests, output = self.menu(['o', '.', 'o', ',', 'o', '.', '\r'])
         self.assertEqual([line for line in output.splitlines() if line][:11],
                          ['Rate', '2', 'Volume', '5', '6', 'Pitch', '5', '4', 'Punctuation', 'Some', 'Most'])
         self.assertNotIn('Help', output)
         self.assertNotIn('increase', output)
 
     def test_navigation_instructions_are_available_on_help(self):
-        requests, output = self.menu(['h', 'q'])
+        requests, output = self.menu(['h', '\r'])
         self.assertIn('Full stop increases', output)
 
     def test_modes_announce_only_current_mode_on_entry(self):
         with patch.object(access, 'load_mode', return_value='both'), \
              patch.object(access, 'image_enabled', return_value=True), \
              redirect_stdout(io.StringIO()) as output:
-            access.control(ROOT, 'en', iter(['q']).__next__, SimpleNamespace(lost=False), modes=True)
+            access.control(ROOT, 'en', iter(['\r']).__next__, SimpleNamespace(lost=False), modes=True)
         self.assertEqual(output.getvalue().strip().splitlines()[0], 'Speech/Braille')
         self.assertNotIn('Help', output.getvalue())
 
@@ -96,7 +96,7 @@ class AccessTests(unittest.TestCase):
              patch.object(access, 'image_enabled', return_value=True), \
              patch.object(access, 'bridge', return_value=copy.deepcopy(STATE)) as bridge, redirect_stdout(io.StringIO()):
             access.mode_file().write_text('[launcher]\naudio_card=USB\nvolume=70\naccess_mode=both\n')
-            for keys in (['.', 'q'], ['.', 'q'], ['.', 'q']):
+            for keys in (['.', '\r'], ['.', '\r'], ['.', '\r']):
                 access.control(ROOT, 'en', iter(keys).__next__, SimpleNamespace(lost=False), modes=True)
             self.assertEqual([call.args[0]['mode'] for call in bridge.call_args_list], ['braille','speech','both'])
             self.assertEqual(access.load_mode(), 'both')
@@ -107,7 +107,7 @@ class AccessTests(unittest.TestCase):
              patch.object(access, 'save_mode') as save, \
              patch.object(access, 'image_enabled', return_value=True), \
              patch.object(access, 'bridge') as bridge, redirect_stdout(io.StringIO()) as output:
-            access.control(ROOT, 'en', iter(['.', ',', ',', 'q']).__next__, SimpleNamespace(lost=False), modes=True)
+            access.control(ROOT, 'en', iter(['.', ',', ',', '\r']).__next__, SimpleNamespace(lost=False), modes=True)
         self.assertEqual([line for line in output.getvalue().splitlines() if line][:4],
                          ['Speech only', 'Speech/Braille', 'Speech only', 'Braille only'])
         save.assert_called_once_with('braille')
@@ -118,7 +118,7 @@ class AccessTests(unittest.TestCase):
              patch.object(access, 'mode_file', return_value=Path(directory)/'launcher.ini'), \
              patch.object(access, 'image_enabled', return_value=True), \
              patch.object(access, 'bridge', side_effect=[RuntimeError('failure'), copy.deepcopy(STATE)]), redirect_stdout(io.StringIO()):
-            access.control(ROOT, 'en', iter(['b','q']).__next__, SimpleNamespace(lost=False), modes=True)
+            access.control(ROOT, 'en', iter(['b','\r']).__next__, SimpleNamespace(lost=False), modes=True)
             self.assertEqual(access.load_mode(), 'both')
 
     def test_cannot_mute_when_mode_cannot_be_saved(self):
@@ -126,11 +126,11 @@ class AccessTests(unittest.TestCase):
              patch.object(access, 'save_mode', side_effect=OSError('read only')), \
              patch.object(access, 'image_enabled', return_value=True), \
              patch.object(access, 'bridge') as bridge, redirect_stdout(io.StringIO()):
-            access.control(ROOT, 'en', iter(['b','q']).__next__, SimpleNamespace(lost=False), modes=True)
+            access.control(ROOT, 'en', iter(['b','\r']).__next__, SimpleNamespace(lost=False), modes=True)
             bridge.assert_not_called()
 
     def test_repeat_o_cycles_fields_and_punctuation_wraps_back_to_rate(self):
-        requests, output = self.menu(['o', '.', 'o', ',', 'o', '.', 'o', '.', 'q'])
+        requests, output = self.menu(['o', '.', 'o', ',', 'o', '.', 'o', '.', '\r'])
         self.assertEqual([r['changes'] for r in requests[1:]], [
             {'speech-volume':'6'}, {'speech-pitch':'4'},
             {'speech-punctuation':'most'}, {'speech-rate':'3'}])
@@ -140,7 +140,7 @@ class AccessTests(unittest.TestCase):
              patch.object(access, 'save_mode') as save, \
              patch.object(access, 'image_enabled', return_value=True), \
              patch.object(access, 'bridge') as bridge, redirect_stdout(io.StringIO()):
-            access.control(ROOT, 'en', iter(['b','b','q']).__next__, SimpleNamespace(lost=False), modes=True)
+            access.control(ROOT, 'en', iter(['b','b','\r']).__next__, SimpleNamespace(lost=False), modes=True)
         save.assert_called_once_with('speech')
         bridge.assert_called_once_with({'action': 'mode', 'mode': 'speech'})
 
@@ -149,7 +149,7 @@ class AccessTests(unittest.TestCase):
              patch.object(access, 'save_mode') as save, \
              patch.object(access, 'image_enabled', return_value=True), \
              patch.object(access, 'bridge') as bridge, redirect_stdout(io.StringIO()):
-            access.control(ROOT, 'en', iter(['b','q']).__next__, SimpleNamespace(lost=False), modes=True)
+            access.control(ROOT, 'en', iter(['b','\r']).__next__, SimpleNamespace(lost=False), modes=True)
         save.assert_called_once_with('braille')
         bridge.assert_called_once_with({'action': 'mode', 'mode': 'braille'})
 

@@ -6,11 +6,12 @@ a) Configuración del audio de recepción
 c) Decodificación de CW
 f) Decodificación de FT8 y FT4 (Windows, Linux, Mac)
 r) Decodificación de RTTY
+w) WSPR
 
 Si la radio carece de decodificación integrada para el modo seleccionado,
 la decodificación de audio de YAC es experimental.
 
-q) Volver al nivel principal.
+b) Volver al nivel principal.
 
 ***
 Fin de la ayuda

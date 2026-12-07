@@ -125,13 +125,13 @@ class TunerTests(unittest.TestCase):
         self.assertEqual(writes, ['002', '000'])
         self.assertEqual(result, 'Stop Unverified')
 
-    def test_selector_reads_entry_and_stays_until_q(self):
+    def test_selector_reads_entry_and_applies_on_enter(self):
         from modules.dummy_radio import create_dummy_radio
         from contextlib import redirect_stdout
         import io
         radio = create_dummy_radio()
         before = radio.serial.tuner
-        keys = iter(['h','x','t','.','.',',','q','sentinel'])
+        keys = iter(['h','x','t','up','.','down','\r','sentinel'])
         with redirect_stdout(io.StringIO()) as out:
             tuner_control.control(yac, ROOT, radio, 'en', lambda: next(keys))
         self.assertEqual(next(keys), 'sentinel')

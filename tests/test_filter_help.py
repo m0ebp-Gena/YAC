@@ -63,7 +63,7 @@ class FilterHelpTests(unittest.TestCase):
 
     def test_h_returns_without_an_extra_key_or_setting_write(self):
         for language in ('en', 'de', 'es', 'pl'):
-            keys = iter(['r', 'h', 'q', 'h', 'q'])
+            keys = iter(['r', 'h', '\r', 'h', 'b'])
             with patch.object(filters.settings, '_write') as write, \
                  patch.object(filters.chat_int, 'show_response') as say:
                 result = filters.control(yac, ROOT, create_dummy_radio(), language,
@@ -83,7 +83,7 @@ class FilterHelpTests(unittest.TestCase):
                     text = help_int.get_help(ROOT, language, topic)
                     self.assertTrue(text.endswith('***'))
                     self.assertEqual(text.splitlines().count('***'), 2)
-                    self.assertIn('q)', text)
+                    self.assertRegex(text, r'(?im)^Q\b')
                     self.assertLessEqual(sum(max(1, len(textwrap.wrap(line, 80)))
                                              for line in text.splitlines()), 20)
                     for model in ('Yaesu', 'Kenwood', 'Icom', 'TS-590', 'TS-480', 'FTX'):

@@ -14,11 +14,13 @@
 
 1e. Explain how to leave the control and whether changes are kept.
 
-1f. Opening a control reports its setting. Show help when requested, without changing settings. Keep each control topic to one screen and return to the same control or prompt automatically. Use a pager with q to leave long general help. Avoid repeating menu choices and instructions from other controls.
+1f. Opening a control reports its setting. Show help when requested, without changing settings. Keep each control topic to one screen and return to the same control or prompt automatically. In long help, Space advances one page and B returns to the current control or prompt. Avoid repeating menu choices and instructions from other controls.
 
 1g. Every help file starts with a descriptive help title. End with three asterisks on a separate line, End of help in the selected language, then three asterisks on a separate line. These announce the boundary between help and operating prompts.
 
 1h. Keep help and feedback as short as possible while giving users what they need to operate YAC and return to listening. Leave general radio operation and tuning guidance to the radio's user guide or other references. Test that the intended help opens, describes the available actions, and returns to the right place without changing settings. Avoid tying tests to incidental wording or punctuation.
+
+1i. Provide contextual help for every control except self-explanatory, single-key toggles. Alphabetize command listings where practical.
 
 2. General principles
 
@@ -26,7 +28,7 @@
 
 2b. Aborted: no entry was received. End the request without a change. The user can repeat the command.
 
-2c. Invalid: the entry was not acceptable. End the request without a change. The user can repeat the command with a valid value.
+2c. Invalid: the entry was not acceptable. End an invalid entry without a change. In a movement control, an unmapped key reports Invalid and leaves the control open under rule 4c.
 
 2d. Return to the level where the request began.
 
@@ -34,29 +36,81 @@
 
 2f. Keep English, German, Spanish and Polish labels and help aligned.
 
-2g. Preserve established selection orders, including the radio's mode order. Offset o alternates Receive and Transmit; c explicitly clears both offsets and v verifies both. Opening Offset and leaving with q never clear or reset settings.
+2g. Preserve established selection orders, including the radio's mode order. Offset o alternates Receive and Transmit; c explicitly clears both offsets and v verifies both. Opening Offset and finishing with Enter never clear or reset settings.
 
-2h. In help and announced signed values, spell out Plus and Minus using the selected language. Do not rely on screen readers speaking punctuation. Explain the sign key users must type.
+2h. Use the NABCC-compatible + and - symbols directly before signed numbers in FT8, FT4, WSPR and all new output. Screen readers can use their configured symbol pronunciation. In help, explain which sign key to type where signed input is accepted.
+
+2i. Give braille access priority when choosing keys and feedback. Account for the keys available through NABCC translation. Make Top Level commands available from submenus where their keys and behavior fit the current context.
 
 3. Modular design
 
 3a. Keep radio definitions, language resources, interaction controls and presentation separate, so radios and languages can be added or removed without rewriting unrelated parts. Preserve responsiveness when extending YAC.
 
+3b. Build features as modules called by yac.py where practical. Implement the same features across supported radios wherever the manufacturer provides them.
+
 4. Selectors
 
 4a. Opening any setting control must first read and announce its current setting without changing it. This applies to On/Off switches, selectors, numeric adjustments and combined controls, on every radio. For switchable controls, announce only Off when Off; do not announce an inactive adjustment value. When On, announce On and its current adjustment value where applicable. After the user turns it On, its active value can be read and announced. Do not send setting commands, temporarily toggle a function to discover a value, clear values or apply defaults on entry. If a setting cannot be read, report that without changing it. A change requires a subsequent explicit user action. Commands whose purpose is to perform an action, such as Tune, are distinct from opening a setting control.
 
-4b. Full stop selects the next choice; comma selects the previous choice. Apply each selection immediately wherever the control supports it, and announce the selected setting.
+4b. In every control that uses full stop and comma for movement, full stop and Up Arrow move forward or increase by one step. Comma and Down Arrow move back or decrease by one step. Start from the current setting read on entry. Apply each live adjustment immediately and announce it. For a confirmed selector, movement browses the available choices before applying one.
 
-4c. h explains the controls; q finishes with Done.
+4c. Enter finishes a movement control. It applies the displayed choice in a confirmed selector or keeps the current value in a live adjustment. A setting returns to Top Level and announces Top Level. Q and any other unmapped key pressed inside a movement control report the localized Invalid message, leave settings and the pending choice intact, and keep the control open. H retains its existing contextual help and returns to the same control without changing the setting or choice. Use B for Back wherever the key is available. B from a nested screen returns one level and announces the destination submenu or prompt. B at the opening of Filters, Memories, Decoders, CW or Settings returns to Top Level and announces its localized name. Q reports Invalid at submenu openings unless it is explicitly mapped, as in Memories where Q opens Quick Bookmarks. At Top Level, Q opens the quit prompt. Y quits and N cancels. Lock (k) is available only at Top Level. In Filters, k opens and toggles Noise Blanker. In Settings, y opens Speech and Braille. Enter inside a filter adjustment keeps the setting and stays in Filters. Enter recalls the selected Quick Bookmark, reads the live radio status and stays in Quick Bookmarks. B from Quick Bookmarks returns directly to Top Level and announces it. Completed Settings, CW and Decoder adjustments return to Top Level unless a control has a specific return path below. Leaving a decoder returns directly to Top Level and announces it. Nested controls can return to the active decoder.
 
-4d. If immediate application is not possible, explain the required confirmation in help.
+4d. If immediate application is not possible, explain the required confirmation in help. In Antenna Selection (x), changes apply immediately. Enter keeps routing and announces Top Level. Q reports Invalid.
 
-4e. Offset opens its target selector at Receive, with a short v Verify, c Clear Offset, h Help hint. o alternates Receive and Transmit without changing the radio. v reads both effective offsets; an inactive side reports 0. Only c clears both offsets. Full stop/comma adjust the selected side; q keeps current settings and returns.
+4e. Offset opens its target selector at Receive, without an opening hint. o alternates Receive and Transmit without changing the radio. v reads both effective offsets; an inactive side reports 0. Only c clears both offsets. The movement keys in rule 4b adjust the selected side. Enter keeps both offsets and announces Top Level.
 
-4f. Explicit exception requested for c v: where sidetone volume shares a mode-dependent control, select and verify CW-U on entry if the radio is not already in CW-U or CW-L. Preserve an existing CW choice. Announce a mode change before reading the volume, leave the volume unchanged on entry, and keep the selected mode on q. An unreadable mode or unconfirmed mode change must not lead to a volume command. Other controls retain rule 4a.
+4f. Explicit exception requested for c v: where sidetone volume shares a mode-dependent control, select and verify CW-U on entry if the radio is not already in CW-U or CW-L. Preserve an existing CW choice. Announce a mode change before reading the volume, leave the volume unchanged on entry, and keep the selected mode on Enter. An unreadable mode or unconfirmed mode change must not lead to a volume command. Other controls retain rule 4a.
 
-4g. Explicit exception requested for Top Level k: each press reads the current lock state, applies the next supported lock state and announces the verified result. Stay at Top Level without reading another key or requiring q. Preserve the supported lock-state order. Main v remains read-only.
+4g. Confirmed selectors apply only on Enter. These are top-level Lock (k), Mode (m), Preamp (p), Attenuator (u), Settings AGC (s a), Automatic Radio Power (s o), Region (s r), Tuner (s t), VFO/Receiver (s v), and CW Break-in (c n) and Internal Keyer (c i). Enter on the original choice sends no setter. Use rules 4b and 4c for movement and exit.
+
+4h. Show the current setting under the braille cursor. Keep punctuation and arrow-key instructions in contextual help. Keep native option order and verify radio changes where readback is supported. Report unknown when the radio cannot report its current VFO/receiver and allow explicit selection. Main v is read-only.
+
+4i. AF Gain and RF Gain/Squelch apply each step immediately. Full stop and Up Arrow increase. Comma and Down Arrow decrease. Enter finishes AF Gain, RF Gain and FM Squelch and announces Top Level with the setting kept. In AF or RF Gain step entry, blank Enter cancels and Q followed by Enter is invalid. Use rule 4c for invalid keys and help.
+
+4j. Top Level Band selection starts at the current band. Full stop and Up Arrow step forward. Comma and Down Arrow step back. Each step applies immediately using the radio’s band order. Enter keeps the band and announces Top Level. Use rule 4c for invalid keys and help.
+
+4k. At Top Level, full stop and Up Arrow tune up by the configured step. Comma and Down Arrow tune down by the same step. Each key tunes immediately.
+
+4l. Top Level Split/Repeater (l) shows the current setting. Enter at that status returns to Top Level and keeps the setting. A typed value still uses Enter to apply, and blank Enter leaves setup without changing the setting. Q reports Invalid inside the control. H retains contextual help.
+
+4m. In DX Spots, full stop or Up Arrow selects the next spot and comma or Down Arrow selects the previous spot. Enter tunes to the selected spot and applies its reported or likely mode if supported. B leaves the list and announces Top Level. Use M at Top Level for manual mode selection. M and Q report Invalid in the spot list.
+
+4n. Audio Setup (d a) announces its name. Comma and Down Arrow cycle Receive, Playback and Drive Set in that order. Full stop and Up Arrow cycle in reverse. Enter opens the announced choice. R opens Receive, P opens Playback and D opens Drive Set directly. In a device list, full stop or Up Arrow browses forward and comma or Down Arrow browses back. B returns to Audio Setup with the device pending. Enter asks whether to save. Y validates and saves all pending choices together. N discards them. Both close Audio Setup and announce Decoders. A failed save leaves the current control open. B at Audio Setup discards pending choices and announces Decoders. H retains help. Q is Invalid at the Audio Setup opening or in a device list.
+
+4o. In FT8/FT4 (d f), full stop and Up Arrow move forward through results, and comma and Down Arrow move back. B stops FT capture and returns to Top Level. G opens Digital Band. Digits 1 through 9 and 0 select the FT8 or FT4 presets for 160, 80, 60, 40, 30, 20, 17, 15, 12 and 10 metres in that order. In Digital Band, the movement keys tune the next or previous preset. FT8/FT4 presets set and verify the radio frequency and USB data mode, or USB where there is no separate data mode. Opening Digital Band reads the current tuning without changing it. Enter or B returns to and announces FT8/FT4 and keeps both settings. Leaving FT8/FT4 also keeps both settings. D selects FT8 or FT4. M in the decoder reports Invalid. Manual radio Mode (M) is at Top Level. H retains contextual help. X still stops FT transmission.
+
+4p. D in Audio Setup opens Drive Set using the selected or saved playback device. If the device is unavailable, open the Playback list. T in that list opens Drive Set for the announced device. C enables drive adjustment. Full stop or Up Arrow increases drive, and comma or Down Arrow decreases it. T transmits the test. X is the only key that stops it early. V reads the last result. Enter asks whether to save. Y saves the drive and pending audio choices, and N discards them. Both close Audio Setup and announce Decoders. B returns to the screen that opened Drive Set.
+
+4q. In CW decoding (d c), full stop and Up Arrow increase the decoding speed, and comma and Down Arrow decrease it. In Review the same keys move forward or back through the text. B in Review announces Back and leaves capture running. B from CW decoding stops CW capture, keeps the received text and announces Top Level. H retains contextual help.
+
+4r. In RTTY decoding (d r), full stop and Up Arrow review later text, and comma and Down Arrow review earlier text. B returns to and announces Top Level while RTTY capture continues. H retains contextual help. Q inside the RTTY view reports Invalid.
+
+4s. On Windows x64, macOS and Linux x64 or ARM64 with a WSPR-capable engine, WSPR opens with d w and uses the current radio frequency and mode. G opens Band. Digits 1 through 9 and 0 select the WSPR presets for the same HF bands as in FT8/FT4. A missing preset leaves frequency and mode unchanged. WSPR presets set and verify the radio frequency and USB data mode, or USB where there is no separate data mode. In Band, the movement keys tune the next or previous preset. Opening Band reads the current tuning without changing it. Enter or B returns to and announces WSPR and keeps both settings. Leaving the decoder keeps the settings. B leaves the WSPR view and announces Top Level. S starts or stops capture. V reads the latest decode. Full stop or Up Arrow moves forward, and comma or Down Arrow moves back. K queues one beacon only after YAC verifies the radio power setting is at most 5 W. X cancels or stops the beacon and returns to receive. B cancels or stops it and returns to Top Level. H retains contextual help. W reads radio status while YAC owns CAT. During transmission Nexus owns CAT, and YAC announces its RF output power reading when available.
+
+4t. In Tone and Code (i), blank Enter at numeric entry or Enter at the TX/Both prompt cancels and announces Top Level. Q reports Invalid and keeps the entry open. Enter with a valid value advances to TX/Both unless the radio and tone type apply the value directly.
+
+4u. In Get SWR (g), a second G starts measurement. Enter leaves without measuring and announces Top Level. Q reports Invalid.
+
+4v. In Update YAC (s u), B cancels an update check or confirmation prompt and returns to Top Level. B leaves the release-notes pager and returns to the update prompt. Space advances the notes by one page.
+
+4w. In the voice chooser and its preview during normal operation, B leaves with the saved voice. During first-run setup, Q leaves the voice chooser with the current voice and continues setup. In More Voices, B returns to installed voices from the list or the download prompt. In speaker selection, B goes back during normal operation and Q goes back during first-run setup.
+
+4x. At the Wi-Fi connection prompt (s w), N cancels and returns to Top Level, and Y connects. To re-enter the details, start Wi-Fi Setup again with s w. Letters entered in the network name and password are literal. For braille access, document blank Enter at the network name and N at confirmation as cancellation paths.
+
+4y. At the opening Change System Password prompt (s c) on the Raspberry Pi image, N cancels and Q reports Invalid.
+
+4z. Keep Q for opening quit confirmation at Top Level, exiting the standalone updater to the terminal, and the existing first-run setup exits. First-run Q exits include language and radio selection, the voice chooser and speaker selection. Changing any of these bindings requires explicit approval.
+
+4aa. In Tuning Step (s s) and Output Power (s p), Enter saves a valid numeric value. Blank Enter cancels. Q followed by Enter is invalid.
+
+4ab. In the optional meter preparation prompts for Mic Gain (s m) and Speech Processor (s e), Y starts monitoring and N returns to the current control without preparing the meter. Q reports Invalid.
+
+4ac. For a simple switch, repeat its command key to cycle through its options and print and speak each selected option. Each toggle applies immediately. Use the separately specified movement and confirmation behavior for confirmed selectors under rule 4g.
+
+4ad. Where the radio supports Dualwatch, D inside VFO/Receiver (s v) opens its confirmed On/Off selector. B returns to VFO/Receiver. Enter keeps or applies the choice and returns to Top Level. While Dualwatch is On, W reports Main and Sub and identifies the receiver selected for control. W does not switch receivers.
+
+4ae. FT8/FT4 (d f) and WSPR (d w) require the appropriate installed Nexus engine and saved, available receive and playback devices from Audio Setup (d a). Missing audio settings report the Audio Setup hint and stay in Decoders without changing frequency or mode. If the required Nexus engine is missing when opening FT8/FT4, WSPR or Playback (d a p), announce the Nexus hint and Decoders, then ask Update Now Y/N? Y opens the normal Update YAC flow. N or B returns to and announces Top Level.
 
 5. Labels
 
@@ -69,6 +123,10 @@
 5d. Use common abbreviations in labels, such as Freq for frequency, NB for noise blanker, NR for noise reduction ATT for attenuator and BC for Beat Cancel. In help, write the full names instead of those abbreviations. Apply this consistently in every language.
 
 5e. Occasionally YAC needs to print brief factual information outside labels and help. Store these messages in each language's hints subdirectory, using identifiers such as m000. Keep their use to a minimum. Messages should not exceed 50 characters, including substituted values, except in special circumstances. Keep translations aligned; put operating instructions in help or START-HERE.
+
+5f. Build and packaging checks must copy help, labels and hints from the current language resources. Verify that the packaged resources are complete and that the help describes the keys that work. Avoid assertions tied to incidental wording.
+
+5g. Start English labels for editable settings with Enter and use initial caps for the setting name. Use an equivalent input prompt in other languages. First-run screens may use fuller prompts to guide new users. Keep the existing Debian Wi-Fi prompts for country, SSID and password.
 
 6. Working documents
 
@@ -85,6 +143,8 @@
 6f. Keep Step Size and Power as separate test groups, with all Step Size checks together followed by all Power checks. Preserve a uniquely named copy of the relevant debug log beside each completed test sheet and record its filename in the sheet. Never overwrite an earlier log record. Use the log to review native commands and approximate power readback; approximate readback is not measured RF output.
 
 6g. Blank test sheets are plain-text files named with the suffix -template.txt. Mark master templates read-only (no write permission on Linux/Mac). Their opening instruction must request Save As to a new results file before entering answers. Use local_storage/testing/templates for the local masters and local_storage/testing/results for new completed sheets and their matching uniquely named debug logs. Never overwrite completed results or use a master template as a results file. Templates are for the owner and are not included in public packages. Provide a guided tester template only when requested. Public packages may include a concise factual record of completed checks and their limitations.
+
+6h. Keep automated, demo and live-radio test rigs and blank tester instructions aligned with rules 4b and 4c. Where applicable, verify both movement key pairs, Enter and its destination, Invalid and retained state on Q or an unmapped key, H in context, and each B step with its destination announcement.
 
 7. Packaging and first use
 
@@ -107,6 +167,8 @@
 7i. Deliver complete packages, never instructions to replace individual installer or runtime files. Give exact installation and test steps, expected responses and the installed location. Distinguish a GitHub connection check from a full update installation test; check the published release before claiming that an update can be tested.
 
 7j. Windows user ZIPs contain the executable and its supporting files directly, without another enclosing dated folder. Normal Extract All must lead to the executable after opening just one extracted folder. Preserve updater compatibility separately.
+
+7k. Packages that bundle a Nexus engine for rig control also contain the country definitions and their notices, and platform-matched Hamlib rigctl, rigctld, runtime libraries and notices. Verify that the included Hamlib tools start on the target platform.
 
 8. Cleanup and verification
 

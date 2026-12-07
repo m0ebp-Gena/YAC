@@ -82,10 +82,24 @@ class DecoderTests(unittest.TestCase):
             with patch.object(session,'close') as close, \
                  patch.object(manager,'start',return_value=manager.label('l276')) as start, \
                  patch('modules.chat_int.show_response') as say:
-                manager.decoder_view(kind,iter(['e','s','s','q']).__next__)
+                manager.decoder_view(kind,iter(['e','s','s','b']).__next__)
             close.assert_called_once()
             start.assert_called_once_with(kind)
-            self.assertIn(manager.label('l129'),[c.args[0] for c in say.call_args_list])
+            self.assertIn(manager.label('l356'),
+                          [c.args[0] for c in say.call_args_list])
+
+    def test_rtty_arrows_review_text_and_back_keeps_capture_running(self):
+        manager = DecoderManager(yac, ROOT, SimpleNamespace(), 'en')
+        session = SimpleNamespace(close=lambda: None)
+        manager.session, manager.kind = session, 'r'
+        manager.buffer.append('A' * 60 + 'Latest')
+        keys = iter(['v', 'down', 'up', 'q', 'b'])
+        with patch.object(session, 'close') as close, patch('modules.chat_int.show_response') as say:
+            manager.decoder_view('r', keys.__next__)
+        self.assertEqual([call.args[0] for call in say.call_args_list][-5:],
+                         ['Latest', 'A' * 60, 'Latest', 'Invalid', 'Top Level'])
+        self.assertIs(manager.session, session)
+        close.assert_not_called()
 
     def test_missing_audio_input_has_specific_hint_without_opening_capture(self):
         radio = SimpleNamespace(protocol='CAT', model_id='0840')
@@ -305,7 +319,7 @@ class DecoderTests(unittest.TestCase):
         manager.session=session;manager.kind='c'
         manager.buffer.append('CQ TEST')
         with patch.object(session, 'close') as close, patch('modules.chat_int.show_response'):
-            manager.decoder_view('c', iter(['q']).__next__)
+            manager.decoder_view('c', iter(['b']).__next__)
             close.assert_called_once()
         self.assertIsNone(manager.session)
         self.assertEqual(manager.buffer.snapshot(), 'CQ TEST')

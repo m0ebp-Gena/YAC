@@ -1,9 +1,9 @@
 Ayuda de decodificación RTTY
 
-Coma lee texto anterior; punto, posterior, en bloques de 60 caracteres.
+Coma o flecha abajo lee texto anterior. Punto o flecha arriba lee el texto posterior, en bloques de 60 caracteres.
 h Muestra esta ayuda.
 n Borra el texto recibido.
-q Vuelve al menú de decodificadores; la captura continúa.
+b Vuelve al nivel principal; la captura continúa.
 s Inicia o detiene la captura.
 v Lee el texto más reciente.
 

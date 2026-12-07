@@ -1,0 +1,4 @@
+{
+  "frequency_ranges_hz": [[30000, 60000000], [144000000, 146000000], [430000000, 440000000]],
+  "source": "https://kasc.kenwood.com/files/prod/255/5/TS-2000_Instruction_Manual_B62-1221-50_English.pdf"
+}

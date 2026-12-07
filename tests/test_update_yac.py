@@ -73,6 +73,9 @@ class Updates(unittest.TestCase):
             bundled = root / nexus_ft8.LINUX_ARM64_ENGINE
             bundled.parent.mkdir(parents=True)
             bundled.touch()
+            country = root / nexus_ft8.COUNTRY_DATA / nexus_ft8.COUNTRY_FILES[0]
+            country.parent.mkdir(parents=True)
+            country.touch()
             self.assertIsNone(update_control.lookup(root))
 
     def test_decoder_download_checks_checksum_and_binary_before_install(self):
@@ -92,14 +95,15 @@ class Updates(unittest.TestCase):
                               subprocess.CompletedProcess([], exit_code, stderr=b'Missing library')) as check:
                 stream = io.BytesIO()
                 with zipfile.ZipFile(stream, 'w') as package:
-                    package.writestr(ft_engine_update.ENGINE_FILES[0],
+                    files = ft_engine_update.support_files(target)
+                    package.writestr(files[0],
                                      binary if valid_arch else binary[:-2] + b'\x3e\x00')
-                    for notice in ft_engine_update.ENGINE_FILES[1:]:
+                    for notice in files[1:]:
                         package.writestr(notice, 'License text')
                 data = stream.getvalue()
                 digest = hashlib.sha256(data).hexdigest() if valid_hash else '0' * 64
                 root = Path(folder)
-                engine = root / nexus_ft8.downloaded_engine(target)
+                engine = root / nexus_ft8.support_engine(target)
                 with patch.object(updater, 'fetch', side_effect=[data, f'{digest}  {name}'.encode()]) as fetch:
                     if not (valid_hash and valid_arch):
                         with self.assertRaises(ValueError):
@@ -110,11 +114,12 @@ class Updates(unittest.TestCase):
                         with self.assertRaisesRegex(RuntimeError, 'Missing library'):
                             ft_engine_update.install(root, target, assets)
                         self.assertFalse(engine.parent.exists())
-                        self.assertEqual(list(engine.parent.parent.iterdir()), [])
+                        self.assertEqual(list(root.iterdir()), [])
                     else:
                         ft_engine_update.install(root, target, assets)
                         self.assertEqual(engine.read_bytes(), binary)
                         self.assertEqual(nexus_ft8.configured_engine(root, {}), engine)
+                        self.assertEqual(nexus_ft8.country_file(root), engine.parent / 'cty.dat')
                         ft_engine_update.install(root, target, assets)
                         check.assert_called_once()
                     self.assertEqual(fetch.call_count, 2)

@@ -5,6 +5,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 def copy_changed(source, target, *, excluded=()):
@@ -88,6 +89,32 @@ def installation_directory(home, platform):
     return Path(home) / ("Applications" if platform == "darwin" else ".local") / "yac"
 
 
+def update_pi_launcher(source, home):
+    replacement = source / "pi/piper-launcher.py"
+    launcher = home / ".local/bin/yac-pi"
+    preferences = home / ".config/yac/piper.ini"
+    if not replacement.is_file() or not preferences.is_file() or not launcher.is_file():
+        return
+    if launcher.is_symlink():
+        raise OSError("Refusing to overwrite symbolic link: " + str(launcher))
+    if "modules.pi_audio_output" not in launcher.read_text(encoding="utf-8"):
+        return
+    text = replacement.read_text(encoding="utf-8")
+    pending = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+                                         dir=launcher.parent, delete=False) as stream:
+            pending = Path(stream.name)
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        pending.chmod(0o755)
+        pending.replace(launcher)
+    finally:
+        if pending is not None:
+            pending.unlink(missing_ok=True)
+
+
 def main(source=None, home=None, update=False, pi=False):
     if sys.version_info < (3, 10):
         print("Install Python 3.10 or newer using your package manager, then try again.")
@@ -122,14 +149,20 @@ def main(source=None, home=None, update=False, pi=False):
     try:
         destination.mkdir(parents=True, exist_ok=True)
         copy_changed(source / "yac.py", destination / "yac.py")
-        from modules.nexus_ft8 import BUNDLED_ENGINES, engine_target
+        from modules.nexus_ft8 import BUNDLED_ENGINES, BUNDLED_WSPR_ENGINES, engine_target
         target = engine_target()
-        excluded = {source / path.parent for name, path in BUNDLED_ENGINES.items() if name != target}
+        engines = set(BUNDLED_ENGINES.items()) | set(BUNDLED_WSPR_ENGINES.items())
+        excluded = {source / path.parent for name, path in engines if name != target}
         copy_changed(source / 'modules', destination / 'modules', excluded=excluded)
         for name in ("lang", "rad_cmds"):
             copy_changed(source / name, destination / name)
-        if (engine := BUNDLED_ENGINES.get(target)) and (source / engine).is_file():
-            (destination / engine).chmod(0o755)
+        for name, engine in engines:
+            if name == target and (source / engine).is_file():
+                (destination / engine).chmod(0o755)
+                for tool in ('rigctl', 'rigctld'):
+                    relative = engine.parent / 'hamlib' / tool
+                    if (source / relative).is_file():
+                        (destination / relative).chmod(0o755)
         if (source / 'doc/supported-radios').is_dir():
             copy_changed(source / 'doc/supported-radios', destination / 'doc/supported-radios')
         for directory in ('English', 'Deutsch', 'Espanol', 'Polski'):
@@ -212,6 +245,10 @@ def main(source=None, home=None, update=False, pi=False):
                 print("Type yac to start.")
             else:
                 print("Start: " + shlex.quote(str(launcher)))
+        if update and sys.platform == "linux":
+            # The existing updater restores application files if installation fails.
+            # Commit the external launcher only after all application work succeeds.
+            update_pi_launcher(source, home)
         return 0
     except OSError as error:
         print("Setup failed: " + str(error))

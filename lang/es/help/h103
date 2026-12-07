@@ -1,0 +1,15 @@
+Ayuda de copias
+
+B vuelve al nivel principal.
+
+L abre el registro para guardar o restaurar contactos por separado.
+
+R abre las copias de ajustes. Punto o flecha arriba avanza. Coma o flecha abajo retrocede. Intro restaura la copia seleccionada y vuelve al nivel principal. B sale de la lista sin restaurar. Reinicia YAC para cargar todos los ajustes restaurados. I lee la fecha, la hora y la ubicación de la copia seleccionada. Copia-01 es la más reciente. Los marcadores rápidos de la copia sustituyen la lista actual. Revertir recupera la lista anterior.
+
+S guarda los ajustes de inmediato.
+
+U abre ¿Revertir? Intro recupera los ajustes anteriores a la última restauración. B cancela. Se conserva una copia al reiniciar. Vuelve a abrir YAC después de revertir para cargar los ajustes.
+
+***
+Fin de la ayuda
+***

@@ -1,0 +1,42 @@
+Piper speech and Pi 400 launcher - 22 November 2026
+
+Before-change source snapshot verified:
+local_storage/backups/before-piper-20261122-204406-449822
+Completed source snapshot verified:
+local_storage\backups\piper-ready-20261122-210151-541627
+
+80 focused tests passed: optional speech, resident voice/worker protocol,
+queue, valid WAV output, empty synthesis, settings preservation, shutdown and
+cleanup errors, Pi launcher, package mapping, access and radio/demo regression.
+Log: local_storage/testing/results/piper-and-launcher-20261122-205714-986.txt
+
+Pi 400 test5, account bh: module, optional YAC output hook, Piper-only launcher
+and four-language documentation/hints installed. Launcher:
+/home/bh/.local/bin/yac-pi
+Configuration:
+/home/bh/.config/yac/piper.ini
+Voice: en_GB-southern_english_female-low, length_scale 0.9.
+The normal run-yac and its INI remain unchanged. Explicit yac-pi invocation
+sets speech for that process only. It does not install or call old image
+Speakup helpers, alter boot, packages, services, mixer levels or audio defaults.
+No console autostart/autologin was enabled. The user changed the boot target
+to multi-user and started removing MATE independently during this work.
+
+The Pi launcher configuration check passed. Real Piper loaded the selected
+voice once and synthesized two announcements through aplay's null device;
+three protocol acknowledgements checked. No audible playback was requested.
+This verifies the Pi synthesis path, not perceived latency or pronunciation
+of live YAC responses. Actual use under FT8 load and braille needs a user test.
+
+Pi files were backed up before modification; backup copied to Windows and
+SHA-256 verified:
+local_storage/backups/before-piper-20261122-205954-018258.tar.gz
+Pi-side copy:
+/home/bh/.local/share/yac-backups/before-piper-20261122-205954-018258.tar.gz
+Deployment details and stdout/stderr saved in:
+local_storage/testing/results/pi400-piper-deployment-20261122.txt
+
+Speakup was already active on the Pi and was left untouched. The user plans
+to remove it after tasksel completes. Piper only speaks YAC, not the Linux
+login or shell. No packages were removed by this agent. Nothing published to
+GitHub and no new Windows build or public release was created.

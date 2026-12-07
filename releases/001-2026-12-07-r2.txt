@@ -1,0 +1,7 @@
+Several decoder keys changed. After Nexus and audio setup, open each decoder and press H to review its keys.
+FT8/FT4 and WSPR presets now set both frequency and radio mode.
+Decoder setup prompts lead to Audio Setup or the standard Nexus update flow.
+Initial Kenwood TS-2000 and Xiegu G90 control.
+Icom IC-7610 Main/Sub status and Dualwatch.
+
+Full details are in doc/in-this-release-2026-12-07.txt in the packages.

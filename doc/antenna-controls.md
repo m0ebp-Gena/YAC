@@ -2,13 +2,11 @@
 
 Top-level x opens Antennas and reads current TX/RX routing without changes.
 Repeat x cycles supported main antennas. r controls the optional receive path.
-h reads antenna help; q leaves with Back. Another command exits and is passed
-to the top level. Settings has no antenna alias.
+h reads antenna help. Enter keeps the routing and announces Top Level.
+Q and k report Invalid. Other commands are passed to Top Level.
 
 Labels and h012 help are provided in English, German, Polish and Spanish.
-The private key chart is deliberately left unchanged: the user will add its
-implementation asterisk. Physical-radio testing remains pending. No installer
-build made.
+Physical-radio testing remains pending.
 
 ## Model behaviour
 

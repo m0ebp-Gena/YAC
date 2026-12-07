@@ -1,12 +1,15 @@
 Hilfe zur digitalen Betriebsart
 
-Beim Öffnen wird die aktuelle digitale Betriebsart angesagt. Punkt und
-Komma wechseln zwischen den Betriebsarten. Eine laufende Decodierung
-startet in der neuen Betriebsart. q übernimmt die Auswahl und kehrt zurück.
+Beim Öffnen wird die aktuelle digitale Betriebsart angesagt.
+Eingabe übernimmt die angesagte Betriebsart und kehrt zum Decoder zurück.
+b kehrt mit der bisherigen Betriebsart zum Decoder zurück.
+Eine laufende Decodierung startet beim Wechsel der Betriebsart neu.
 
 YAC stimmt im aktuellen Band auf die Vorgabefrequenz der neuen
 Betriebsart ab. Ohne Vorgabe stoppt die Decodierung. Mit e abstimmen
 und mit s starten.
+
+Punkt oder Pfeil nach oben geht weiter. Komma oder Pfeil nach unten geht zurück.
 
 ***
 Ende der Hilfe

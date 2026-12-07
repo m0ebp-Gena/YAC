@@ -6,6 +6,7 @@ import hashlib
 from datetime import date
 from modules.build_outputs import publish
 from modules.package_layout import LANGUAGES, documents
+from modules.nexus_ft8 import COUNTRY_DATA
 import shutil
 import copy
 
@@ -60,6 +61,7 @@ for directory in ('lang', 'rad_cmds', 'doc/supported-radios'):
         path.relative_to(root / directory)
         for path in (root / directory).rglob('*')
         if path.is_file() and '__pycache__' not in path.parts
+        and not path.is_relative_to(root / COUNTRY_DATA)
     }
     actual_data = {
         path.relative_to(source / directory)
@@ -96,7 +98,7 @@ with zipfile.ZipFile(archive) as package:
     for relative, original in documents(root, 'win').items():
         assert package.read(relative.as_posix()) == original.read_bytes()
     assert not any(name.endswith(('/START-HERE.txt', '/START-HERE-DE.txt', '/START-HERE-PL.txt')) for name in package.namelist())
-    for model in ('ic-705', 'ic-7300', 'ic-7300mk2', 'ic-9700', 'ic-7600'):
+    for model in ('ic-705', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700'):
         assert 'rad_cmds/icom/CI-V/models/' + model + '/profile.json' in package.namelist()
     assert 'rad_cmds/yaesu/CAT/models/0840/set/dcs_polarity' in package.namelist()
     assert package.read('yac.ini').replace(b'\r\n', b'\n') == expected_settings

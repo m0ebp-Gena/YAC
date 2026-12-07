@@ -437,11 +437,11 @@ class SWRTests(unittest.TestCase):
         self.assertEqual(rig.commands.count('RM6;'), 1)
         self.assertEqual(rig.state, before)
 
-    def test_keyboard_routes_g_help_and_q_back_without_transmitting(self):
+    def test_keyboard_routes_g_help_and_enter_back_without_transmitting(self):
         from modules import lang_sel
         from modules.dummy_radio import create_dummy_radio
         radio = create_dummy_radio()
-        keys = iter(['g', 'h', 'q', 'q', 'y'])
+        keys = iter(['g', 'h', 'q', '\r', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call': 'Test', 'lang': 'en'}), \
              patch.object(lang_sel, 'read_key', side_effect=lambda: next(keys)), \
@@ -449,13 +449,14 @@ class SWRTests(unittest.TestCase):
             self.assertEqual(yac.main([]), 0)
         self.assertIn('Get SWR', out.getvalue())
         self.assertIn('Ensure an antenna is connected!', out.getvalue())
+        self.assertIn('Invalid\nTop Level', out.getvalue())
         measure.assert_not_called()
 
     def test_measurement_finishes_and_next_key_is_top_level_settings(self):
         from modules import lang_sel
         from modules.dummy_radio import create_dummy_radio
         radio = create_dummy_radio()
-        keys = iter(['g', 'g', 's', 'q', 'q', 'y'])
+        keys = iter(['g', 'g', 's', 'b', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call': 'Test', 'lang': 'en'}), \
              patch.object(lang_sel, 'read_key', side_effect=lambda: next(keys)), \
@@ -467,13 +468,14 @@ class SWRTests(unittest.TestCase):
         self.assertIn('Top Level', out.getvalue())
         self.assertIn('Settings', out.getvalue())
 
-    def test_entry_help_and_q_do_not_transmit(self):
+    def test_entry_help_and_enter_do_not_transmit(self):
         rig = CarrierCat()
-        keys = iter(['h', 'q'])
+        keys = iter(['h', '\n'])
         with patch.object(yac, '_cat_exchange', side_effect=rig.exchange), redirect_stdout(io.StringIO()) as out:
             swr.control(yac, ROOT, rig.radio, 'en', lambda: next(keys))
         self.assertEqual(rig.commands, [])
         self.assertIn('Ensure an antenna is connected!', out.getvalue())
+        self.assertTrue(out.getvalue().endswith('Top Level'))
 
     def test_conversion_endpoints_and_manufacturer_590_bins(self):
         import json

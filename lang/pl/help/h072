@@ -1,9 +1,10 @@
 Pomoc tłumika
 
-Kropka lub u) Wybierz następne ustawienie.
-Przecinek) Wybierz poprzednie ustawienie.
-q) Wróć do poziomu głównego i zachowaj ustawienie.
-Inny klawisz polecenia zachowuje ustawienie i wykonuje to polecenie.
+Przecinek lub strzałka w dół wybiera poprzednią opcję.
+Kropka lub strzałka w górę wybiera następną opcję.
+Enter zatwierdza wybór i zamyka ustawienie.
+
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
 
 ***
 Koniec pomocy

@@ -1,19 +1,19 @@
 Help For The YAC Updates
 
 Update YAC
-An internet connection is required. YAC checks GitHub for the latest version. If a newer version is available, you can read its release notes and choose whether to download and install it. If you already have the latest version, YAC reports No Update and returns to Settings.
+An internet connection is required. YAC checks GitHub for the latest version. If a newer version is available, you can read its release notes and choose whether to download and install it. If you already have the latest version, YAC reports No Update and returns to Top Level.
 
-YAC asks about its own update first. It then offers a compatible FT8 and FT4 decoder engine if none is configured, even when YAC is up to date. Press y to download and verify the engine, or n to skip it. If you accept both, YAC installs its update first. Press q to cancel.
+Approving a YAC update also updates an installed Nexus bundle when a new one is available. Nexus stays optional. YAC asks before a first install or a Nexus-only update.
 
 Looking: checking for an update.
-No Internet: GitHub could not be reached; returns to Settings.
-No Update: no newer release; returns to Settings.
+No Internet: GitHub could not be reached; returns to Top Level.
+No Update: no newer release; returns to Top Level.
 Update Found: asks Read Notes Y/N?. Whether you read or skip the notes, Update Y/N? follows.
 
 h: read this help again.
-n: skip notes at Read Notes Y/N?; decline installation and return to Settings at Update Y/N?.
-q: cancel and return to Settings. During notes, q leaves only the notes.
-r: read the release notes again. Long notes use Space for the next page and q to leave. Afterwards, Update Y/N? appears.
+n: skip notes at Read Notes Y/N?; decline installation and return to Top Level at Update Y/N?.
+b: cancel the check or back out of a prompt and return to Top Level. During notes, b returns to the update prompt.
+r: read the release notes again. Long notes use Space for the next page and b to leave. Afterwards, Update Y/N? appears.
 y: read notes at Read Notes Y/N?. At Update Y/N?, download, verify and install, then restart YAC.
 
 The radio stays connected until installation begins. Saved settings are kept. Local-file installation is not available. On the Pi, separate helpers and boot setup are not updated.

@@ -1,0 +1,7 @@
+[piper]
+# Existing, tested Pi voice. No voice is downloaded by this launcher.
+python=~/.local/piper-venv/bin/python
+model=~/.local/share/piper/en_GB-southern_english_female-low.onnx
+length_scale=0.8
+volume=1
+device=default

@@ -1,4 +1,4 @@
-CW controls: d c opens decoding. Comma lowers the receive-speed estimate; period raises it silently by 1 WPM (5-60). v announces signal, frequency and selected WPM. r opens Review: comma/period move through text, c clears it and q returns to CW. s stops or starts capture. q in CW stops capture and returns to the decoder menu; q there returns to Top Level. CW text stays until cleared or YAC closes, limited to the latest 10,000 characters; no text file is saved. Automatic timing adaptation continues; transmitting speed is unchanged. Audio decoder pitch follows the current radio CW pitch setting, read at startup and during reception. Native decoding has no WPM adjustment. CW and RTTY have separate help lists; Review uses the CW help.
+CW controls: d c opens decoding. Comma lowers the receive-speed estimate; period raises it silently by 1 WPM (5-60). v announces signal, frequency and selected WPM. r opens Review: comma/period move through text, c clears it and B returns to CW. s stops or starts capture. B in CW stops capture and returns directly to Top Level. CW text stays until cleared or YAC closes, limited to the latest 10,000 characters; no text file is saved. Automatic timing adaptation continues; transmitting speed is unchanged. Audio decoder pitch follows the current radio CW pitch setting, read at startup and during reception. Native decoding has no WPM adjustment. CW and RTTY have separate help lists; Review uses the CW help.
 
 2 November 2026: live CW text now appends continuously across output batches. Isolated characters and word boundaries do not start new lines. Normal terminal wrapping remains. Help, review and control responses stay separate. No station-change detection or decoding-accuracy change is included.
 
@@ -9,15 +9,14 @@ Source implementation; no hardware validation yet. No installer was built.
 The private chart is deliberately unstarred for the user to assess.
 
 Press d, then c for CW or r for RTTY. This starts capture if the selected
-mode and input are usable. Only one capture runs. q leaves CW and stops capture;
-s explicitly stops or restarts it without leaving the view. RTTY retains capture
-on q. q in the decoder menu returns to Top Level.
+mode and input are usable. Only one capture runs. B returns directly to Top Level from CW or RTTY.
+CW stops capture. RTTY continues in the background. S stops or restarts capture in either view.
 YAC exit stops capture and restores native decoder/Auto Information settings.
 Native TS-590SG and IC-705 receiver settings are checked on readback.
 A restoration failure is reported, rather than silently claimed successful.
 
 In CW, r opens Review at the latest received text. Comma moves backwards,
-period forwards in 60-character chunks; c clears text and q returns to CW.
+period forwards in 60-character chunks; c clears text and B returns to CW.
 In RTTY, v reviews the latest text, comma/period browse, and n clears it.
 History is limited to 10,000 characters.
 New decoded text appears automatically only while the decoder view is open;
@@ -33,7 +32,7 @@ background serial reader; all normal CAT exchanges use the same lock and
 preserve fragmented unsolicited characters. Plus/minus adjust the native
 threshold 1-30. No receiving-speed setting is needed; the radio tracks it.
 Initial physical checks: decoder enable reply, streamed characters, tuning
-while capture runs, threshold readback, q stopping capture, s toggling capture,
+while capture runs, threshold readback, B stopping capture, s toggling capture,
 and original CD0/AI values restored on stop/exit. The Kenwood command guide
 contains apparent CD0 answer/read formatting typos; YAC expects CD0 replies
 and will fail safely if the real radio disagrees.
@@ -108,13 +107,20 @@ https://www.kenwood.com/i/products/info/amateur/pdf/ts590_g_pc_command_e_rev2.pd
 Start failures show concise translated guidance; detailed diagnostics use the
 YAC log. No decoder commands set PTT, operating frequency, mode or RF power.
 
-Guided receive audio setup
--------------------------
-Use d a after installing the optional audio dependency. Full stop/comma browse
-input devices, c selects a physical channel, v measures one second of audio,
-e validates 48 kHz float32 support and saves the choice, q returns without
-saving the current browsing choice. h gives translated help. No playback
-stream is opened, no system defaults are changed, no audio is played or saved.
+Audio Setup
+-----------
+Open Audio Setup with d a. Down Arrow or comma cycles Receive, Playback and
+Drive Set. Up Arrow or full stop goes in reverse. Enter opens the announced
+option. In Receive, use c to select a physical channel and v to measure one
+second of audio. In either device list, b stages the choice and returns to
+Audio Setup.
+
+R opens Receive, p opens Playback and d opens Drive Set directly. Drive Set uses the selected or saved playback device. In Drive Set,
+c enables drive adjustment, t transmits the test and x stops it early.
+Enter in a device list or Drive Set asks Save Changes Y/N? Y saves and n
+discards. Both close Audio Setup and leave the Decoders menu open.
+
+H gives contextual help. Setup leaves the system audio defaults alone.
 Opening setup preserves existing audio CW capture. An explicit level check or
 save stops audio CW capture before using that input;
 restart capture explicitly. Native CAT CW/RTTY capture is not stopped.
