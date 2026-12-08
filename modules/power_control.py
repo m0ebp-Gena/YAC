@@ -10,13 +10,16 @@ def prepare(yac, root, radio):
     if not original or 'set' not in original:
         return None
     spec = dict(original)
-    if spec.get('band_maximum'):
+    if spec.get('band_maximum') or spec.get('band_minimum'):
         frequency = yac._current_frequency(root, radio)
         if frequency is None:
             return None
-        for limit in spec['band_maximum']:
+        for limit in spec.get('band_maximum', []):
             if float(frequency) >= limit['minimum_mhz']:
                 spec['maximum'] = min(spec['maximum'], limit['watts'])
+        for limit in spec.get('band_minimum', []):
+            if float(frequency) >= limit['minimum_mhz']:
+                spec['input_minimum'] = spec['minimum'] = limit['watts']
     if spec.get('mode_fraction'):
         mode = yac._current_mode_code(radio)
         if mode is None:

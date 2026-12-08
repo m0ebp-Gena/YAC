@@ -1,0 +1,12 @@
+Pomoc: Ręczny filtr zaporowy
+
+n) Włącz lub wyłącz ręczny filtr zaporowy. Włączenie zastępuje aktywną automatyczną eliminację dudnień.
+Kropka lub strzałka w górę zwiększa pozycję. Przecinek lub strzałka w dół ją zmniejsza.
+Pozycje obejmują zakres od 0 do 63.
+s) Wpisz krok od 1 do 63. Enter w pustym polu anuluje edycję.
+Enter) Zachowaj zmiany i wróć do Filtrów.
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
+
+***
+Koniec pomocy
+***

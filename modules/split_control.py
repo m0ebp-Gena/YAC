@@ -7,7 +7,7 @@ import re
 import sys
 from decimal import Decimal, InvalidOperation
 
-from modules import chat_int, help_int
+from modules import chat_int, help_int, kenwood_split, qmx_control
 
 
 class Unavailable(Exception):
@@ -296,17 +296,32 @@ class Radio:
 
 def has_report(root, radio):
     """Whether this radio has a native split/repeater report definition."""
-    return (root / radio.radio_id_path / 'split.json').exists()
+    return (bool(getattr(radio, 'qmx_firmware', None))
+            or radio.protocol == 'CAT' and radio.model_id == '019'
+            or (root / radio.radio_id_path / 'split.json').exists())
+
+
+def _backend(yac, root, radio):
+    if getattr(radio, 'qmx_firmware', None):
+        return qmx_control.Split(yac, radio)
+    if radio.protocol == 'CAT' and radio.model_id == '019':
+        return kenwood_split.Split(yac, radio)
+    return Radio(yac, root, radio)
 
 
 def report(yac, root, radio, language):
     """Read split routing and native repeater shift without sending setters."""
     label = lambda token, **values: yac._read_label(root, language, token, '').format(**values)
     try:
-        backend = Radio(yac, root, radio).prepare(reporting=True)
+        backend = _backend(yac, root, radio).prepare(reporting=True)
         if not backend.on:
             return label('l251')
         backend.check_context()
+        if isinstance(backend, qmx_control.Split):
+            return split_status(yac, root, language, backend.rx, backend.frequency('1'))
+        if isinstance(backend, kenwood_split.Split):
+            tx = backend.frequency(backend.txside)
+            return split_status(yac, root, language, backend.rx, tx)
         repeater = False
         if backend.yaesu:
             if backend.state == '1':
@@ -359,7 +374,7 @@ def control(yac, root, radio, language, read_key=None):
     def show(token, **values):
         chat_int.show_response(label(token, **values))
     try:
-        backend = Radio(yac, root, radio).prepare()
+        backend = _backend(yac, root, radio).prepare()
         chat_int.show_response(report(yac, root, radio, language) if backend.on else label('l408'))
         if read_key is None:
             from modules import lang_sel
@@ -376,7 +391,7 @@ def control(yac, root, radio, language, read_key=None):
             elif key:
                 show('l356')
         # Re-read after the user's explicit request, including physical changes.
-        backend = Radio(yac, root, radio).prepare()
+        backend = _backend(yac, root, radio).prepare()
         if backend.on:
             if backend.off():
                 chat_int.show_response(f'{label("l251")}, RX {mhz(backend.rx)} MHz, TX {mhz(backend.rx)} MHz')
@@ -417,7 +432,7 @@ def control(yac, root, radio, language, read_key=None):
             show('l241' if getattr(backend, 'restored', False) else 'l003')
     except CommandFileError:
         show('l053')
-    except (RadioReadError, OSError, RuntimeError):
+    except (RadioReadError, kenwood_split.Unavailable, OSError, RuntimeError):
         chat_int.show_response(yac._radio_error(root, radio, language))
     except ValueError:
         show('l356')

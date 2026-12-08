@@ -1,0 +1,15 @@
+Microphone Gain
+
+Full stop or Up Arrow increases gain.
+Comma or Down Arrow decreases gain.
+V reads the current gain.
+Enter keeps the setting and returns to Top Level.
+Q and unmapped keys report Invalid.
+
+Release PTT before adjusting. Opening this control reads the current
+setting. A mode change ends the adjustment. Use the radio's guidance
+to check transmitted audio.
+
+***
+End of help
+***

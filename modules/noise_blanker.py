@@ -11,7 +11,7 @@ def _memory(radio):
 def operate(yac, root, radio, language, *, toggle=False, direction=0):
     label = lambda token, **values: settings._label(yac, root, language, token, **values)
     feature = settings.catalog(root, radio, yac).get('noise_blanker')
-    if feature is None:
+    if feature is None or not settings.available_on_receiver(yac, radio, feature):
         return label('l129')
     mode = yac._current_mode_code(radio)
     if mode is None:

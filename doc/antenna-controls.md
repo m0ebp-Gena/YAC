@@ -17,6 +17,10 @@ Physical-radio testing remains pending.
   are sent as 9 as specified by Kenwood.
 - TS-480HX/SAT: x changes ANT1/2 after the existing TY identity check. r is
   unavailable. Shared ID020 alone does not enable this on QMX.
+- TS-2000: x changes ANT1/2 on the main transceiver on HF and 6 m. Below
+  30 MHz, r toggles the HF RX ANT socket through menu 18. Antenna selection
+  is available with transmit and control on Main and with split and satellite
+  modes off. Other bands use fixed sockets.
 - IC-7600: x changes ANT1/2 while preserving RX path state; r changes the RX
   path while preserving the main antenna selection.
 - IC-7300MK2: fixed main antenna, with r controlling RX-ANT IN/OUT. The RX

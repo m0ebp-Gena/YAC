@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import yac
-from modules import lang_sel, notch_control as notch, verify_settings as settings
+from modules import filter_control, lang_sel, notch_control as notch, verify_settings as settings
 from modules.dummy_radio import create_dummy_radio
 from modules.find_rad import RadioConnection
 from tests.test_verify_settings import SettingsSerial
@@ -15,6 +15,65 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class NotchTests(unittest.TestCase):
+    def test_ts2000_manual_beat_cancel_step_entry_and_navigation(self):
+        from types import SimpleNamespace
+
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        state = {'DC': '00', 'MD': '3', 'BC': '1', 'BP': '059'}
+        preferences = {}
+        writes = []
+
+        def exchange(_radio, command):
+            register, value = command[:2], command[2:-1]
+            if value:
+                writes.append(command)
+                state[register] = value
+            return register + state[register] + ';'
+
+        def save(_path, key, value):
+            preferences[key] = value
+
+        keys = iter(['n', 'h', 'n', '.', 's', 's', 's', 'up', ',', 'n', '\r', 'b'])
+        output = io.StringIO()
+        with patch.object(yac, '_cat_exchange', side_effect=exchange), \
+             patch.object(yac, '_read_settings', return_value=preferences), \
+             patch.object(yac, '_set_yac_value', side_effect=save) as saved, \
+             patch('builtins.input', side_effect=['4', '64', '']), redirect_stdout(output):
+            self.assertIsNone(filter_control.control(yac, ROOT, radio, 'en', 'test',
+                                                     lambda: next(keys), SimpleNamespace(lost=False)))
+        saved.assert_called_once_with(ROOT / 'yac.ini', 'ts2000_manual_notch_step', '4')
+        self.assertEqual(writes, ['BC2;', 'BP060;', 'BP063;', 'BP059;', 'BC0;'])
+        for expected in ('Manual Notch help', 'Enter Step 1?', 'Step 4', 'Invalid', 'Aborted', 'Top Level'):
+            self.assertIn(expected, output.getvalue())
+
+    def test_ts2000_auto_notch_toggle_and_tracking(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        state = {'DC': '00', 'MD': '2', 'NT': '0', 'AL': '000'}
+        writes = []
+
+        def exchange(_radio, command):
+            register, value = command[:2], command[2:-1]
+            if value:
+                writes.append(command)
+                state[register] = value
+            return register + state[register] + ';'
+
+        with patch.object(yac, '_cat_exchange', side_effect=exchange):
+            self.assertEqual(notch.operate(yac, ROOT, radio, 'en', 'a'), 'Auto Notch Off')
+            self.assertEqual(filter_control._help_topic(yac, ROOT, radio, 'a'), 'h110')
+            self.assertEqual(writes, [])
+            self.assertEqual(notch.operate(yac, ROOT, radio, 'en', 'a', toggle=True), 'Auto Notch On')
+            self.assertEqual(notch.operate(yac, ROOT, radio, 'en', 'a', direction=1), 'Tracking 1')
+            self.assertEqual(notch.operate(yac, ROOT, radio, 'en', 'a', direction=-1), 'Tracking Fixed')
+            state['AL'] = '004'
+            self.assertEqual(notch.operate(yac, ROOT, radio, 'en', 'a', direction=1), 'Tracking 4')
+            self.assertEqual(notch.operate(yac, ROOT, radio, 'en', 'a', toggle=True), 'Auto Notch Off')
+            state['MD'] = '3'
+            self.assertEqual(notch.operate(yac, ROOT, radio, 'en', 'a', toggle=True), 'Not Supported')
+            state.update(DC='01', MD='2')
+            self.assertEqual(notch.operate(yac, ROOT, radio, 'en', 'a', toggle=True), 'Not Supported')
+        self.assertEqual(writes, ['NT1;', 'AL001;', 'AL000;', 'NT0;'])
+
     def test_demo_frequency_width_off_navigation_and_limits(self):
         radio=create_dummy_radio()
         self.assertEqual(notch.operate(yac,ROOT,radio,'en','n',toggle=True),'Manual Notch On')

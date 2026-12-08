@@ -1,7 +1,7 @@
 """Live AF gain, RF gain and FM squelch controls using model capabilities."""
 import sys
 
-from modules import chat_int, help_int, verify_settings as settings
+from modules import chat_int, help_int, step_control, verify_settings as settings
 
 GAIN_STEPS = {'af_gain': 6, 'rf_gain': 5}
 GAIN_HELP = {'af_gain': 'h005', 'rf_gain': 'h069', 'squelch': 'h070'}
@@ -22,11 +22,7 @@ def _feature(yac, root, radio, key):
 
 
 def _step_value(value):
-    if len(value) <= 3 and value.isascii() and value.isdecimal():
-        number = int(value)
-        if 1 <= number <= 100:
-            return number
-    return None
+    return step_control.bounded_step(value, 100)
 
 
 def adjust(yac, root, radio, language, key, direction=0, gain_steps=None):
@@ -38,6 +34,11 @@ def adjust(yac, root, radio, language, key, direction=0, gain_steps=None):
         return settings._label(yac, root, language, 'l129')
     spec = {k: v.replace('{side}', str(yac._yaesu_vfo_side))
             if isinstance(v, str) else v for k, v in original.items()}
+    if radio.protocol == 'CI-V' and radio.model_id.casefold() == 'ic-7610':
+        receiver = yac._icom_active_vfo(radio)
+        if receiver not in (0, 1):
+            return yac._radio_error(root, radio, language)
+        spec['receiver'] = receiver
     current = settings.read(yac, radio, spec)
     if current is None:
         return settings._label(yac, root, language, 'l143')
@@ -68,27 +69,9 @@ def _edit_step(yac, root, radio, language, key, gain_steps, watch):
     if name not in gain_steps or name not in features:
         chat_int.show_response(settings._label(yac, root, language, 'l129'))
         return
-    prompt = chat_int.label(root, language, 'l432', 'Enter Step {value}?')
-    chat_int.finish_response()
-    try:
-        print(prompt.format(value=gain_steps[name]), end=' ', flush=True)
-        entered = input().strip()
-    except (EOFError, KeyboardInterrupt):
-        print()
-        entered = ''
-    if watch.lost:
-        return
-    if not entered:
-        chat_int.show_response(settings._label(yac, root, language, 'l355'))
-        return
-    value = _step_value(entered)
-    if value is None:
-        chat_int.show_response(settings._label(yac, root, language, 'l356'))
-        return
-    yac._set_yac_value(root / 'yac.ini', f'{name}_step', str(value))
-    gain_steps[name] = value
-    result = chat_int.label(root, language, 'l433', 'Step {value}')
-    chat_int.show_response(result.format(value=value))
+    value = step_control.edit_bounded_step(yac, root, language, f'{name}_step', gain_steps[name], 100, watch)
+    if value is not None:
+        gain_steps[name] = value
 
 
 def control(yac, root, radio, language, key, call, read_key, watch):

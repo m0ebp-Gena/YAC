@@ -3,7 +3,7 @@ import json
 import re
 import time
 
-from modules import mic_gain, power_control, split_control, ts480_control
+from modules import kenwood_split, mic_gain, power_control, split_control, ts480_control
 from modules import verify_settings as settings
 
 
@@ -17,6 +17,17 @@ class Invalid(Unavailable):
 
 class Unsupported(Unavailable):
     pass
+
+
+def profile(root, radio):
+    path = root / radio.radio_id_path / 'swr.json'
+    try:
+        spec = json.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError as error:
+        raise Unsupported('No SWR profile') from error
+    if spec.get('disabled'):
+        raise Unsupported('SWR profile awaiting documented calibration')
+    return spec
 
 
 def calibration(spec, raw):
@@ -41,12 +52,7 @@ def calibration(spec, raw):
 class Radio:
     def __init__(self, yac, root, radio):
         self.yac, self.root, self.radio = yac, root, radio
-        path = root / radio.radio_id_path / 'swr.json'
-        if not path.is_file():
-            raise Unsupported('No SWR profile')
-        self.spec = json.loads(path.read_text(encoding='utf-8'))
-        if self.spec.get('disabled'):
-            raise Unsupported('SWR profile awaiting documented calibration')
+        self.spec = profile(root, radio)
         self.family = self.spec['family']
         if self.family == 'kenwood' and radio.model_id == '020':
             if ts480_control.variant(yac, radio) is None:
@@ -136,9 +142,18 @@ class Radio:
                 if rig.state != b'\x00':
                     raise Invalid('Repeater operation')
             return rig.rx
+        if self.radio.model_id == '019':
+            try:
+                status = kenwood_split.status(self.yac, self.radio)
+            except kenwood_split.Unavailable as error:
+                raise Invalid('Main simplex VFO unavailable') from error
+            if any(status[index] != '0' for index in (2, 3, 4, 6, 7, 8)) or status[0][30] not in '01':
+                raise Invalid('Memory, split, scan, offsets or TX active')
+            info = status[0][2:-1]
+        else:
+            info = self.cat('IF;', r'IF([^;]{35});')
         rx = self.cat('FR;', r'FR([01]);')
         tx = self.cat('FT;', r'FT([01]);')
-        info = self.cat('IF;', r'IF([^;]{35});')
         if rx != tx or info[21:23] != '00' or info[26] != '0' or info[29:31] != '00':
             raise Invalid('Split, scan, offsets or TX active')
         if self.side is not None and self.side != rx:
@@ -147,7 +162,10 @@ class Radio:
         prefix = 'FA' if rx == '0' else 'FB'
         self.fields['frequency'] = {'protocol': 'cat', 'read': prefix + ';',
             'pattern': prefix + r'(\d{11});', 'set': prefix + '{value};'}
-        return int(self.read('frequency'))
+        frequency = int(self.read('frequency'))
+        if self.radio.model_id == '019' and frequency != int(info[:11]):
+            raise Invalid('Displayed frequency differs from VFO')
+        return frequency
 
     def tx_state(self):
         return mic_gain.tx_state(self.yac, self.radio, {'family': self.family})

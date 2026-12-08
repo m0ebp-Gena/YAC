@@ -76,3 +76,11 @@ See doc/swr-controls.txt for the sequence, recovery and limitations.
 LOCK CONTROL - DEVELOPMENT
 k reports Not supported. No dial-lock CAT command is listed in the QMX CAT manual.
 Each k reads the current state, applies the next state and announces the verified result at Top Level. No q is needed. YAC does not change the speech/lock button assignment. Hardware verification pending.
+
+SPLIT
+L reads the current split state. Press L again to set a transmit
+frequency in MHz or to turn split off. Use a frequency in the same
+configured band. QMX receives on VFO A and transmits on VFO B in split.
+If you start on VFO B, YAC copies its frequency to A to keep receive
+where it was. Turning split off leaves simplex on A. Clear any active
+receive offset before changing split. Live-radio verification is pending.

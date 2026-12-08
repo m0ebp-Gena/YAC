@@ -1,10 +1,79 @@
 """Receive/transmit offset selection; clearing is always explicit."""
-from modules import chat_int, help_int, ts480_control
+from modules import chat_int, help_int, kenwood_split, qmx_control, ts480_control
+
+
+def qmx_adjust(yac, root, radio, language, selection, direction):
+    label = lambda token: yac._read_label(root, language, token, '')
+    if selection == 1:
+        return label('l129')
+    amount = qmx_control.adjust_rit(yac._cat_exchange, radio, selection, direction)
+    if amount is None:
+        return yac._radio_error(root, radio, language)
+    if selection == 2:
+        return label('l078')
+    return f'{yac._offset_label(root, language, 0)} {amount:+d} {label("l081")}'
+
+
+def _kenwood_state(yac, radio):
+    state = kenwood_split.status(yac, radio)
+    if state[4] != '0' or state[6] != '0':
+        raise kenwood_split.Unavailable
+    return int(state[1]), state[2] == '1', state[3] == '1'
+
+
+def kenwood_adjust(yac, root, radio, language, selection, direction):
+    label = lambda token: yac._read_label(root, language, token, '')
+    send = lambda command: yac._cat_exchange(radio, command)
+    try:
+        offset, receive, transmit = _kenwood_state(yac, radio)
+        if selection == 2:
+            if offset:
+                if not (receive or transmit):
+                    send('RT1;')
+                    if not _kenwood_state(yac, radio)[1]:
+                        raise kenwood_split.Unavailable
+                send('RC;')
+            send('RT0;')
+            send('XT0;')
+            if _kenwood_state(yac, radio) != (0, False, False):
+                raise kenwood_split.Unavailable
+            return label('l078')
+        target = offset + direction * 10
+        limit = 99999 if radio.model_id == '019' else 9990
+        if -limit <= target <= limit:
+            command = ('RT', 'XT')[selection]
+            enabled = (receive, transmit)[selection]
+            if not enabled:
+                send(command + '1;')
+            try:
+                if _kenwood_state(yac, radio)[selection + 1] is not True:
+                    raise kenwood_split.Unavailable
+                send('RU00010;' if direction > 0 else 'RD00010;')
+                if _kenwood_state(yac, radio)[0] != target:
+                    raise kenwood_split.Unavailable
+            except (kenwood_split.Unavailable, OSError, RuntimeError):
+                if not enabled:
+                    send(command + '0;')
+                raise
+            offset = target
+        prefix = yac._offset_label(root, language, selection)
+        sign = label('l079' if offset > 0 else 'l080') + ' ' if offset else ''
+        return f'{prefix} {sign}{abs(offset)} {label("l081")}'
+    except (kenwood_split.Unavailable, OSError, RuntimeError):
+        return yac._radio_error(root, radio, language)
 
 
 def verify(yac, root, radio, language):
-    if radio.protocol == 'CAT' and radio.model_id == '020':
+    if getattr(radio, 'qmx_firmware', None):
+        qmx_state = qmx_control.rit_state(yac._cat_exchange, radio)
+        state = (*qmx_state, False) if qmx_state is not None else None
+    elif radio.protocol == 'CAT' and radio.model_id == '020':
         state = ts480_control.offset_state(yac, radio) if ts480_control.variant(yac, radio) is not None else None
+    elif radio.protocol == 'CAT' and radio.model_id == '019':
+        try:
+            state = _kenwood_state(yac, radio)
+        except (kenwood_split.Unavailable, OSError, RuntimeError):
+            state = None
     elif yac._icom_supported(radio):
         state = (yac._icom_offset_hz(radio), yac._icom_clarifier_enabled(radio, 1),
                  yac._icom_clarifier_enabled(radio, 2))

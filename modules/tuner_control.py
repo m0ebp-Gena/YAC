@@ -17,6 +17,8 @@ def tune(yac, root, radio, language, *, polls=120, interval=0.5):
     current = settings.read(yac, radio, spec)
     if current in config['busy']:
         return label('l130')  # A second start toggles stop on some Yaesu radios.
+    if spec['states'].get(current) == 'l267':
+        return label('l267')
     if current not in spec['states']:
         return label('l128')
     if spec['states'][current] == 'l121':
@@ -26,7 +28,8 @@ def tune(yac, root, radio, language, *, polls=120, interval=0.5):
     start = config.get('start', config.get('start_by_state', {}).get(current))
     if start is None:
         return label('l128')
-    if not region_plan.permits_transmission(yac, root, radio):
+    if not region_plan.permits_transmission(yac, root, radio,
+                                           equipment_ranges=config.get('transmit_ranges_hz')):
         return label('l356')
     immediate = config.get('immediate_query', False)
     if immediate:
@@ -62,6 +65,8 @@ def tune(yac, root, radio, language, *, polls=120, interval=0.5):
     stop = config.get('stop', config.get('stop_by_start', {}).get(start))
     settings._write(yac, radio, spec, stop)
     state = settings.read(yac, radio, spec)
+    if spec['states'].get(state) == 'l267':
+        return label('l267')
     return label('l269' if state is not None and state not in config['busy'] else 'l270')
 
 

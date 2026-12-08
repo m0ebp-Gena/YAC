@@ -82,11 +82,13 @@ class NoiseBlankerTests(unittest.TestCase):
             self.assertEqual(values['1'],1)
 
     def test_kenwood_formats_and_nb2_selection_retained(self):
-        for model in ('023','020'):
+        for model in ('019','023','020'):
             radio=RadioConnection(None,'test',38400,'CAT',model,model)
             if model=='020': radio._ts480_variant='1'
             values={'NB':'2' if model=='023' else '1','NL':'005'}
             def exchange(radio,command):
+                if command == 'DC;':
+                    return 'DC00;'
                 prefix=command[:2]
                 if command!=prefix+';': values[prefix]=command[2:-1]
                 return prefix+values[prefix]+';'
@@ -96,6 +98,14 @@ class NoiseBlankerTests(unittest.TestCase):
                 self.assertEqual(values['NB'],'2' if model=='023' else '1')
                 self.assertEqual(nb.operate(yac,ROOT,radio,'en',direction=-1),'NB 4')
                 self.assertEqual(values['NL'],'004')
+
+    def test_ts2000_blanker_skips_fm_and_sub_receiver(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        for replies, commands in [(['DC00;', 'MD4;'], ['DC;', 'MD;']),
+                                  (['DC01;'], ['DC;'])]:
+            with patch.object(yac, '_cat_exchange', side_effect=replies) as cat:
+                self.assertEqual(nb.operate(yac, ROOT, radio, 'en', toggle=True), 'Not Supported')
+                self.assertEqual([call.args[1] for call in cat.call_args_list], commands)
 
     def test_unsupported_modes_qmx_and_unknown_state_never_write(self):
         radio=create_dummy_radio()

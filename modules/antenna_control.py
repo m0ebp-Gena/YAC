@@ -2,7 +2,10 @@
 import json
 import re
 
-from modules import chat_int, help_int, ts480_control
+from modules import chat_int, help_int, kenwood_split, ts480_control
+
+
+TS2000_RX_MENU = 'EX0180000'
 
 
 class Unknown(Exception):
@@ -23,7 +26,7 @@ class Antennas:
         path = root / radio.radio_id_path / 'antennas.json'
         try:
             self.spec = json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
-            if self.spec is not None and self.spec['kind'] not in {'fixed', 'ts590', 'ts480', 'ftx1', 'civ'}:
+            if self.spec is not None and self.spec['kind'] not in {'fixed', 'ts590', 'ts480', 'ts2000', 'ftx1', 'civ'}:
                 raise ValueError('Invalid antenna definition')
         except (OSError, UnicodeError, ValueError, KeyError, TypeError) as error:
             raise CommandFileError() from error
@@ -44,6 +47,19 @@ class Antennas:
             return self.cat('AN;', r'AN([01][01][01]);')
         if kind == 'ts480':
             return self.cat('AN;', r'AN([12]);')
+        if kind == 'ts2000':
+            try:
+                status = kenwood_split.status(self.yac, self.radio)
+            except kenwood_split.Unavailable as error:
+                raise Unsupported from error
+            frequency = int(status[0][2:13])
+            if status[7] == '1' or not 30_000 <= frequency <= 60_000_000:
+                raise Unsupported
+            main = self.cat('AN;', r'AN([12]);')
+            receive = None
+            if frequency < 30_000_000:
+                receive = self.cat(TS2000_RX_MENU + ';', TS2000_RX_MENU + r'([01]);')
+            return main, receive
         if kind == 'ftx1':
             frequency = self.yac._current_frequency(self.yac.project_root(), self.radio)
             if frequency is None:
@@ -71,6 +87,9 @@ class Antennas:
         kind = self.spec['kind']
         if kind == 'fixed': return '1', '1'
         if kind == 'ts480': return state, state
+        if kind == 'ts2000':
+            main, receive = state
+            return main, 'RX' if receive == '1' else main
         if kind == 'ts590':
             tx = str(int(state[0]) + 1)
             return tx, 'RX' if state[1] == '1' else tx
@@ -126,6 +145,17 @@ class Antennas:
         if kind == 'ts480':
             target = '2' if state == '1' else '1'
             return 'ok' if self.write_cat('AN'+target+';',target) else 'failed'
+        if kind == 'ts2000':
+            main, receive = state
+            if action == 'x':
+                main = '2' if main == '1' else '1'
+                command = f'AN{main};'
+            else:
+                if receive is None:
+                    return 'unsupported'
+                receive = '0' if receive == '1' else '1'
+                command = f'{TS2000_RX_MENU}{receive};'
+            return 'ok' if self.write_cat(command, (main, receive)) else 'failed'
         if action == 'x':
             choices = self.spec['choices']
             if len(choices) == 1: return 'unsupported'

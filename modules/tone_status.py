@@ -1,6 +1,8 @@
 """Read active repeater signalling for Where am I; never change settings."""
 import re
 
+from modules import ts2000_control
+
 
 def report(yac, root, radio, language, *, side=None, mode=None):
     label = lambda token: yac._read_label(root, language, token, '')
@@ -51,6 +53,29 @@ def report(yac, root, radio, language, *, side=None, mode=None):
             if index is None or int(index) >= len(codes) or rx is None or tx is None:
                 return yac._radio_error(root, radio, language)
             return dcs(f'{codes[int(index)]:03d}', tx == '1', rx == '1')
+        return yac._radio_error(root, radio, language)
+
+    if kind == 'ts2000':
+        routing = yac._cat_exchange(radio, 'DC;').strip()
+        if not re.fullmatch(r'DC[01]{2};', routing):
+            return yac._radio_error(root, radio, language)
+        if routing != 'DC00;':
+            return ''
+        states = ts2000_control.tone_state(yac, radio)
+        if states is None or sum(value == '1' for value in states.values()) > 1:
+            return yac._radio_error(root, radio, language)
+        if states['DQ'] == '1':
+            raw = ts2000_control.tone_value(yac, radio, 'QC', 3)
+            codes = sorted(yac.ICOM_DCS_CODES)
+            if raw is not None and int(raw) < len(codes):
+                return f'DCS {codes[int(raw)]:03d} {label("l103")}'
+            return yac._radio_error(root, radio, language)
+        if states['CT'] == states['TO'] == '0':
+            return ''
+        both = states['CT'] == '1'
+        raw = ts2000_control.tone_value(yac, radio, 'CN' if both else 'TN', 2)
+        if raw is not None and 1 <= int(raw) <= len(yac.TS2000_CTCSS):
+            return ctcss(yac.TS2000_CTCSS[int(raw) - 1], 'l103' if both else 'l102')
         return yac._radio_error(root, radio, language)
 
     if kind in {'ts590', 'ts480'}:

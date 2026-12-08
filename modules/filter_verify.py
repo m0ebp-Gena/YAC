@@ -35,6 +35,8 @@ def _reports(yac, root, radio, language, features=None):
     for name, spec, on, unknown in entries:
         if mode not in spec['modes']:
             continue
+        if not settings.available_on_receiver(yac, radio, spec):
+            continue
         names.append(name)
         state = {k: v.replace('{side}', side) if isinstance(v, str) else v
                  for k, v in spec['state'].items()}
@@ -49,8 +51,8 @@ def _reports(yac, root, radio, language, features=None):
         else:
             off = '0000' if name == 'contour' else state['off']
             on_values = ['0001'] if name == 'contour' else state['on_values']
-            valid = value in on_values + [off]
-            enabled = valid and value != off
+            valid = value in on_values + [off] + state.get('inactive_values', [])
+            enabled = value in on_values
         if not valid:
             if unknown == 'l050':
                 response = yac._radio_error(root, radio, language)

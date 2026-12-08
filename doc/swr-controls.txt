@@ -2,8 +2,9 @@ GET SWR
 =======
 
 Press g at the top level. Connect an antenna suitable for the current frequency
-and check the frequency is clear. Press g again to measure, h for help or q to
-return. Entering the control does not transmit. Each measurement needs another
+and check the frequency is clear. Press g again to measure, h for help or Enter
+to return. YAC announces when measurement is limited to HF and 6 m. Entering
+the control does not transmit. Each measurement needs another
 g; there is no automatic repetition. After measuring and restoring, YAC
 reports the result and returns automatically to top level. No q is needed.
 
@@ -69,6 +70,11 @@ requires more than 5 W, so battery-only operation cannot run this measurement.
 IC-9700: RTTY; 30 W on 144/430 MHz and 3 W on 1200 MHz, checked against the
 corresponding approximate RF meter reading. The original native power value
 is restored, not a rounded conversion back from watts.
+
+TS-2000: HF and 6 m, CW at 5 W for a nominal one second. YAC selects the
+SWR meter, checks RF output and applies Hamlib's TS-2000 calibration. It
+restores the original meter selection, mode, frequency and native power.
+Physical verification of the CAT-keyed CW carrier remains pending.
 
 TS-590SG: CW, 5 W, for one second. Microphone gain and VOX are untouched.
 The original mode, frequency, native power and applicable DATA flag are restored.

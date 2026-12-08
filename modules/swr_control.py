@@ -190,6 +190,12 @@ def measure(yac, root, radio, language, *, clock=time.monotonic, sleep=time.slee
 def control(yac, root, radio, language, read_key, watch=None):
     say = lambda token: chat_int.show_response(yac._read_label(root, language, token, ''))
     say('l370')
+    try:
+        ranges = swr_radio.profile(root, radio)['transmit_ranges_hz']
+    except ERRORS:
+        ranges = ()
+    if ranges and min(low for low, _ in ranges) < 30_000_000 and max(high for _, high in ranges) == 54_000_000:
+        chat_int.show_response(hints.get_hint(root, language, 'm140'))
     chat_int.show_response(hints.get_hint(root, language, 'm001'))
     say('l371')
     while True:

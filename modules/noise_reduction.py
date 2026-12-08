@@ -1,4 +1,6 @@
 """Noise Reduction toggle and mode-specific level/time adjustment."""
+import re
+
 from modules import verify_settings as settings
 
 
@@ -7,7 +9,14 @@ def operate(yac, root, radio, language, *, toggle=False, direction=0):
     feature = settings.catalog(root, radio, yac).get('noise_reduction')
     if feature is None:
         return label('l129')
-    mode = yac._current_mode_code(radio)
+    sub_receiver = False
+    if feature.get('sub_toggle_only'):
+        control = re.fullmatch(r'DC[01]([01]);', yac._cat_exchange(radio, 'DC;').strip())
+        if not control:
+            return yac._radio_error(root, radio, language)
+        sub_receiver = control[1] == '1'
+    # Both modes available on Sub (FM and AM) support NR1.
+    mode = '4' if sub_receiver else yac._current_mode_code(radio)
     if mode is None:
         return yac._radio_error(root, radio, language)
     if str(mode).upper() not in feature['modes']:
@@ -20,20 +29,26 @@ def operate(yac, root, radio, language, *, toggle=False, direction=0):
     state = str(current) if current is not None else None
     if state not in state_spec['on_values'] + [state_spec['off']]:
         return yac._radio_error(root, radio, language)
-    if not hasattr(radio, '_nr_memory'):
-        radio._nr_memory = {}
-    memory = radio._nr_memory
-    memory_key = (radio.radio_id_path, side)
     enabled = state != state_spec['off']
     allowed_on = feature.get('on_by_mode', {}).get(str(mode).upper(), state_spec['on_values'])
-    if enabled and state not in allowed_on:
+    cycle_types = feature.get('cycle_types')
+    if enabled and state not in allowed_on and not (cycle_types and toggle):
         return label('l129')
-    if enabled:
-        memory[memory_key] = state
+    if not cycle_types:
+        if not hasattr(radio, '_nr_memory'):
+            radio._nr_memory = {}
+        memory = radio._nr_memory
+        memory_key = (radio.radio_id_path, side)
+        if enabled:
+            memory[memory_key] = state
     if toggle:
-        target = state_spec['off'] if enabled else memory.get(memory_key, state_spec['on_values'][0])
-        if not enabled and target not in allowed_on:
-            target = allowed_on[0]
+        if cycle_types:
+            choices = [state_spec['off'], *allowed_on]
+            target = choices[(choices.index(state) + 1) % len(choices)] if state in choices else choices[0]
+        else:
+            target = state_spec['off'] if enabled else memory.get(memory_key, state_spec['on_values'][0])
+            if not enabled and target not in allowed_on:
+                target = allowed_on[0]
         if not settings._write(yac, radio, state_spec, target):
             return yac._radio_error(root, radio, language)
         actual = settings.read(yac, radio, state_spec)
@@ -43,7 +58,7 @@ def operate(yac, root, radio, language, *, toggle=False, direction=0):
         return label(token)
     if not enabled:
         return label('l161')
-    level_spec = feature.get('levels', {}).get(state, feature.get('level'))
+    level_spec = None if sub_receiver else feature.get('levels', {}).get(state, feature.get('level'))
     if level_spec is None:
         return label('l129' if direction else feature.get('on_labels', {}).get(state, 'l160'))
     level_spec = expand(level_spec)

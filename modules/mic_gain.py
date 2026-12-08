@@ -4,7 +4,7 @@ from time import monotonic
 import logging
 import json
 
-from modules import chat_int, help_int, verify_settings as settings, ts480_control
+from modules import chat_int, help_int, kenwood_split, verify_settings as settings, ts480_control
 
 LOG = logging.getLogger('yac')
 
@@ -19,7 +19,7 @@ def profile(yac, radio):
                 'pattern': r'MG(\d{3});', 'minimum': 0, 'maximum': 100,
                 'step': 1, 'family': 'yaesu'}
     if radio.protocol == 'CAT' and radio.manufacturer_key == 'kenwood':
-        if radio.model_id == '023' or (radio.model_id == '020' and ts480_control.variant(yac, radio) is not None):
+        if radio.model_id in {'019', '023'} or (radio.model_id == '020' and ts480_control.variant(yac, radio) is not None):
             return {'protocol': 'cat', 'read': 'MG;', 'set': 'MG{value};',
                     'pattern': r'MG(\d{3});', 'minimum': 0, 'maximum': 100,
                     'step': 1, 'family': 'kenwood'}
@@ -34,6 +34,11 @@ def tx_state(yac, radio, spec):
     if spec['family'] == 'yaesu':
         match = re.search(r'TX([012]);', yac._cat_exchange(radio, 'TX;'))
         return match[1] != '0' if match else None
+    if radio.model_id == '019':
+        try:
+            return kenwood_split.status(yac, radio)[4] == '1'
+        except kenwood_split.Unavailable:
+            return None
     response = yac._cat_exchange(radio, 'IF;')
     match = re.search(r'IF([^;]+);', response)
     body = match[1] if match else ''
@@ -160,7 +165,7 @@ def control(yac, root, radio, language, read_key, watch):
             say('l129')
             return
         group = spec['group']
-        help_id = {'SSB': 'h008', 'FM': 'h049', 'DV': 'h050', 'AM': 'h051'}[group]
+        help_id = spec.get('help', {'SSB': 'h008', 'FM': 'h049', 'DV': 'h050', 'AM': 'h051'}[group])
         monitoring = False
         peak = Peak()
         next_sample = 0

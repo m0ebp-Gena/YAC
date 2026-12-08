@@ -7,12 +7,20 @@ import json
 import re
 
 
+def available_on_receiver(yac, radio, feature):
+    return not feature.get('main_only') or bool(
+        re.fullmatch(r'DC[01]0;', yac._cat_exchange(radio, 'DC;').strip()))
+
+
 def catalog(root, radio, yac=None):
     path = root / radio.radio_id_path / 'settings.json'
     data = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
     if radio.protocol == 'CAT' and radio.model_id == '020' and yac is not None:
         from modules import ts480_control
-        variant = ts480_control.variant(yac, radio)
+        firmware = re.fullmatch(r'(\d+)_(\d+)_(\d+)QMX\+?', getattr(radio, 'qmx_firmware', '') or '')
+        if firmware and tuple(map(int, firmware.groups())) >= (1, 3, 0):
+            data.update(json.loads(path.with_name('qmx-settings.json').read_text(encoding='utf-8')))
+        variant = None if firmware else ts480_control.variant(yac, radio)
         if variant is not None:
             extra = path.with_name('ts480-settings.json')
             data.update(json.loads(extra.read_text(encoding='utf-8')))
@@ -60,6 +68,8 @@ def read(yac, radio, spec, selected_band=0):
     if not match:
         return None
     value = match.group(1)
+    if spec.get('binary_state'):
+        return '01' if int(value) else '00'
     if 'minimum' in spec and not spec['minimum'] <= int(value) <= spec['maximum']:
         return None
     return value
@@ -251,6 +261,9 @@ def select(yac, root, radio, language, name, read_key, watch, help_id, *, forwar
     spec = catalog(root, radio, yac).get(name)
     if spec is None:
         chat_int.show_response(_label(yac, root, language, 'l129'))
+        return
+    if spec.get('toggle'):
+        chat_int.show_response(cycle(yac, root, radio, language, name))
         return
     if name == 'tuner' and spec.get('kind') == 'ftx1':
         from modules import ftx_tuner

@@ -1,0 +1,12 @@
+Hilfe: Manueller Kerbfilter
+
+n) Manuellen Kerbfilter ein- oder ausschalten. Beim Einschalten wird eine aktive automatische Störtonunterdrückung ersetzt.
+Punkt oder Pfeil nach oben erhöht die Position. Komma oder Pfeil nach unten senkt sie.
+Die Positionen reichen von 0 bis 63.
+s) Eine Schrittweite von 1 bis 63 eingeben. Eine leere Eingabe bricht ab.
+Eingabe) Änderungen behalten und zum Filtermenü zurückkehren.
+Q und unbelegte Tasten melden Ungültig.
+
+***
+Ende der Hilfe
+***

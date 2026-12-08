@@ -8,12 +8,56 @@ from unittest.mock import patch
 
 import yac
 from modules import ini_settings, region_control, region_plan, tuner_control
+from modules.find_rad import RadioConnection
 from tests.test_split_control import Cat, Civ
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class RegionTests(unittest.TestCase):
+    def test_ts2000_tuner_checks_band_and_region_of_transmit_vfo(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        receive = transmit = '0'
+        a, b = 3_500_000, 145_000_000
+        region = '1'
+        xit = '0'
+        tuner = iter(())
+        starts = []
+
+        def exchange(_radio, command):
+            nonlocal tuner
+            if command == 'AC111;':
+                starts.append(command)
+                tuner = iter(['AC111;', 'AC110;'])
+                return ''
+            if command == 'AC;':
+                return next(tuner, 'AC110;')
+            if command == 'IF;':
+                hz = (a, b)[int(receive)]
+                split = int(receive != transmit)
+                return f'IF{hz:011d}0010+000000{xit}0000200{split}0000;'
+            return {'DC;': 'DC00;', 'SA;': 'SA0000000;', 'FR;': f'FR{receive};',
+                    'FT;': f'FT{transmit};', 'FA;': f'FA{a:011d};', 'FB;': f'FB{b:011d};'}[command]
+
+        with patch.object(yac, '_cat_exchange', side_effect=exchange), \
+             patch.object(yac, '_read_settings', side_effect=lambda _: {'region': region}), \
+             patch.object(tuner_control.time, 'sleep'), redirect_stdout(io.StringIO()):
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Tune Finished')
+            self.assertEqual(starts, ['AC111;'])
+            transmit = '1'
+            self.assertTrue(region_plan.permits_transmission(yac, ROOT, radio))  # 145 MHz is a ham band.
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Invalid')
+            receive = '1'
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Invalid')
+            receive = transmit = '0'
+            a = 3_900_000
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Invalid')
+            region = '2'
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Tune Finished')
+            xit = '1'
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Invalid')
+        self.assertEqual(starts, ['AC111;', 'AC111;'])
+
     def test_ftx_retained_ars_uses_actual_transmit_mode(self):
         cat = Cat('0840')
         cat.state.update({'OS0': '3', 'OS1': '3'})

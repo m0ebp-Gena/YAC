@@ -48,6 +48,17 @@ class TunerTests(unittest.TestCase):
             self.assertEqual(result, 'Tune Finished' if variant == '1' else 'Not Supported')
             self.assertEqual('AC111;' in emulator.commands, variant == '1')
 
+    def test_ts2000_reports_native_tuning_failure(self):
+        from modules.find_rad import RadioConnection
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        for failure in ('AC002;', 'AC012;', 'AC102;', 'AC112;'):
+            with self.subTest(failure=failure), \
+                 patch.object(yac, '_cat_exchange', side_effect=['AC110;', '', 'AC111;', failure]) as cat, \
+                 patch('modules.tuner_control.time.sleep'), patch('builtins.print'):
+                self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Tune Failed')
+                self.assertEqual([call.args[1] for call in cat.call_args_list],
+                                 ['AC;', 'AC111;', 'AC;', 'AC;'])
+
     def run_cycle(self, path, states, selection=None, **options):
         from types import SimpleNamespace
         radio = SimpleNamespace(radio_id_path=path, protocol='CAT', model_id='test')

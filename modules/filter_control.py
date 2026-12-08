@@ -152,13 +152,17 @@ def _help_topic(yac, root, radio, adjusting, contour_parameter='frequency'):
                            'r': 'noise_reduction', 'c': 'contour'}[adjusting])
     if adjusting in {'a', 'n'}:
         feature = (feature or {}).get(adjusting)
-    if not feature:
+    if not feature or not settings.available_on_receiver(yac, radio, feature):
         return 'h064'
     mode = yac._current_mode_code(radio)
     if mode is None:
         return 'h063'
     if str(mode).upper() not in feature['modes']:
         return 'h064'
+    if adjusting == 'r' and feature.get('cycle_types'):
+        return 'h109'
+    if adjusting in {'a', 'n'} and feature.get('help'):
+        return feature['help']
     if adjusting == 'a':
         return 'h061' if feature.get('beat_cancel') else 'h054'
     if adjusting == 'r' and not feature.get('levels'):
@@ -240,6 +244,8 @@ def control(yac, root, radio, language, call, read_key, watch):
             chat_int.show_response(contour_control.operate(yac, root, radio, language, toggle=toggle, parameter=contour_parameter))
         elif key == 'w' and adjusting == 'n':
             chat_int.show_response(notch_control.operate(yac, root, radio, language, 'n', width=True))
+        elif key == 's' and adjusting == 'n':
+            notch_control.edit_step(yac, root, radio, language, watch)
         elif key == 'p' and adjusting in {None, 'p', 'l', 'u'}:
             feature = settings.catalog(root, radio).get('bandwidth')
             spec, error = _profile(yac, radio, feature) if feature else (None, 'l129')

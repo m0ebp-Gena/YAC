@@ -22,6 +22,8 @@ def profile(yac, radio):
         )
     if family == 'kenwood' and model == '023':
         maximum = 20
+    elif family == 'kenwood' and model == '019':
+        maximum = 9
     elif family == 'kenwood' and model == '020' and ts480_control.variant(yac, radio) is not None:
         maximum = 9
     elif family == 'elecraft' and model == 'kx2':

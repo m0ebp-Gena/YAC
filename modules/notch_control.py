@@ -1,5 +1,27 @@
 """Auto/Manual Notch and TS-480 Beat Cancel with live readback."""
-from modules import verify_settings as settings
+from modules import chat_int, step_control, verify_settings as settings
+
+
+def _position_step(yac, root, spec):
+    key = spec.get('step_key')
+    if key:
+        config = yac._read_settings(root / 'yac.ini')
+        maximum = spec['maximum'] - spec['minimum']
+        return step_control.bounded_step(config.get(key, ''), maximum) or spec['step']
+    return spec['step']
+
+
+def edit_step(yac, root, radio, language, watch):
+    spec = settings.catalog(root, radio, yac).get('notch', {}).get('n', {})
+    position = spec.get('position', {})
+    key = position.get('step_key')
+    if not key:
+        chat_int.show_invalid(root, language)
+    elif not settings.available_on_receiver(yac, radio, spec):
+        chat_int.show_response(settings._label(yac, root, language, 'l129'))
+    else:
+        step_control.edit_bounded_step(yac, root, language, key, _position_step(yac, root, position),
+                                       position['maximum'] - position['minimum'], watch)
 
 
 def operate(yac, root, radio, language, key, *, toggle=False, direction=0, width=False):
@@ -8,11 +30,15 @@ def operate(yac, root, radio, language, key, *, toggle=False, direction=0, width
     if feature is None or key not in feature:
         return label('l129')
     spec = feature[key]
+    if not settings.available_on_receiver(yac, radio, spec):
+        return label('l129')
     mode = yac._current_mode_code(radio)
     beat = spec.get('beat_cancel', False)
     if mode is None:
         return yac._radio_error(root, radio, language)
     if str(mode).upper() not in spec['modes']:
+        return label('l129')
+    if width and 'width' not in spec:
         return label('l129')
     side = str(yac._yaesu_vfo_side) if radio.model_id == '0840' else '0'
     expand = lambda value: {k: v.replace('{side}', side) if isinstance(v, str) else v
@@ -28,9 +54,9 @@ def operate(yac, root, radio, language, key, *, toggle=False, direction=0, width
             return yac._radio_error(root, radio, language)
         enabled = current.startswith('1' if key == 'a' else '2')
     else:
-        if current not in state_spec['on_values'] + [state_spec['off']]:
+        if current not in state_spec['on_values'] + [state_spec['off']] + state_spec.get('inactive_values', []):
             return yac._radio_error(root, radio, language)
-        enabled = current != state_spec['off']
+        enabled = current in state_spec['on_values']
     if not hasattr(radio, '_notch_memory'):
         radio._notch_memory = {}
     memory = radio._notch_memory
@@ -80,8 +106,8 @@ def operate(yac, root, radio, language, key, *, toggle=False, direction=0, width
         return response
     if not enabled:
         return label(off_label)
-    if key == 'a':
-        return description(current)  # Automatic filters have no manual position.
+    if key == 'a' and 'position' not in spec:
+        return description(current)
     if width:
         width_spec = expand(spec['width'])
         current_width = current[1] if shared else settings.read(yac, radio, width_spec)
@@ -103,8 +129,10 @@ def operate(yac, root, radio, language, key, *, toggle=False, direction=0, width
     value = int(value)
     if not position_spec['minimum'] <= value <= position_spec['maximum']:
         return yac._radio_error(root, radio, language)
-    target = max(position_spec['minimum'], min(position_spec['maximum'],
-                 value + direction * position_spec['step']))
+    target = value
+    if direction:
+        step = _position_step(yac, root, position_spec)
+        target = max(position_spec['minimum'], min(position_spec['maximum'], value + direction * step))
     if target != value:
         digits = 4 if position_spec.get('encoding') == 'bcd' else position_spec['digits']
         payload = f'{target:0{digits}d}'
@@ -114,6 +142,10 @@ def operate(yac, root, radio, language, key, *, toggle=False, direction=0, width
         if actual is None or int(actual) != target:
             return yac._radio_error(root, radio, language)
         value = int(actual)
-    response = label('l175' if position_spec.get('hertz_multiplier') else 'l176',
-                     value=value * position_spec.get('hertz_multiplier', 1))
+    if value == 0 and position_spec.get('zero_label'):
+        response = label(position_spec['zero_label'])
+    else:
+        multiplier = position_spec.get('hertz_multiplier')
+        token = position_spec.get('label', 'l175' if multiplier else 'l176')
+        response = label(token, value=value * (multiplier or 1))
     return description(current) + ', ' + response if not direction else response

@@ -5,12 +5,54 @@ Initial support covers discovery, frequency and mode readback, verified
 frequency and mode changes, and the main receiver's signal meter.
 
 Use the rear RS-232 COM port with the radio in PC Control mode. Match the
-radio's serial speed. This profile operates on main-receiver VFO A or B.
-Select MAIN control and a VFO on the radio before testing. Start with W
-to verify the active frequency, mode and signal reading.
+radio's serial speed. S V selects Main A, Main B or Sub. Sub selection
+keeps the transmit receiver assignment. E tunes the selected VFO and W
+reports its frequency, mode, signal reading and transmit assignment.
 
 The initial tuning limits use the common receive ranges for HF and
-50 MHz, 144–146 MHz and 430–440 MHz. The sub-receiver, satellite mode
-and optional 1.2 GHz coverage need separate radio testing.
+50 MHz, 144–146 MHz and 430–440 MHz on Main. Sub frequency entry is
+limited to the radio's VHF and UHF receive range and verified by readback.
+Satellite mode and optional 1.2 GHz coverage need separate radio testing.
+
+A adjusts AF gain on Main. R adjusts RF gain or Main squelch in FM.
+P opens the preamp. S P sets power for the current band and mode.
+S T opens the internal tuner and T runs its tuning cycle on HF and 6 m
+when the transmit frequency is in the selected regional band plan. G
+opens SWR measurement on HF and 6 m. S N opens the transmit monitor.
+
+C K sets keyer speed from 10 to 60 WPM. In CW, C N N toggles break-in
+and C D adjusts its delay in 50 ms steps. C P adjusts CW pitch and C V
+adjusts sidetone volume. D C Z uses the radio's native CW Auto Tune in
+simplex receive with a CW filter narrower than 1 kHz and RIT/XIT off.
+
+In Filters, K opens Noise Blanker, R opens Noise Reduction, A opens Auto
+Notch and N opens Manual Beat Cancel. S inside Manual Beat Cancel edits
+the step size. Use H for each control's help. Most controls require Main.
+Verify the new controls on hardware before on-air use.
+
+B opens Band Select. Full stop or Up Arrow moves to the next band.
+Comma or Down Arrow moves to the previous band. YAC reads back the
+frequency and mode selected by the radio. Enter keeps the selection.
+Use Main VFO receive with scanning off. Live verification is pending.
+
+L reads Main VFO split. Press L again to set or clear it. Enter a
+transmit frequency in MHz outside FM, or a signed offset in Hz in FM.
+In FM, this uses the other VFO. Set any required repeater tone on the
+intended transmit VFO separately. Select Main for both TX and control.
+
+O opens Receive offset. O again selects Transmit. Full stop or Up Arrow
+adds 10 Hz. Comma or Down Arrow subtracts 10 Hz. V reads both offsets.
+C clears them. Enter keeps the settings. Use regular Main VFO operation
+with scanning off. Live split and offset verification is pending.
+
+I opens Tone and Code in Main FM. Use I again to choose CTCSS or DCS.
+Enter a CTCSS frequency and choose T for transmit tone or B for tone
+squelch. Enter a three-digit DCS code to apply it for transmit and
+receive. YAC reads the active signalling back with W. Live verification
+is pending.
+
+U toggles the attenuator and announces On or Off. The radio remembers
+the setting by band. Main and Sub share the attenuator when both are
+on the same supported VHF or UHF band.
 
 Source: Kenwood TS-2000 instruction manual, printed pages 113 onward.

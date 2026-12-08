@@ -56,7 +56,16 @@ def transmit_frequency(yac, root, radio):
             return None
         return rig.frequency('tx' if rig.on else 'rx')
     if radio.manufacturer_key == 'kenwood':
-        # Native tuner profiles exist only for these identified Kenwoods.
+        if radio.model_id == '019':
+            from modules import kenwood_split
+
+            status = kenwood_split.status(yac, radio)
+            rig = kenwood_split.Split(yac, radio)
+            receive, transmit = rig.routing()
+            if (any(status[index] != '0' for index in (3, 4, 6, 8))
+                    or status[7] != str(int(receive != transmit))):
+                return None
+            return rig.frequency(transmit)
         if radio.model_id not in {'023', '020'}:
             return None
         if radio.model_id == '020':
@@ -78,13 +87,15 @@ def transmit_frequency(yac, root, radio):
     return None
 
 
-def permits_transmission(yac, root, radio):
+def permits_transmission(yac, root, radio, *, equipment_ranges=None):
     """Fail closed before a native tuning/carrier start; stopping stays possible."""
     from modules import split_control
     try:
         region = selected(yac._read_settings(root / 'yac.ini'))
         hz = transmit_frequency(yac, root, radio)
-        return hz is not None and contains(root, region, hz)
+        return (hz is not None
+                and (equipment_ranges is None or any(low <= hz < high for low, high in equipment_ranges))
+                and contains(root, region, hz))
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError,
             IndexError, ArithmeticError, split_control.Unavailable,
             split_control.CommandFileError):

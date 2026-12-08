@@ -38,6 +38,46 @@ class AntennaTests(unittest.TestCase):
         self.assertIn('AN199;',commands)
         self.assertIn('AN909;',commands)
 
+    def test_ts2000_hf_and_six_metre_routes(self):
+        radio = self.cat('019')
+        frequency = 14_200_000
+        control = 'DC00;'
+        registers = {'AN': '1', 'EX0180000': '0'}
+        writes = []
+
+        def exchange(_radio, command):
+            if command == 'IF;':
+                return f'IF{frequency:011d}0010+0000000000020000000;'
+            if command == 'DC;':
+                return control
+            if command == 'SA;':
+                return 'SA0000000;'
+            if command[:-1] in registers:
+                return command[:-1] + registers[command[:-1]] + ';'
+            register, value = command[:-2], command[-2]
+            self.assertIn(register, registers)
+            self.assertIn(value, {'1', '2'} if register == 'AN' else {'0', '1'})
+            writes.append(command)
+            registers[register] = value
+            return ''
+
+        with patch.object(yac, '_cat_exchange', side_effect=exchange) as cat:
+            self.assertIn('TX 1, RX 1', ant.operate(yac, ROOT, radio, 'en'))
+            self.assertEqual(writes, [])
+            self.assertIn('TX 1, RX RX input', ant.operate(yac, ROOT, radio, 'en', 'r'))
+            self.assertIn('TX 2, RX RX input', ant.operate(yac, ROOT, radio, 'en', 'x'))
+            frequency = 50_200_000
+            cat.reset_mock()
+            self.assertEqual(ant.operate(yac, ROOT, radio, 'en', 'r'), 'Not Supported')
+            self.assertIn('TX 1, RX 1', ant.operate(yac, ROOT, radio, 'en', 'x'))
+            self.assertFalse(any(call.args[1].startswith('EX') for call in cat.call_args_list))
+            frequency = 145_500_000
+            self.assertEqual(ant.operate(yac, ROOT, radio, 'en', 'x'), 'Not Supported')
+            control = 'DC10;'
+            frequency = 14_200_000
+            self.assertEqual(ant.operate(yac, ROOT, radio, 'en', 'x'), 'Not Supported')
+        self.assertEqual(writes, ['EX01800001;', 'AN2;', 'AN1;'])
+
     def test_ts480_identity_gate_and_its_different_antenna_numbers(self):
         radio=self.cat('020')
         state=['1']

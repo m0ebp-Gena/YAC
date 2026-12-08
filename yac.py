@@ -19,7 +19,7 @@ from modules.signal_report import format_s_meter
 from modules.icom_profile import CIV_MODELS, SUPPORTED_MODELS, load_profile
 from modules import verify_settings, gain_control, power_control, filter_control, ts480_control, mic_gain, agc_control
 from modules import speech_processor, split_control, antenna_control, access_control, update_control, wifi_control, setting_selector, offset_control
-from modules import radio_power, ts2000_control
+from modules import qmx_control, radio_power, ts2000_control
 
 
 DEBUG_LOG = logging.getLogger("yac")
@@ -320,6 +320,7 @@ TS590_CTCSS = (
     "179.9", "186.2", "192.8", "203.5", "206.5", "210.7", "218.1", "225.7", "229.1",
     "233.6", "241.8", "250.3", "254.1",
 )
+TS2000_CTCSS = tuple(tone for tone in TS590_CTCSS if tone not in {"69.3", "206.5", "229.1", "254.1"})
 
 
 def _cat_exchange(radio: RadioConnection, command: str) -> str:
@@ -464,8 +465,11 @@ def _tone_radio_kind(radio: RadioConnection) -> str | None:
     if radio.protocol == "CAT" and radio.manufacturer_key == "yaesu":
         if radio.model_id in {"0761", "0840"}:
             return "ftdx10" if radio.model_id == "0761" else "ftx1"
-    if radio.protocol == "CAT" and radio.manufacturer_key == "kenwood" and radio.model_id == "023":
-        return "ts590"
+    if radio.protocol == "CAT" and radio.manufacturer_key == "kenwood":
+        if radio.model_id == "019":
+            return "ts2000"
+        if radio.model_id == "023":
+            return "ts590"
     if ts480_control.variant(sys.modules[__name__], radio) is not None:
         return "ts480"
     return None
@@ -479,6 +483,10 @@ def _tone_band_supported(kind: str, frequency: str | None) -> bool:
     # Repeater-tone functions are intended for FM VHF/UHF, and 10/6 m on these rigs.
     if kind == "ftdx10":
         return 28_000_000 <= hz <= 29_700_000 or 50_000_000 <= hz <= 54_000_000
+    if kind == "ts2000":
+        return (28_000_000 <= hz <= 29_700_000 or 50_000_000 <= hz <= 54_000_000
+                or 144_000_000 <= hz <= 148_000_000 or 430_000_000 <= hz <= 450_000_000
+                or 1_240_000_000 <= hz <= 1_300_000_000)
     if kind == "ic9700":
         return (144_000_000 <= hz <= 148_000_000
                 or 430_000_000 <= hz <= 450_000_000
@@ -505,7 +513,7 @@ def _tone_band_supported(kind: str, frequency: str | None) -> bool:
 
 def _tone_value(value: str, allow_dcs: bool, selection: str | None = None) -> tuple[str, str] | None:
     if selection is not None:
-        if selection in {"DCS N", "DCS I"}:
+        if selection in {"DCS", "DCS N", "DCS I"}:
             if not allow_dcs or re.fullmatch(r"[0-7]{3}", value) is None:
                 return None
             return (selection, value) if int(value) in ICOM_DCS_CODES else None
@@ -541,6 +549,16 @@ def _tone_command(
     radio: RadioConnection, kind: str, tone_kind: str, value: str, target: str,
 ) -> bool:
     """Apply a validated tone to a supported radio; target is TX or Both."""
+    if kind == "ts2000":
+        if tone_kind == "CTCSS":
+            register, switch = ("TN", "TO") if target == "TX" else ("CN", "CT")
+            number = f"{TS2000_CTCSS.index(value) + 1:02d}"
+        elif tone_kind == "DCS" and target == "Both":
+            register, switch = "QC", "DQ"
+            number = f"{sorted(ICOM_DCS_CODES).index(int(value)):03d}"
+        else:
+            return False
+        return ts2000_control.set_tone(sys.modules[__name__], radio, register, switch, number)
     if tone_kind == "CTCSS":
         tone_index = CTCSS_TONES.index(value)
         if kind in {"ts590", "ts480"}:
@@ -659,10 +677,15 @@ def _set_tone(
     frequency = _current_frequency(root, radio)
     if _current_mode(radio) != "FM" or not _tone_band_supported(kind, frequency):
         return _read_label(root, language, "l129", "Not Supported")
-    selected = _tone_value(raw_value, kind in {"ftx1", "ic705", "ic9700"}, selection)
+    selected = _tone_value(raw_value, kind in {"ftx1", "ic705", "ic9700", "ts2000"}, selection)
     if selected is None:
         return _read_label(root, language, "l356", "Invalid tone/code. h: help")
     tone_kind, value = selected
+    if kind == "ts2000":
+        if tone_kind == "CTCSS" and value not in TS2000_CTCSS:
+            return _read_label(root, language, "l356", "Invalid")
+        if tone_kind != "CTCSS" and (tone_kind != "DCS" or target != "Both"):
+            return _read_label(root, language, "l129", "Not Supported")
     if kind in {"ts590", "ts480"} and tone_kind == "CTCSS" and value not in TS590_CTCSS:
         return _read_label(root, language, "l356", "Invalid")
     if kind == "ftx1" and tone_kind != "CTCSS" and target == "TX":
@@ -737,15 +760,20 @@ def _tone_control(root: Path, radio: RadioConnection, language: str, call: str) 
         chat_int.show_response(_read_label(root, language, "l129", "Not Supported"))
         return
     from modules import tone_status
+    if kind == "ts2000" and _current_mode(radio) != "FM":
+        chat_int.show_response(_read_label(root, language, "l129", "Not Supported"))
+        return
     current = tone_status.report(sys.modules[__name__], root, radio, language, mode="FM")
     chat_int.show_response(current or _read_label(root, language, "l408", "Off"))
     selections = ("CTCSS", "DCS N", "DCS I") if kind in {"ftx1", "ic705", "ic9700"} else ("CTCSS",)
+    if kind == "ts2000":
+        selections = ("CTCSS", "DCS")
     labels = {"CTCSS": "l096", "DCS N": "l099", "DCS I": "l100"}
     index = 0
     value = ""
     while True:
         selection = selections[index]
-        chat_int.show_response(_read_label(root, language, labels[selection], selection))
+        chat_int.show_response(_read_label(root, language, labels[selection], selection) if selection in labels else selection)
         action, value = _edit_tone(selection, value)
         if action == "q":
             sys.stdout.write("\n")
@@ -765,14 +793,15 @@ def _tone_control(root: Path, radio: RadioConnection, language: str, call: str) 
             sys.stdout.write("\n")
             chat_int.show_back(root, language)
             return
-        parsed = _tone_value(value, kind in {"ftx1", "ic705", "ic9700"}, selection)
-        if parsed is None or (kind in {"ts590", "ts480"} and parsed[1] not in TS590_CTCSS):
+        parsed = _tone_value(value, len(selections) > 1, selection)
+        if (parsed is None or (kind in {"ts590", "ts480"} and parsed[1] not in TS590_CTCSS)
+                or (kind == "ts2000" and selection == "CTCSS" and parsed[1] not in TS2000_CTCSS)):
             sys.stdout.write("\n")
             chat_int.show_response(_read_label(root, language, "l356", "Invalid tone/code. h: help"))
             sys.stdout.write("\n")
             continue
         sys.stdout.write("\n")
-        automatic_both = kind == "ftx1" and selection != "CTCSS"
+        automatic_both = kind in {"ftx1", "ts2000"} and selection != "CTCSS"
         while True:
             if automatic_both:
                 key = "b"
@@ -1033,6 +1062,10 @@ def _offset_action(
     root: Path, radio: RadioConnection, language: str,
     selection: int, direction: int,
 ) -> str:
+    if getattr(radio, 'qmx_firmware', None):
+        return offset_control.qmx_adjust(sys.modules[__name__], root, radio, language, selection, direction)
+    if radio.protocol == "CAT" and radio.model_id == "019":
+        return offset_control.kenwood_adjust(sys.modules[__name__], root, radio, language, selection, direction)
     if radio.protocol == "CAT" and radio.model_id == "020":
         return ts480_control.offset(sys.modules[__name__], root, radio, language, selection, direction)
     """Adjust the selected clarifier by 10 Hz, or clear both offsets."""
@@ -1257,7 +1290,7 @@ def _icom_band_change(radio: RadioConnection, direction: int) -> bool:
     return False
 
 
-def _current_frequency(root: Path, radio: RadioConnection) -> str | None:
+def _current_frequency(root: Path, radio: RadioConnection, *, allow_sub=False) -> str | None:
     """Read and format the active VFO frequency for a supported radio."""
     if _civ_supported(radio):
         response = _icom_read(radio, "frequency")
@@ -1272,6 +1305,15 @@ def _current_frequency(root: Path, radio: RadioConnection) -> str | None:
         return _frequency_mhz(match.group(1)) if match else None
     if radio.protocol == "CAT" and radio.manufacturer_key in {"kenwood", "elecraft"}:
         if radio.model_id == "019":
+            if allow_sub:
+                from modules.kenwood_split import Unavailable
+                receiver = ts2000_control.Receiver(sys.modules[__name__], radio)
+                try:
+                    routing = receiver.routing()
+                    if routing[1] == '1' and receiver.read('SB', '[01]') == '1':
+                        return _frequency_mhz(receiver.frequency('FC'))
+                except Unavailable:
+                    return None
             side = ts2000_control.vfo(_cat_exchange, radio)
         elif radio.model_id == "020":
             side = ts480_control.vfo(sys.modules[__name__], radio)
@@ -1383,7 +1425,17 @@ def _set_mode(radio: RadioConnection, mode_code: int | str) -> bool:
 def _frequency_entry(root, radio, language):
     from modules import chat_int, help_int
 
-    original_frequency = _current_frequency(root, radio)
+    receiver = None
+    if radio.protocol == 'CAT' and radio.model_id == '019':
+        from modules.kenwood_split import Unavailable
+        receiver = ts2000_control.Receiver(sys.modules[__name__], radio)
+        try:
+            target = receiver.frequency_target()
+            original_frequency = _frequency_mhz(receiver.frequency(target[1]))
+        except (Unavailable, OSError, RuntimeError):
+            return _radio_error(root, radio, language)
+    else:
+        original_frequency = _current_frequency(root, radio)
     if original_frequency is None:
         return _radio_error(root, radio, language)
     while True:
@@ -1395,6 +1447,24 @@ def _frequency_entry(root, radio, language):
             print()
             return None
         if frequency.casefold() != "h":
+            if receiver is not None:
+                if not frequency:
+                    return _read_label(root, language, 'l355', 'Aborted')
+                invalid = _read_label(root, language, 'l356', 'Invalid')
+                try:
+                    hz = round(float(frequency) * 1_000_000)
+                except (ValueError, OverflowError):
+                    return invalid
+                ranges = (ts2000_control.SUB_FREQUENCY_RANGES if target[1] == 'FC'
+                          else ts2000_control.frequency_ranges(root))
+                if not any(low <= hz <= high for low, high in ranges):
+                    return invalid
+                try:
+                    actual = receiver.set_frequency(target, hz)
+                except (Unavailable, OSError, RuntimeError):
+                    return _radio_error(root, radio, language)
+                return (_frequency_mhz(actual) if actual is not None
+                        else _read_label(root, language, 'l063', 'Freq Restored'))
             return _dispatch(root, radio, language, "e", frequency, original_frequency)
         chat_int.show_response(help_int.get_help(root, language, "h033"))
 
@@ -1483,6 +1553,19 @@ def _band_status(root: Path, language: str, frequency: str, mode: str | None) ->
 
 
 def _band_change(root: Path, radio: RadioConnection, language: str, direction: int) -> str:
+    if radio.protocol == "CAT" and radio.manufacturer_key == "kenwood" and radio.model_id == "019":
+        if ts2000_control.change_band(sys.modules[__name__], radio, direction):
+            frequency = _current_frequency(root, radio)
+            mode = _current_mode(radio)
+            if frequency and mode is not None:
+                return _band_status(root, language, frequency, mode)
+        return _read_label(root, language, "l061", "Band Error")
+    if getattr(radio, 'qmx_firmware', None):
+        if qmx_control.change_band(_cat_exchange, radio, direction):
+            frequency = _current_frequency(root, radio)
+            if frequency:
+                return _band_status(root, language, frequency, _current_mode(radio))
+        return _read_label(root, language, "l061", "Band Error")
     if radio.manufacturer_key == "elecraft":
         if elecraft_kx2.change_band(_cat_exchange, radio, direction):
             frequency = _current_frequency(root, radio)
@@ -1810,6 +1893,26 @@ def _radio_status(root: Path, radio: RadioConnection, language: str) -> str:
         signal = format_s_meter(int(meter_match.group(1)), radio.model_id) if meter_match else "S ?"
         return f"{signal} {frequency} {_spoken_mode(mode, root, language)}" if frequency and mode else _radio_error(root, radio, language)
     if radio.manufacturer_key == "kenwood":
+        if radio.model_id == '019':
+            from modules.kenwood_split import Unavailable
+            receiver = ts2000_control.Receiver(sys.modules[__name__], radio)
+            try:
+                routing = receiver.routing()
+                selection = receiver.selection(routing)
+                info = receiver.read('IF', r'\d{11}[^;]{24}')
+                side = routing[1]
+                signal = receiver.read('SM' + side, r'\d{4}')
+                if receiver.routing() != routing:
+                    raise Unavailable('Receiver changed')
+            except (Unavailable, OSError, RuntimeError):
+                return _radio_error(root, radio, language)
+            frequency = _frequency_mhz(info[:11])
+            mode = KENWOOD_MODE_LABELS.get(info[27])
+            if not frequency or not mode:
+                return _radio_error(root, radio, language)
+            name = _read_label(root, language, {'a': 'l523', 'b': 'l524', 'sub': 'l525', None: 'l526'}[selection], '')
+            tx = _read_label(root, language, 'l525' if routing[0] == '1' else 'l526', '')
+            return f'{name} S {int(signal)} {frequency} {_spoken_mode(mode, root, language)}, TX {tx}'
         if radio.model_id == "020":
             frequency = _current_frequency(root, radio)
             mode = _current_mode(radio)
@@ -1841,8 +1944,7 @@ def _radio_status(root: Path, radio: RadioConnection, language: str) -> str:
         frequency_match = re.search(r"FA(\d{11});", responses)
         mode_match = re.search(r"MD([1-9]);", responses)
         meter_match = re.search(r"SM0(\d{4});", responses)
-        frequency = (_current_frequency(root, radio) if radio.model_id == "019" else
-                     _frequency_mhz(frequency_match.group(1)) if frequency_match else None)
+        frequency = _frequency_mhz(frequency_match.group(1)) if frequency_match else None
         mode = KENWOOD_MODE_LABELS.get(mode_match.group(1)) if mode_match else None
         # Kenwood reports the displayed S-meter bar dots (0000-0030), not a
         # calibrated raw strength scale; retain the reading without conversion.
@@ -2005,9 +2107,13 @@ def _main(argv: list[str] | None = None) -> int:
                          'aborting': ('l367', 'Aborting')}[event]
         chat_int.show_response(_read_label(root, language, key, fallback))
     def recovery_state():
-        frequency = _current_frequency(root, radio)
+        frequency = watch_frequency()
         return frequency if frequency is not None and _current_mode(radio) is not None else None
-    watch = ConnectionWatch(radio, lambda: _current_frequency(root, radio), announce_connection,
+    def watch_frequency():
+        if radio.protocol == 'CAT' and radio.model_id == '019':
+            return _current_frequency(root, radio, allow_sub=True)
+        return _current_frequency(root, radio)
+    watch = ConnectionWatch(radio, watch_frequency, announce_connection,
                             read_recovery_state=recovery_state)
     radio._yac_connection_watch = watch
     from modules.decoder_control import DecoderManager
@@ -2071,6 +2177,8 @@ def _main(argv: list[str] | None = None) -> int:
                     continue
                 if key == "w":
                     has_details = split_control.has_report(root, radio)
+                    if radio.protocol == 'CAT' and radio.model_id == '019':
+                        has_details = _cat_exchange(radio, 'DC;').strip() == 'DC00;'
                     response = (split_control.report(sys.modules[__name__], root, radio, language)
                                 if has_details and where_details_next else _dispatch(root, radio, language, key, None))
                     where_details_next = has_details and not where_details_next

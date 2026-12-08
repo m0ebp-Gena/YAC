@@ -1,0 +1,13 @@
+Pomoc: Redukcja szumów
+
+r) Przełączaj między Wył., NR1 i NR2, jeśli są dostępne.
+Kropka lub strzałka w górę zwiększa poziom NR1 lub wydłuża czas NR2.
+Przecinek lub strzałka w dół zmniejsza poziom NR1 lub skraca czas NR2.
+NR1 ma tryb Auto i poziomy od 1 do 9. Czas NR2 wynosi od 2 do 20 milisekund.
+Gdy NR1 można tylko włączyć lub wyłączyć, klawisze zmiany wartości są niedostępne.
+Enter) Zachowaj zmiany i wróć do Filtrów.
+Q i nieprzypisane klawisze zgłaszają Nieprawidłowe.
+
+***
+Koniec pomocy
+***

@@ -1,0 +1,22 @@
+{
+  "family": "kenwood",
+  "mode": "3",
+  "watts": 5,
+  "frequency_digits": 11,
+  "raw_maximum": 30,
+  "frequency_margin_hz": 100,
+  "transmit_ranges_hz": [[1800000, 30000000], [50000000, 54000000]],
+  "calibration": [[0, 1.0], [4, 1.5], [8, 2.0], [12, 3.0], [20, 10.0]],
+  "prepare": {"meter": "1"},
+  "fields": {
+    "mode": {"protocol": "cat", "read": "MD;", "pattern": "MD([12345679]);", "set": "MD{value};"},
+    "meter": {"protocol": "cat", "read": "RM;", "pattern": "RM([0-3])\\d{4};", "set": "RM{value};"}
+  },
+  "settle_seconds": 0.2,
+  "sample_count": 2,
+  "sample_interval_seconds": 0,
+  "sources": [
+    "https://www.kenwood.com/usa/Support/pdf/TS-2000-Owner-Manual.PDF",
+    "https://github.com/Hamlib/Hamlib/blob/master/rigs/kenwood/ts2000.c#L67-L74"
+  ]
+}

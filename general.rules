@@ -48,6 +48,8 @@
 
 3b. Build features as modules called by yac.py where practical. Implement the same features across supported radios wherever the manufacturer provides them.
 
+3c. Tomatoe principle. If YAC offers a control and a supported radio exposes the equivalent through its computer-control interface, provide that control on that radio through the established YAC keys. Include the radio's documented modes, ranges, receiver scope and readback wherever applicable. When adding or revisiting a radio profile, check every existing YAC radio control against the model and firmware. Record any gap, protocol limitation or unverified behavior explicitly.
+
 4. Selectors
 
 4a. Opening any setting control must first read and announce its current setting without changing it. This applies to On/Off switches, selectors, numeric adjustments and combined controls, on every radio. For switchable controls, announce only Off when Off; do not announce an inactive adjustment value. When On, announce On and its current adjustment value where applicable. After the user turns it On, its active value can be read and announced. Do not send setting commands, temporarily toggle a function to discover a value, clear values or apply defaults on entry. If a setting cannot be read, report that without changing it. A change requires a subsequent explicit user action. Commands whose purpose is to perform an action, such as Tune, are distinct from opening a setting control.
@@ -62,9 +64,13 @@
 
 4f. Explicit exception requested for c v: where sidetone volume shares a mode-dependent control, select and verify CW-U on entry if the radio is not already in CW-U or CW-L. Preserve an existing CW choice. Announce a mode change before reading the volume, leave the volume unchanged on entry, and keep the selected mode on Enter. An unreadable mode or unconfirmed mode change must not lead to a volume command. Other controls retain rule 4a.
 
-4g. Confirmed selectors apply only on Enter. These are top-level Lock (k), Mode (m), Preamp (p), Attenuator (u), Settings AGC (s a), Automatic Radio Power (s o), Region (s r), Tuner (s t), VFO/Receiver (s v), and CW Break-in (c n) and Internal Keyer (c i). Enter on the original choice sends no setter. Use rules 4b and 4c for movement and exit.
+4g. Confirmed selectors apply only on Enter. These are top-level Lock (k), Mode (m), Preamp (p), Attenuator (u), Settings AGC (s a), Automatic Radio Power (s o), Region (s r), Tuner (s t), VFO/Receiver (s v), and CW Break-in (c n) and Internal Keyer (c i). The TS-2000 Break-in switch follows rule 4h2. Enter on the original choice sends no setter. Use rules 4b and 4c for movement and exit.
 
 4h. Show the current setting under the braille cursor. Keep punctuation and arrow-key instructions in contextual help. Keep native option order and verify radio changes where readback is supported. Report unknown when the radio cannot report its current VFO/receiver and allow explicit selection. Main v is read-only.
+
+4h1. On the TS-2000, U reads the attenuator, toggles it immediately and announces the verified state. Each press is a complete action.
+
+4h2. On the TS-2000, C N reads Break-in. A second N toggles it immediately, keeps the delay and returns to Top Level. C D adjusts the delay.
 
 4i. AF Gain and RF Gain/Squelch apply each step immediately. Full stop and Up Arrow increase. Comma and Down Arrow decrease. Enter finishes AF Gain, RF Gain and FM Squelch and announces Top Level with the setting kept. In AF or RF Gain step entry, blank Enter cancels and Q followed by Enter is invalid. Use rule 4c for invalid keys and help.
 

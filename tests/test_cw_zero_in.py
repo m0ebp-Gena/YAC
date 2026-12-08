@@ -8,6 +8,48 @@ from modules.find_rad import RadioConnection
 from tests.test_split_control import Cat, ROOT
 
 class ZeroInTests(unittest.TestCase):
+    def test_ts2000_native_auto_tune_reads_menu_pitch_and_selected_vfo(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        frequency = '00007023000'
+        width = '0600'
+        active = False
+        finish = True
+        writes = []
+
+        def exchange(_radio, command):
+            nonlocal frequency, active
+            if command == 'CA1;CA;':
+                writes.append('CA1;')
+                active = True
+                return 'CA1;'
+            if command == 'CA0;CA;':
+                writes.append('CA0;')
+                active = False
+                return 'CA0;'
+            if command == 'CA;':
+                if active and finish:
+                    frequency = '00007023123'
+                    active = False
+                return 'CA1;' if active else 'CA0;'
+            return {'DC;': 'DC00;', 'SA;': 'SA0000000;', 'FR;': 'FR1;', 'FT;': 'FT1;',
+                    'IF;': f'IF{frequency}0010+0000000000031000000;', 'FW;': f'FW{width};',
+                    'EX0310000;': 'EX031000007;', 'FB;': f'FB{frequency};'}[command]
+
+        with patch.object(yac, '_cat_exchange', side_effect=exchange), patch.object(cw_zero_in.time, 'sleep'):
+            prepared = cw_zero_in.prepare(yac, ROOT, radio)
+            self.assertEqual(prepared[2], 750)
+            self.assertEqual(writes, [])
+            self.assertEqual(cw_zero_in.apply(yac, radio, prepared), 7023123)
+            self.assertEqual(writes, ['CA1;'])
+            width = '1000'
+            with self.assertRaises(ValueError):
+                cw_zero_in.prepare(yac, ROOT, radio)
+            self.assertEqual(writes, ['CA1;'])
+            width, finish = '0600', False
+            with self.assertRaisesRegex(ValueError, 'timed out'):
+                cw_zero_in.apply(yac, radio, cw_zero_in.prepare(yac, ROOT, radio))
+            self.assertEqual(writes, ['CA1;', 'CA1;', 'CA0;'])
+
     def test_hardware_rit_reply_reports_reason_and_keeps_capture(self):
         for flag,reply in [('rit','IF00000007031000-005010300003;'),
                            ('xit','IF00000007031000-005001300003;')]:

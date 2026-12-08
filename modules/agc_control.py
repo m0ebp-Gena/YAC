@@ -14,6 +14,13 @@ def profile(yac, radio):
                 'labels': {'0': 'l225', '1': 'l221', '2': 'l222', '3': 'l223',
                            '4': 'l226', '5': 'l227', '6': 'l228'}, 'family': 'yaesu', 'side': side}
     if radio.protocol == 'CAT' and radio.manufacturer_key == 'kenwood':
+        if radio.model_id == '019':
+            choices = [f'{level:03d}' for level in range(21)]
+            labels = {value: 'l522' for value in choices[1:]}
+            labels['000'] = 'l225'
+            return {'protocol': 'cat', 'read': 'GT;', 'set': 'GT{value};',
+                    'pattern': r'GT(0(?:[01][0-9]|20));', 'choices': choices,
+                    'labels': labels, 'family': 'kenwood', 'main_only': True}
         if radio.model_id == '023':
             return {'protocol': 'cat', 'read': 'GC;', 'set': 'GC{value};', 'pattern': r'GC([012]);',
                     'choices': ['2', '1', '0'], 'labels': {'0': 'l225', '1': 'l223', '2': 'l221'}, 'family': 'kenwood'}
@@ -23,11 +30,19 @@ def profile(yac, radio):
     return None
 
 
+def _describe(yac, root, radio, language, spec, value):
+    token = spec['labels'][value]
+    result = settings._label(yac, root, language, token, value=int(value) if token == 'l522' else value)
+    if spec['family'] == 'yaesu' and radio.model_id == '0840':
+        result = ('Main' if spec['side'] == 0 else 'Sub') + ' ' + result
+    return result
+
+
 def cycle(yac, root, radio, language, *, advance=True, read_key=None, watch=None):
     def label(token):
         return settings._label(yac, root, language, token)
     spec = profile(yac, radio)
-    if spec is None:
+    if spec is None or not settings.available_on_receiver(yac, radio, spec):
         return label('l129')
     mode = yac._current_mode(radio)
     if mode is None:
@@ -40,17 +55,11 @@ def cycle(yac, root, radio, language, *, advance=True, read_key=None, watch=None
     if current not in spec['labels']:
         return yac._radio_error(root, radio, language)
     if not advance:
-        result = label(spec['labels'][current])
-        if spec['family'] == 'yaesu' and radio.model_id == '0840':
-            result = ('Main' if spec['side'] == 0 else 'Sub') + ' ' + result
-        return result
+        return _describe(yac, root, radio, language, spec, current)
     # Yaesu Auto is returned as Auto-Fast/Mid/Slow, not writable value 4.
     selected = '4' if spec['family'] == 'yaesu' and current in {'4', '5', '6'} else current
     def describe(value):
-        result = label(spec['labels'][current if value == selected else value])
-        if spec['family'] == 'yaesu' and radio.model_id == '0840':
-            result = ('Main' if spec['side'] == 0 else 'Sub') + ' ' + result
-        return result
+        return _describe(yac, root, radio, language, spec, current if value == selected else value)
 
     if read_key is None:
         choices = spec['choices']
@@ -59,6 +68,8 @@ def cycle(yac, root, radio, language, *, advance=True, read_key=None, watch=None
     from modules import setting_selector
 
     def apply(target):
+        if not settings.available_on_receiver(yac, radio, spec):
+            return label('l129')
         if settings.read(yac, radio, spec) != current:
             return yac._radio_error(root, radio, language)
         return _apply(yac, root, radio, language, spec, mode, target)
@@ -71,6 +82,8 @@ def _apply(yac, root, radio, language, spec, mode, target):
     def label(token):
         return settings._label(yac, root, language, token)
 
+    if not settings.available_on_receiver(yac, radio, spec):
+        return label('l129')
     actual_mode = yac._current_mode(radio)
     if actual_mode != mode:
         return yac._radio_error(root, radio, language) if actual_mode is None else label('l001')
@@ -80,7 +93,4 @@ def _apply(yac, root, radio, language, spec, mode, target):
     verified = actual in {'4', '5', '6'} if target == '4' and spec['family'] == 'yaesu' else actual == target
     if not verified:
         return yac._radio_error(root, radio, language)
-    result = label(spec['labels'][actual])
-    if spec['family'] == 'yaesu' and radio.model_id == '0840':
-        result = ('Main' if spec['side'] == 0 else 'Sub') + ' ' + result
-    return result
+    return _describe(yac, root, radio, language, spec, actual)

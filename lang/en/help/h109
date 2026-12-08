@@ -1,0 +1,13 @@
+Noise Reduction help
+
+r) Cycle Off, NR1 and NR2 where available.
+Full stop or Up Arrow increases NR1 level or lengthens NR2 time.
+Comma or Down Arrow decreases NR1 level or shortens NR2 time.
+NR1 offers Auto and levels 1 to 9. NR2 time is 2 to 20 milliseconds.
+When only the NR1 switch is available, the movement keys are unavailable.
+Enter) Keep changes and return to Filters.
+Q and unmapped keys report Invalid.
+
+***
+End of help
+***

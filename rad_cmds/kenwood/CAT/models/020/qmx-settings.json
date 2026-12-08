@@ -1,0 +1,12 @@
+{
+  "rf_gain": {
+    "protocol": "cat",
+    "read": "RG;",
+    "set": "RG{value};",
+    "pattern": "RG([0-9]{3});",
+    "minimum": 0,
+    "maximum": 99,
+    "step": 5,
+    "label": "l141"
+  }
+}

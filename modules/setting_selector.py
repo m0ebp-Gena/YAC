@@ -41,6 +41,30 @@ def vfo(yac, root, radio, language, read_key, watch):
     def label(token):
         return yac._read_label(root, language, token, '')
 
+    if radio.protocol == 'CAT' and radio.model_id == '019':
+        from modules import kenwood_split, ts2000_control
+
+        receiver = ts2000_control.Receiver(yac, radio)
+        error = lambda: yac._radio_error(root, radio, language)
+        try:
+            routing = receiver.routing()
+            current = receiver.selection(routing)
+        except (kenwood_split.Unavailable, OSError, RuntimeError):
+            chat_int.show_response(error())
+            return
+
+        names = {'a': 'l523', 'b': 'l524', 'sub': 'l525', None: 'l409'}
+
+        def apply(target):
+            try:
+                receiver.select(routing, current, target)
+            except (kenwood_split.Unavailable, OSError, RuntimeError):
+                return error()
+            return label(names[target])
+
+        return control(root, language, ('a', 'b', 'sub'), current,
+                       lambda target: label(names[target]), apply, read_key, watch, 'h112')
+
     if radio.protocol == 'CAT' and radio.model_id == '020' and yac.ts480_control.variant(yac, radio) is not None:
         names = ('VFO A', 'VFO B')
         value = yac.ts480_control.vfo(yac, radio)

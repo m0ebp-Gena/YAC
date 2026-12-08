@@ -14,6 +14,44 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class AgcTests(unittest.TestCase):
+    def test_ts2000_browses_numbered_levels_until_enter(self):
+        from types import SimpleNamespace
+
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        level = '019'
+        writes = []
+
+        def exchange(_radio, command):
+            nonlocal level
+            if command == 'DC;':
+                return 'DC00;'
+            if command == 'MD;':
+                return 'MD2;'
+            if command != 'GT;':
+                writes.append(command)
+                level = command[2:-1]
+            return f'GT{level};'
+
+        keys = iter(['up', '.', ',', '\r'])
+
+        def read_key():
+            self.assertEqual(writes, [])
+            return next(keys)
+
+        output = io.StringIO()
+        with patch.object(yac, '_cat_exchange', side_effect=exchange), redirect_stdout(output):
+            agc.cycle(yac, ROOT, radio, 'en', read_key=read_key, watch=SimpleNamespace(lost=False))
+        self.assertEqual(writes, ['GT020;'])
+        for expected in ('AGC Level 19', 'AGC Level 20', 'AGC Off', 'Done'):
+            self.assertIn(expected, output.getvalue())
+
+    def test_ts2000_fm_and_sub_skip_agc_commands(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        for replies, expected in [(['DC00;', 'MD4;'], ['DC;', 'MD;']), (['DC01;'], ['DC;'])]:
+            with patch.object(yac, '_cat_exchange', side_effect=replies) as cat:
+                self.assertEqual(agc.cycle(yac, ROOT, radio, 'en'), 'Not Supported')
+                self.assertEqual([call.args[1] for call in cat.call_args_list], expected)
+
     def test_entry_only_reads_current_setting(self):
         radio = create_dummy_radio()
         with patch.object(agc.settings, '_write') as write:

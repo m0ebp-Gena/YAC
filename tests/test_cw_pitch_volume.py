@@ -15,6 +15,31 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PitchVolumeTests(unittest.TestCase):
+    def test_ts2000_sidetone_volume_menu_13_includes_off(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        volume = '1'
+        writes = []
+
+        def exchange(_radio, command):
+            nonlocal volume
+            if command != 'EX0130000;':
+                self.assertRegex(command, r'^EX0130000[0-9];$')
+                volume = command[-2]
+                writes.append(command)
+            return f'EX0130000{volume};'
+
+        with patch.object(yac, '_cat_exchange', side_effect=exchange):
+            output, _ = self.adjust(radio, 'volume', ['v', 'h', '\r'])
+            self.assertIn('Sidetone 1', output)
+            self.assertIn('Sidetone Volume Help', output)
+            self.assertEqual(writes, [])
+            output, _ = self.adjust(radio, 'volume', [',', 'down', 'up', '\r'])
+            self.assertIn('Sidetone Off', output)
+            volume = '9'
+            output, _ = self.adjust(radio, 'volume', ['.', '\r'])
+            self.assertIn('Sidetone 9', output)
+        self.assertEqual(writes, ['EX01300000;', 'EX01300001;'])
+
     def adjust(self, radio, name, keys, language='en', watch=None):
         with redirect_stdout(io.StringIO()) as output:
             pending = cw.adjustment(yac, ROOT, radio, language, name, iter(keys).__next__,

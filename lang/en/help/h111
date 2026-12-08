@@ -1,0 +1,12 @@
+Manual Notch help
+
+n) Turn Manual Notch on or off. Turning it on replaces Auto Beat Cancel if active.
+Full stop or Up Arrow raises the position. Comma or Down Arrow lowers it.
+Positions run from 0 to 63.
+s) Enter a step size from 1 to 63, or press Enter on a blank field to cancel.
+Enter) Keep changes and return to Filters.
+Q and unmapped keys report Invalid.
+
+***
+End of help
+***

@@ -1,0 +1,13 @@
+Ayuda: Reducción de ruido
+
+r) Alternar entre Desactivado, NR1 y NR2 según disponibilidad.
+Punto o flecha arriba aumenta el nivel de NR1 o alarga el tiempo de NR2.
+Coma o flecha abajo reduce el nivel de NR1 o acorta el tiempo de NR2.
+NR1 ofrece Auto y niveles de 1 a 9. El tiempo de NR2 es de 2 a 20 milisegundos.
+Si NR1 solo se puede activar o desactivar, las teclas de movimiento no están disponibles.
+Intro) Conservar los cambios y volver a Filtros.
+Q y las teclas sin función indican Inválido.
+
+***
+Fin de la ayuda
+***

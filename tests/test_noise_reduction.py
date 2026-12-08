@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import yac
-from modules import lang_sel, noise_reduction as nr
+from modules import filter_control, lang_sel, noise_reduction as nr
 from modules.dummy_radio import create_dummy_radio
 from modules.find_rad import RadioConnection
 from tests.test_verify_settings import SettingsSerial
@@ -15,6 +15,46 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class NoiseReductionTests(unittest.TestCase):
+    def test_ts2000_cycles_adjusts_and_stays_in_filters(self):
+        from types import SimpleNamespace
+
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        state = {'NR': '0', 'RL': '00'}
+        writes = []
+
+        def exchange(_radio, command):
+            if command == 'DC;':
+                return 'DC00;'
+            if command == 'MD;':
+                return 'MD2;'
+            register, value = command[:2], command[2:-1]
+            if value:
+                writes.append(command)
+                state[register] = value
+            return register + state[register] + ';'
+
+        keys = iter(['r', 'h', 'r', '.', ',', 'r', 'up', 'down', 'r', '\r', 'r', '\r', 'b'])
+        output = io.StringIO()
+        with patch.object(yac, '_cat_exchange', side_effect=exchange), redirect_stdout(output):
+            self.assertIsNone(filter_control.control(yac, ROOT, radio, 'en', 'test',
+                                                     lambda: next(keys), SimpleNamespace(lost=False)))
+        self.assertEqual(writes, ['NR1;', 'RL01;', 'RL00;', 'NR2;', 'RL01;', 'RL00;', 'NR0;'])
+        messages = output.getvalue()
+        for expected in ('Noise Reduction help', 'NR Auto', 'NR Level 1', 'NR Follow 4 ms',
+                         'NR Follow 2 ms', 'Done', 'Top Level'):
+            self.assertIn(expected, messages)
+
+    def test_ts2000_fm_and_sub_only_cycle_nr1(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        for prefix in (['DC00;', 'MD4;'], ['DC01;']):
+            with self.subTest(prefix=prefix), \
+                 patch.object(yac, '_cat_exchange', side_effect=[*prefix, 'NR1;', '', 'NR0;']) as cat:
+                self.assertEqual(nr.operate(yac, ROOT, radio, 'en', toggle=True), 'NR Off')
+                self.assertEqual(cat.call_args_list[-2].args[1], 'NR0;')
+        with patch.object(yac, '_cat_exchange', side_effect=['DC01;', 'NR1;']) as cat:
+            self.assertEqual(nr.operate(yac, ROOT, radio, 'en', direction=1), 'Not Supported')
+            self.assertEqual([call.args[1] for call in cat.call_args_list], ['DC;', 'NR;'])
+
     def test_demo_toggles_levels_off_and_endpoints(self):
         radio=create_dummy_radio()
         self.assertEqual(nr.operate(yac,ROOT,radio,'en',toggle=True),'NR On')

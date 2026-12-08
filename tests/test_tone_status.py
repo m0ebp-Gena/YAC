@@ -11,6 +11,34 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ToneStatusTests(unittest.TestCase):
+    def test_ts2000_round_trips_tone_tone_squelch_and_dcs(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        registers = dict(TO='0', CT='0', DQ='0', TN='01', CN='01', QC='000')
+
+        def exchange(_radio, command):
+            if command == 'DC;':
+                return 'DC00;'
+            if command == 'SA;':
+                return 'SA0000000;'
+            if command == 'IF;':
+                return 'IF001455000000010+0000000000040000000;'
+            name, value = command[:2], command[2:-1]
+            if value:
+                registers[name] = value
+            return name + registers[name] + ';'
+
+        with patch.object(yac, '_civ_exchange') as civ, patch.object(yac, '_cat_exchange', side_effect=exchange):
+            self.assertTrue(yac._tone_command(radio, 'ts2000', 'CTCSS', '88.5', 'TX'))
+            self.assertEqual(registers['TN'], '08')
+            self.assertEqual(tone_status.report(yac, ROOT, radio, 'en', mode='FM'), 'CTCSS 88.5 Hz TX')
+            self.assertTrue(yac._tone_command(radio, 'ts2000', 'CTCSS', '100.0', 'Both'))
+            self.assertEqual(registers['TO'], '0')
+            self.assertEqual(tone_status.report(yac, ROOT, radio, 'en', mode='FM'), 'CTCSS 100.0 Hz Both')
+            self.assertTrue(yac._tone_command(radio, 'ts2000', 'DCS', '754', 'Both'))
+            self.assertEqual((registers['QC'], registers['CT']), ('103', '0'))
+            self.assertEqual(tone_status.report(yac, ROOT, radio, 'en', mode='FM'), 'DCS 754 Both')
+            civ.assert_not_called()
+
     def test_yaesu_live_off_ctcss_dcs_and_invalid(self):
         radio = RadioConnection(None, 'test', 38400, 'CAT', '0840', 'FTX-1')
         cases = [

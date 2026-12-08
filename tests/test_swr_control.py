@@ -130,6 +130,75 @@ class CarrierKenwood(TS480):
 
 
 class SWRTests(unittest.TestCase):
+    def test_opening_announces_hf_limit_only_for_restricted_profiles(self):
+        for protocol, model, limited in [('CAT', '019', True),
+                                         ('CI-V', 'IC-705', False),
+                                         ('CI-V', 'IC-9700', False)]:
+            radio = RadioConnection(None, 'test', 9600, protocol, model, model)
+            for language in ('en', 'de', 'es', 'pl'):
+                with self.subTest(model=model, language=language), \
+                     patch.object(swr.chat_int, 'show_response') as show, \
+                     patch.object(yac, '_cat_exchange') as cat, \
+                     patch.object(yac, '_civ_exchange') as civ:
+                    swr.control(yac, ROOT, radio, language, lambda: '\r')
+                    hint = swr.hints.get_hint(ROOT, language, 'm140')
+                    self.assertTrue(hint)
+                    self.assertEqual(any(call.args == (hint,) for call in show.call_args_list), limited)
+                    cat.assert_not_called()
+                    civ.assert_not_called()
+
+    def test_ts2000_swr_calibration_and_restoration(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        state = {'MD': '2', 'PC': '035', 'RM': '3', 'FA': '00014195000'}
+        original = dict(state)
+        transmitting = False
+        rf_dots = 4
+        control = 'DC00;'
+        writes = []
+
+        def exchange(_radio, command):
+            nonlocal transmitting
+            if command in ('TX0;IF;', 'RX;IF;'):
+                transmitting = command.startswith('TX0;')
+                writes.append(command[:-3])
+                if transmitting:
+                    self.assertEqual(state, {**original, 'MD': '3', 'PC': '005', 'RM': '1'})
+                return exchange(_radio, 'IF;')
+            if command == 'IF;':
+                return f'IF{state["FA"]}0010+0000000000{int(transmitting)}{state["MD"]}0000000;'
+            if command == 'RM;':
+                return f'RM{state["RM"]}0006;'
+            if command == 'SM0;':
+                return f'SM0{rf_dots:04d};'
+            replies = {'DC;': control, 'SA;': 'SA0000000;', 'FR;': 'FR0;', 'FT;': 'FT0;'}
+            if command in replies:
+                return replies[command]
+            register, value = command[:2], command[2:-1]
+            if value:
+                self.assertFalse(transmitting)
+                writes.append(command)
+                state[register] = value
+            return register + state[register] + ';'
+
+        clock = Clock()
+        with patch.object(yac, '_cat_exchange', side_effect=exchange), redirect_stdout(io.StringIO()):
+            def measure():
+                return swr.measure(yac, ROOT, radio, 'en', clock=clock.time, sleep=clock.sleep)
+
+            self.assertEqual(measure(), 'SWR about 1.8')
+            self.assertEqual(state, original)
+            self.assertFalse(transmitting)
+            self.assertLess(writes.index('RX;'), writes.index('PC035;'))
+            rf_dots = 0
+            with self.assertLogs('yac', level='ERROR'):
+                self.assertEqual(measure(), 'SWR unavailable')
+            self.assertEqual(state, original)
+            self.assertFalse(transmitting)
+            control = 'DC10;'
+            writes.clear()
+            self.assertEqual(measure(), 'Invalid')
+            self.assertEqual(writes, [])
+
     def test_near_unity_uses_label_and_good_match_hint(self):
         for model, raw in [('0840', '000'), ('0840', '001'), ('0840', '012'), ('0761', '000')]:
             rig = CarrierCat(model)

@@ -1,0 +1,12 @@
+Ayuda: Filtro de muesca manual
+
+n) Activar o desactivar el filtro de muesca manual. Al activarlo se sustituye la cancelación automática de batidos si está activa.
+Punto o flecha arriba aumenta la posición. Coma o flecha abajo la reduce.
+Las posiciones van de 0 a 63.
+s) Introducir un paso de 1 a 63. Intro con el campo vacío cancela la edición.
+Intro) Conservar los cambios y volver a Filtros.
+Q y las teclas sin función indican Inválido.
+
+***
+Fin de la ayuda
+***

@@ -15,6 +15,60 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CWTests(unittest.TestCase):
+    def test_ts2000_pitch_uses_menu_31_without_changing_mode(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        setting = '11'
+        writes = []
+
+        def exchange(_radio, command):
+            nonlocal setting
+            if command != 'EX0310000;':
+                self.assertRegex(command, r'^EX0310000(0[0-9]|1[0-2]);$')
+                setting = command[-3:-1]
+                writes.append(command)
+            return f'EX0310000{setting};'
+
+        with patch.object(yac, '_cat_exchange', side_effect=exchange):
+            output, _ = self.run_adjustment(radio, 'pitch', ['p', 'h', '\r'])
+            self.assertIn('950', output)
+            self.assertIn('CW Pitch Help', output)
+            self.assertEqual(writes, [])
+            output, _ = self.run_adjustment(radio, 'pitch', ['up', '.', ',', '\r'])
+            self.assertIn('1000', output)
+            self.assertEqual(writes, ['EX031000012;', 'EX031000011;'])
+
+    def test_ts2000_repeated_n_toggles_break_in_without_touching_delay(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        state = '0'
+        writes = []
+
+        def exchange(_radio, command):
+            nonlocal state
+            if command == 'DC;':
+                return 'DC00;'
+            if command == 'MD;':
+                return 'MD7;'
+            if command == 'VX;':
+                return f'VX{state};'
+            self.assertIn(command, {'VX0;', 'VX1;'})
+            writes.append(command)
+            state = command[2]
+            return ''
+
+        with patch.object(yac, '_cat_exchange', side_effect=exchange):
+            output, _ = self.run_adjustment(radio, 'break_in', ['h', '.', '\r'])
+            self.assertIn('Break-in Off', output)
+            self.assertIn('Break-in toggle help', output)
+            self.assertIn('Invalid', output)
+            self.assertEqual(writes, [])
+            with redirect_stdout(io.StringIO()) as result:
+                cw.control(yac, ROOT, radio, 'en', iter(['n', 'n']).__next__, SimpleNamespace(lost=False))
+            self.assertIn('Break-in On', result.getvalue())
+            self.assertIn('Top Level', result.getvalue())
+            output, _ = self.run_adjustment(radio, 'break_in', ['n'])
+            self.assertIn('Break-in Off', output)
+        self.assertEqual(writes, ['VX1;', 'VX0;'])
+
     def run_adjustment(self, radio, name, keys, language='en', watch=None):
         output = io.StringIO()
         with redirect_stdout(output):

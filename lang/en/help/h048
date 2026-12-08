@@ -3,6 +3,8 @@ Sidetone Volume Help
 Where CW mode is required, YAC changes the radio to CW before reading the sidetone level. If the radio is already in CW, its current CW choice is left unchanged. Enter keeps CW selected. The sidetone level itself is unchanged on opening. Sidetone is the sound of your own Morse sending. Its level is a positive relative scale, not decibels or a measurement of loudness.
 Full stop increases the level; comma decreases it. Changes apply immediately and are confirmed by readback. Limits do not wrap. v reads the current level again. h reads this Volume help and returns here without a change.  YAC does not generate a tone or key the transmitter. Opening does not turn a monitor on.
 
+Where available, Off is below the lowest level.
+
 Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
 Enter keeps the setting and returns to Top Level.
 Q and unmapped keys report Invalid.

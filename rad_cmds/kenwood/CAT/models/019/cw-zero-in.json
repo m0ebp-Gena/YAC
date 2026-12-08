@@ -1,0 +1,11 @@
+{
+  "family": "kenwood",
+  "start": "CA1;",
+  "stop": "CA0;",
+  "status": "CA;",
+  "status_pattern": "CA([01]);",
+  "width_limit_hz": 1000,
+  "poll_interval_seconds": 0.25,
+  "poll_count": 20,
+  "source": "https://www.kenwood.com/usa/Support/pdf/TS-2000-Owner-Manual.PDF"
+}
