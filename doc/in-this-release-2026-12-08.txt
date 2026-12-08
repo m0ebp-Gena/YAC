@@ -1,0 +1,17 @@
+YAC 001, 8 December 2026, revision 1
+
+QMX and QMX+
+
+B steps through the radio's configured bands. L reads split and opens its setup. In split, QMX receives on VFO A and transmits on VFO B within the same configured band. O adjusts receive offset. The radio's firmware determines which controls are available.
+
+Kenwood TS-2000
+
+S V selects Main A, Main B or Sub. E enters a frequency for the controlled VFO. W also reports the transmit receiver assignment.
+
+X selects ANT 1 or ANT 2 on HF and 6 m. R inside Antennas controls the separate HF receive input below 30 MHz. S T selects the tuner state. T starts tuning only when the transmit frequency is in the selected region and within the tuner range. G measures SWR on HF and 6 m using the TS-2000 Hamlib calibration. The brief CW carrier and metering still need hardware verification.
+
+Filters adds Noise Blanker, NR1 and NR2, Auto Notch and Manual Beat Cancel. Press H inside a filter for its controls. S inside Manual Beat Cancel edits the movement step. Enter finishes the current filter and stays in Filters. B from Filters returns to Top Level. S A adjusts AGC on Main outside FM.
+
+C N N toggles CW Break-in. C D controls the delay. C P sets CW pitch and C V controls sidetone volume. D C Z uses Kenwood's CW Auto Tune in Main simplex receive with a filter narrower than 1 kHz and RIT/XIT off.
+
+The new TS-2000 controls passed automated checks. Hardware verification is pending.

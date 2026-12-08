@@ -1,0 +1,4 @@
+QMX and QMX+ gain band selection, split operation and receive offset control.
+Kenwood TS-2000 gains Main/Sub selection, antenna controls, tuner and SWR operations, filters and CW controls.
+
+Full details are in doc/in-this-release-2026-12-08.txt in the packages.
