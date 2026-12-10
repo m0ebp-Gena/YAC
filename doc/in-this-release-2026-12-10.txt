@@ -1,0 +1,27 @@
+YAC 001, 10 December 2026, revision 3
+
+Get SWR
+G opens Get SWR and G again starts the test. B returns to Top Level.
+YAC reminds you to connect an antenna and check that transmission is
+permitted on the current frequency. The test uses a 2.5-second window.
+On the IC-7300, two consistent readings with detectable RF can give a
+provisional result when the RF estimate is below YAC's target. YAC states
+the estimated power. See the IC-7300 radio notes for Icom's spot procedure.
+The TS-480SAT and HX report Kenwood's raw SWR meter dots.
+
+Startup and Drive Set
+If YAC finds no radio, it gives platform-specific port checks before
+entering demo mode. The Drive Set test runs for up to 2.5 seconds.
+After a Drive Set test on Icom radios, YAC allows time for the radio to
+return to receive before reporting the result.
+
+Radio controls
+FT-710 adds clarifier and repeater tones. TS-590SG adds split, offsets,
+CW break-in, delay, pitch and sidetone volume. TS-480SAT and HX add
+split, CW speed and delay. The G90 adds gain, power, filter and tuner
+controls, plus read-only CW values and split status where available.
+The KX2 gains AGC and microphone gain controls. IC-7600 and IC-7610
+gain tone controls, and IC-7610 AF gain targets the selected receiver.
+Physical-radio verification of the new controls remains pending.
+
+Nexus remains a separate download.

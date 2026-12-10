@@ -9,6 +9,46 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PlaybackTest(unittest.TestCase):
+    def test_icom_reports_meter_after_delayed_receive_confirmation(self):
+        app = Mock()
+        app._read_settings.return_value = {}
+        app._current_frequency.return_value = '14.100'
+        app._civ_send.return_value = bytes.fromhex('FE FE E0 94 FB FD')
+        radio = SimpleNamespace(is_dummy=False, manufacturer_key='icom', civ_address=0x94,
+                                _yac_connection_watch=SimpleNamespace(lost=False))
+        rig = ft_playback_test.swr_radio.Radio.__new__(ft_playback_test.swr_radio.Radio)
+        rig.yac, rig.radio, rig.family = app, radio, 'icom'
+        rig.read = Mock(side_effect=lambda field: b'\x01\x01\x02' if field == 'mode' else 25)
+        rig.tx_state = Mock(side_effect=[False, False, True, True, False])
+        device = {'name': 'Radio', 'max_output_channels': 2, 'default_samplerate': 48000}
+        audio = MagicMock()
+        audio.query_devices.side_effect = [[device], device]
+        now = 0
+
+        def timed_key(check):
+            nonlocal now
+            now = 1
+            check()
+            now = 2.5
+            check()
+
+        with patch.dict('sys.modules', {'sounddevice': audio}), \
+             patch.object(ft_playback_test.swr_radio, 'Radio', return_value=rig), \
+             patch.object(ft_playback_test.split_control, 'Radio') as split, \
+             patch.object(ft_playback_test.region_plan, 'transmit_frequency', return_value=14100000), \
+             patch.object(ft_playback_test.mic_gain, 'alc', return_value=3), \
+             patch.object(ft_playback_test.time, 'monotonic', side_effect=lambda: now), \
+             patch.object(ft_playback_test.swr_radio.time, 'sleep') as wait, \
+             patch.object(ft_playback_test.chat_int, 'show_response') as response:
+            split.return_value.prepare.return_value.on = False
+            result = ft_playback_test.transmit_once(app, ROOT, radio, 'en', 'Radio', 4, timed_key)
+        wait.assert_called_once_with(0.15)
+        self.assertEqual([call.args[2] for call in app._civ_send.call_args_list],
+                         [b'\x00\x01', b'\x00\x00'])
+        self.assertEqual(result, 'Drive 4%. RF 25, ALC 3 raw.')
+        self.assertEqual([call.args[0] for call in response.call_args_list][-2:],
+                         ['Receive confirmed.', result])
+
     def run_control(self, timed_key, *, transmit_error=None, mode='C', expected=None,
                     frequency=14100000, clock=None, expected_reading=None):
         app = Mock()

@@ -180,6 +180,13 @@ class Radio:
             ack = bytes((254, 254, 224, self.radio.civ_address, 251, 253))
             if ack not in answer:
                 raise Unavailable('TX/RX command rejected')
+            if not on:
+                # Some Icom radios acknowledge the setter before RX settles.
+                # Poll status without sending another PTT command.
+                for _ in range(8):
+                    if self.tx_state() is False:
+                        return
+                    time.sleep(0.15)
         else:
             command = ('TX1;' if on else 'TX0;') if self.family == 'yaesu' else ('TX0;' if on else 'RX;')
             if self.family == 'yaesu':
