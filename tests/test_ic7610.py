@@ -48,6 +48,14 @@ class IC7610Serial(IcomSerial):
         elif command == 0x29 and data in (b'\x00\x15\x02', b'\x01\x15\x02'):
             meter = b'\x01\x20' if data[0] == 0 else b'\x00\x00'
             reply = b'\x29' + data + meter
+        elif command == 0x29 and data[1:3] == b'\x14\x01':
+            if len(data) == 3:
+                reply = b'\x29' + data + bytes.fromhex(f'{self.gain[data[0]]:04d}')
+            elif len(data) == 5:
+                self.gain[data[0]] = int(data[3:].hex())
+                reply = b'\xfb'
+            else:
+                raise AssertionError(packet.hex())
         elif command == 0x11 and not data:
             reply = bytes((0x11, self.attenuator))
         elif command == 0x11 and len(data) == 1:
@@ -104,6 +112,8 @@ class IC7610Tests(unittest.TestCase):
         gain_control.adjust(yac, ROOT, self.radio, 'en', 'a', direction=1)
         self.assertEqual(self.serial.gain[0], 40)
         self.assertGreater(self.serial.gain[1], 80)
+        self.assertEqual(self.serial.vfo, 1)
+        self.assertIn(b'\x29\x01\x14\x01\x00\x88', [frame[4:-1] for frame in self.serial.writes])
 
     def test_dualwatch_back_discards_choice_and_is_absent_on_ic7300(self):
         with redirect_stdout(io.StringIO()):

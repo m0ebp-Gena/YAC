@@ -3,10 +3,19 @@ from modules import verify_settings as settings, ts480_control
 
 
 def profile(yac, radio):
+    if radio.protocol == 'CI-V' and radio.model_id == 'g90':
+        return {'protocol': 'civ', 'read': '16 12', 'set': '16 12',
+                'choices': ['01', '02', '03', '00'],
+                'labels': {'01': 'l221', '02': 'l223', '03': 'l517', '00': 'l225'},
+                'family': 'xiegu'}
     if radio.protocol == 'CI-V' and yac._icom_supported(radio):
         return {'protocol': 'civ', 'read': '16 12', 'set': '16 12',
                 'choices': ['01', '02', '03'], 'labels': {'01': 'l221', '02': 'l222', '03': 'l223'},
                 'family': 'icom'}
+    if radio.protocol == 'CAT' and radio.manufacturer_key == 'elecraft' and radio.model_id == 'kx2':
+        return {'protocol': 'cat', 'read': 'GT;', 'set': 'GT{value};',
+                'pattern': r'GT(00[24]);', 'choices': ['002', '004'],
+                'labels': {'002': 'l221', '004': 'l223'}, 'family': 'elecraft'}
     if radio.protocol == 'CAT' and radio.manufacturer_key == 'yaesu' and radio.model_id in {'0761', '0800', '0840'}:
         side = yac._yaesu_vfo_side if radio.model_id == '0840' else 0
         return {'protocol': 'cat', 'read': f'GT{side};', 'set': f'GT{side}' + '{value};',

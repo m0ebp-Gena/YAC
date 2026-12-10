@@ -7,7 +7,7 @@ import time
 from modules import audio_setup, chat_int, help_int, hints, mic_gain, region_plan, split_control, swr_radio
 
 LOG = logging.getLogger('yac')
-DURATION = 5
+DURATION = 2.5
 TONE_HZ = 1500
 
 

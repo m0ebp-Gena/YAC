@@ -24,7 +24,7 @@
     "https://manuals.jvckenwood.com/download/files/B5A-0180-20.pdf",
     "https://www.kenwood.com/i/products/info/amateur/pdf/ts590_g_pc_command_en_rev3.pdf"
   ],
-  "notes": "CW at 5 W for one second. Microphone gain and VOX untouched. Original mode, frequency, native power and applicable original DATA flag restored. Manufacturer VOICE3 SWR bins unchanged. Physical CW carrier verification is pending.",
+  "notes": "CW at 5 W for 2.5 seconds. Microphone gain and VOX untouched. Original mode, frequency, native power and applicable original DATA flag restored. Manufacturer VOICE3 SWR bins unchanged. Physical CW carrier verification is pending.",
   "bins": [
     [
       1,
@@ -77,7 +77,6 @@
       "5"
     ]
   },
-  "transmit_seconds": 1.0,
   "sample_count": 2,
   "sample_interval_seconds": 0
 }

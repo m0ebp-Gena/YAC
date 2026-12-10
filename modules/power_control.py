@@ -63,6 +63,13 @@ def prepare(yac, root, radio):
     return spec
 
 
+def native_to_watts(spec, value):
+    if spec.get('encoding') != 'bcd':
+        return value
+    zero = spec.get('watts_at_zero', 0)
+    return zero + value * (spec['watts_at_full_scale'] - zero) / 255
+
+
 def set_value(yac, radio, spec, entered):
     """Return a label for an error, or None on a verified successful change."""
     entered = entered.strip()
@@ -73,7 +80,11 @@ def set_value(yac, radio, spec, entered):
     value = int(entered)
     if not spec['input_minimum'] <= value <= spec['maximum']:
         return 'l356'
-    native = round(value * 255 / spec['watts_at_full_scale']) if spec.get('encoding') == 'bcd' else value
+    native = value
+    if spec.get('encoding') == 'bcd':
+        zero = spec.get('watts_at_zero', 0)
+        scaled = (value - zero) * 255 / (spec['watts_at_full_scale'] - zero)
+        native = int(scaled) if zero else round(scaled)
     payload = f'{native:04d}' if spec.get('encoding') == 'bcd' else f'{native:03d}'
     if not settings._write(yac, radio, spec, payload):
         return 'l050'

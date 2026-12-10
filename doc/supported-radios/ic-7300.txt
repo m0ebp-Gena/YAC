@@ -93,7 +93,20 @@ MIC GAIN - MODEL DETAILS
 SSB manuals recommend speech peaks around 30-50 percent of the ALC scale; YAC raw CAT readings are not calibrated to that zone. Native gain steps are 3 on 0-255, displayed as rounded percentages. AM clarity needs independent monitoring.
 
 GET SWR - DEVELOPMENT
-g then g uses RTTY at a requested 35 W, with approximate RF readback above 30 W. Original mode/data/filter, native power, frequency and VOX are restored.
+Icom's spot procedure measures at one clear transmit frequency in RTTY
+or RTTY-R with RF power set above 30 W (20 W on supported 70 MHz versions).
+Switch the tuner off before measuring if you want the antenna and feed-line
+reading. Icom says to stop transmitting after reading the meter and gives
+no duration in seconds.
+
+G then G requests 35 W in RTTY on YAC's supported HF and 6 m ranges.
+YAC leaves the tuner as set. It requires detectable RF and at least two
+consistent SWR samples. If any accepted sample's estimated RF is below
+YAC's 31 W check, YAC announces the lowest such estimate and marks the
+SWR provisional. Icom specifies a power setting, not a 31 W meter cutoff.
+YAC restores original mode/data/filter, power, frequency and VOX.
+Icom manual, section 13-2:
+https://boutique.icomfrance.com/wp-content/uploads/products/IC-7300/not-IC-7300_ENG_FM_12-en.pdf#page=132
 See doc/swr-controls.txt for the sequence, recovery and limitations.
 
 LOCK CONTROL - DEVELOPMENT

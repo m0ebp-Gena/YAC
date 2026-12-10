@@ -39,6 +39,28 @@ class ToneStatusTests(unittest.TestCase):
             self.assertEqual(tone_status.report(yac, ROOT, radio, 'en', mode='FM'), 'DCS 754 Both')
             civ.assert_not_called()
 
+    def test_icom_separate_tone_registers_round_trip(self):
+        radio = RadioConnection(None, 'test', 115200, 'CI-V', 'IC-7610', 'IC-7610', civ_address=0x98)
+        prefix = b'\xfe\xfe\xe0\x98'
+        registers = {}
+
+        def send(_radio, command, data):
+            value = b'\x00' + data[1:] if command == 0x1B else data[1:]
+            registers[command, data[0]] = value
+            return prefix + b'\xfb\xfd'
+
+        def exchange(_radio, command, sub):
+            return prefix + bytes((command, sub)) + registers[command, sub] + b'\xfd'
+
+        with patch.object(yac, '_civ_send', side_effect=send), \
+             patch.object(yac, '_civ_exchange', side_effect=exchange):
+            kind = yac._tone_radio_kind(radio)
+            for target in ('Both', 'TX'):
+                with self.subTest(target=target):
+                    self.assertTrue(yac._tone_command(radio, kind, 'CTCSS', '88.5', target))
+                    self.assertEqual(tone_status.report(yac, ROOT, radio, 'en', mode='FM'),
+                                     f'CTCSS 88.5 Hz {target}')
+
     def test_yaesu_live_off_ctcss_dcs_and_invalid(self):
         radio = RadioConnection(None, 'test', 38400, 'CAT', '0840', 'FTX-1')
         cases = [

@@ -6,6 +6,7 @@ import time
 from modules import chat_int, help_int, hints, region_plan, split_control, swr_radio
 
 LOG = logging.getLogger('yac')
+TRANSMIT_SECONDS = 2.5
 ERRORS = (OSError, RuntimeError, ValueError, KeyError, TypeError,
           split_control.Unavailable, split_control.CommandFileError)
 
@@ -114,7 +115,8 @@ def measure(yac, root, radio, language, *, clock=time.monotonic, sleep=time.slee
     transaction = Measurement(b)
     transaction.original = original
     radio._swr_pending = transaction
-    result = label('l372')
+    unavailable = label('l372')
+    result = unavailable
     try:
         # Journal extra originals before changing mode. Mode-specific slots
         # are captured again by change() after selecting the carrier mode.
@@ -147,31 +149,43 @@ def measure(yac, root, radio, language, *, clock=time.monotonic, sleep=time.slee
             raise swr_radio.Invalid('Measurement context changed')
         chat_int.show_response(label('l377'))
         transaction.possible_tx = True
-        start = clock()
+        deadline = clock() + TRANSMIT_SECONDS
         b.tx(True)
-        sleep(max(0, min(b.spec.get('settle_seconds', 0.2), 1.0 - (clock() - start))))
+        sleep(max(0, min(b.spec.get('settle_seconds', 0.2), deadline - clock())))
         samples = []
-        # Nominal one second, never extended to chase an absent reading.
+        # Never extend the transmit window to chase an absent reading.
         # A serial timeout can delay a stop; the finally path always requests RX.
-        while clock() - start < 1.0 and len(samples) < b.spec.get('sample_count', 3):
-            sleep(min(b.spec.get('sample_interval_seconds', 0.15), max(0, 1.0 - (clock() - start))))
-            if clock() - start >= 1.0:
+        while clock() < deadline and len(samples) < b.spec.get('sample_count', 3):
+            sleep(min(b.spec.get('sample_interval_seconds', 0.15), max(0, deadline - clock())))
+            if clock() >= deadline:
                 break
             if int(b.read('frequency')) != hz:
                 raise swr_radio.Invalid('Frequency changed during measurement')
-            samples.append(b.sample())
-        if len(samples) >= 2:
+            if clock() >= deadline:
+                break
+            sample = b.sample()
+            if clock() >= deadline:
+                break
+            samples.append(sample)
+        if len(samples) >= 2 and b.spec.get('raw_dots'):
+            dots = [value for value, _, _ in samples]
+            if max(dots) - min(dots) <= 1:
+                result = label('l527', value=max(dots))
+        elif len(samples) >= 2:
             value = statistics.median(item[0] for item in samples)
             over = sum(item[1] for item in samples) >= 2
             if max(item[0] for item in samples) - min(item[0] for item in samples) <= max(0.2, value * 0.1):
                 displayed = f'{value:.1f}'
                 result = label('l376' if over else 'l375', value=displayed)
-                if displayed == '1.0' and not over:
+                low_rf = [watts for _, _, watts in samples if watts is not None]
+                if low_rf:
+                    result += '. ' + hints.get_hint(root, language, 'm145', power=f'{min(low_rf):.1f}')
+                elif displayed == '1.0' and not over:
                     result = label('l397') + '. ' + hints.get_hint(root, language, 'm003')
-                elif float(displayed) >= 2.5 or over:
+                if float(displayed) >= 2.5 or over:
                     result += '. ' + hints.get_hint(root, language, 'm002')
-        if samples and b.spec.get('transmit_seconds'):
-            sleep(max(0, b.spec['transmit_seconds'] - (clock() - start)))
+        if result != unavailable:
+            sleep(max(0, deadline - clock()))
         LOG.debug('SWR model=%s frequency=%s native_power=%s samples=%s',
                   radio.model_id, hz, target, samples)
     except KeyboardInterrupt:
@@ -197,6 +211,7 @@ def control(yac, root, radio, language, read_key, watch=None):
     if ranges and min(low for low, _ in ranges) < 30_000_000 and max(high for _, high in ranges) == 54_000_000:
         chat_int.show_response(hints.get_hint(root, language, 'm140'))
     chat_int.show_response(hints.get_hint(root, language, 'm001'))
+    chat_int.show_response(hints.get_hint(root, language, 'm144'))
     say('l371')
     while True:
         try:
@@ -215,11 +230,11 @@ def control(yac, root, radio, language, read_key, watch=None):
             return
         elif key == 'h':
             chat_int.show_response(help_int.get_help(root, language, 'h035'))
-        elif key in ('\r', '\n'):
+        elif key == 'b':
             error = recover(radio)
             if error:
                 say(error)
             chat_int.show_back(root, language)
             return
-        elif key == 'q':
+        elif key:
             chat_int.show_invalid(root, language)

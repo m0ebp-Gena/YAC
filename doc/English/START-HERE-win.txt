@@ -18,4 +18,4 @@ YAC uses your usual terminal screen reader and braille display. The required com
 
 Updates: s then u. Notes are optional before you accept the update. If something fails, record the build, platform, radio and what happened. Contact m0ebp.gena@gmail.com. Logs may contain personal details; review before sharing.
 
-Region: default 1. Use s then r for the radio location. Full stop or Up Arrow moves forward. Comma or Down Arrow moves back. Enter saves and returns to Top Level. Get SWR: g opens, g again measures; connect an antenna and check the frequency is clear first. h gives help. Enter leaves without measuring.
+Region: default 1. Use s then r for the radio location. Full stop or Up Arrow moves forward. Comma or Down Arrow moves back. Enter saves and returns to Top Level. Get SWR: g opens, g again measures; connect an antenna and check the frequency is clear first. h gives help. b leaves without measuring.

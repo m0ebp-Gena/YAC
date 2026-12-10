@@ -60,21 +60,23 @@ class KenwoodSplitTests(unittest.TestCase):
         return SimpleNamespace(_cat_exchange=radio.exchange, _read_label=yac._read_label,
                                _radio_error=yac._radio_error, _offset_label=yac._offset_label)
 
-    def test_ts2000_split_on_and_off(self):
-        radio = Kenwood('019')
-        api = self.backend(radio)
-        backend = split_control._backend(api, ROOT, radio).prepare()
-        self.assertFalse(backend.on)
-        self.assertTrue(all(len(c) == 3 for c in radio.commands))
-        self.assertEqual(backend.enable(7_105_000), (True, 7_105_000))
-        self.assertEqual(radio.modes, ['1', '1'])
-        self.assertEqual(radio.values['FA'], '00007100000')
-        self.assertEqual(split_control.report(api, ROOT, radio, 'en'), 'Split On, RX 7.1 MHz, TX 7.105 MHz')
-        self.assertTrue(split_control._backend(api, ROOT, radio).prepare().off())
-        self.assertEqual(radio.values['FT'], '0')
+    def test_split_on_and_off_in_both_models(self):
+        for model in ('019', '020', '023'):
+            with self.subTest(model=model):
+                radio = Kenwood(model)
+                api = self.backend(radio)
+                backend = split_control._backend(api, ROOT, radio).prepare()
+                self.assertFalse(backend.on)
+                self.assertTrue(all(len(c) == 3 for c in radio.commands))
+                self.assertEqual(backend.enable(7_105_000), (True, 7_105_000))
+                self.assertEqual(radio.modes, ['1', '1'])
+                self.assertEqual(radio.values['FA'], '00007100000')
+                self.assertEqual(split_control.report(api, ROOT, radio, 'en'), 'Split On, RX 7.1 MHz, TX 7.105 MHz')
+                self.assertTrue(split_control._backend(api, ROOT, radio).prepare().off())
+                self.assertEqual(radio.values['FT'], '0')
 
     def test_rejected_split_recovers_other_frequency_and_mode(self):
-        radio = Kenwood('019')
+        radio = Kenwood('023')
         radio.reject = 'FT1;'
         backend = split_control._backend(self.backend(radio), ROOT, radio).prepare()
         self.assertEqual(backend.enable(7_105_000), (False, 7_105_000))
@@ -84,10 +86,10 @@ class KenwoodSplitTests(unittest.TestCase):
         self.assertEqual(radio.modes, ['1', '2'])
 
     def test_offset_read_move_clear_and_scan_guard(self):
-        radio = Kenwood('019')
+        radio = Kenwood('023')
         api = self.backend(radio)
         self.assertIn('0', offset_control.verify(api, ROOT, radio, 'en'))
-        self.assertEqual(radio.commands, ['DC;', 'SA;', 'IF;'])
+        self.assertEqual(radio.commands, ['IF;'])
         self.assertIn('10', offset_control.kenwood_adjust(api, ROOT, radio, 'en', 1, 1))
         self.assertEqual((radio.values['RT'], radio.values['XT'], radio.offset), ('0', '1', 10))
         radio.values['XT'] = '0'
@@ -96,7 +98,7 @@ class KenwoodSplitTests(unittest.TestCase):
         radio.scan = '1'
         radio.commands.clear()
         self.assertEqual(offset_control.kenwood_adjust(api, ROOT, radio, 'en', 1, 1), 'Radio Error')
-        self.assertEqual(radio.commands, ['DC;', 'SA;', 'IF;'])
+        self.assertEqual(radio.commands, ['IF;'])
 
     def test_ts2000_vhf_fm_split_and_five_digit_offset(self):
         radio = Kenwood('019')

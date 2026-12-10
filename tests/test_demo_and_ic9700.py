@@ -392,6 +392,10 @@ class DemoTests(unittest.TestCase):
             self.assertTrue(radio.is_dummy)
             self.assertEqual(ini.read_bytes(), original)
             self.assertNotIn('FT-DX10', output.getvalue())
+            from modules import hints
+            platform_hint = 'm141' if yac.detect_platform() == 'windows' else 'm142'
+            self.assertIn(hints.get_hint(ROOT, 'es', platform_hint), output.getvalue())
+            self.assertIn(hints.get_hint(ROOT, 'es', 'm143'), output.getvalue())
             keys = iter(['w', '.', ',', 'm', '.', '\r', 'b', 'up', 'q', 'down', '\r',
                          'o', '.', 'o', ',', 'o', '.', '\r', 'z', 'q', 'y'])
             with patch.object(yac, 'connect_radio', return_value=radio), \

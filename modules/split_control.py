@@ -7,7 +7,7 @@ import re
 import sys
 from decimal import Decimal, InvalidOperation
 
-from modules import chat_int, help_int, kenwood_split, qmx_control
+from modules import chat_int, g90_control, help_int, kenwood_split, qmx_control, ts480_control
 
 
 class Unavailable(Exception):
@@ -297,15 +297,19 @@ class Radio:
 def has_report(root, radio):
     """Whether this radio has a native split/repeater report definition."""
     return (bool(getattr(radio, 'qmx_firmware', None))
-            or radio.protocol == 'CAT' and radio.model_id == '019'
+            or radio.protocol == 'CAT' and radio.model_id in {'019', '023'}
+            or radio.protocol == 'CAT' and radio.model_id == '020' and getattr(radio, '_ts480_variant', None) is not None
             or (root / radio.radio_id_path / 'split.json').exists())
 
 
 def _backend(yac, root, radio):
     if getattr(radio, 'qmx_firmware', None):
         return qmx_control.Split(yac, radio)
-    if radio.protocol == 'CAT' and radio.model_id == '019':
+    if radio.protocol == 'CAT' and radio.model_id in {'019', '023'}:
         return kenwood_split.Split(yac, radio)
+    if radio.protocol == 'CAT' and radio.model_id == '020':
+        if not getattr(radio, 'qmx_firmware', None) and ts480_control.variant(yac, radio) is not None:
+            return kenwood_split.Split(yac, radio)
     return Radio(yac, root, radio)
 
 
@@ -370,6 +374,10 @@ def report(yac, root, radio, language):
 
 
 def control(yac, root, radio, language, read_key=None):
+    if g90_control.is_g90(radio):
+        chat_int.show_response(g90_control.report_split(yac, root, radio, language))
+        chat_int.show_back(root, language)
+        return
     label = lambda token, **values: yac._read_label(root, language, token, '').format(**values)
     def show(token, **values):
         chat_int.show_response(label(token, **values))

@@ -113,7 +113,7 @@ class CarrierKenwood(TS480):
         if command == 'FT;': return 'FT0;'
         if command == 'RM;':
             self.commands.append(command)
-            return 'RM10008;RM20000;RM30000;'
+            return f'RM1{getattr(self, "swr_dots", 8):04d};RM20000;RM30000;'
         if command == 'IF;':
             result = super().exchange(radio, command)
             return result[:28] + ('1' if self.tx else '0') + result[29:]
@@ -140,7 +140,7 @@ class SWRTests(unittest.TestCase):
                      patch.object(swr.chat_int, 'show_response') as show, \
                      patch.object(yac, '_cat_exchange') as cat, \
                      patch.object(yac, '_civ_exchange') as civ:
-                    swr.control(yac, ROOT, radio, language, lambda: '\r')
+                    swr.control(yac, ROOT, radio, language, lambda: 'b')
                     hint = swr.hints.get_hint(ROOT, language, 'm140')
                     self.assertTrue(hint)
                     self.assertEqual(any(call.args == (hint,) for call in show.call_args_list), limited)
@@ -278,7 +278,7 @@ class SWRTests(unittest.TestCase):
                     self.assertLess(commands.index('PC005;'), start)
                 self.assertFalse(any(c.startswith('AC') for c in commands))
 
-    def test_cw_models_sample_with_realistic_delays_within_one_second(self):
+    def test_cw_models_sample_and_release_after_two_and_a_half_seconds(self):
         for rig in (CarrierCat(), CarrierCat('0800'), CarrierCat('0840'), CarrierKenwood()):
             with self.subTest(model=rig.radio.model_id):
                 yaesu = isinstance(rig, CarrierCat)
@@ -296,7 +296,7 @@ class SWRTests(unittest.TestCase):
                 self.assertEqual(result, 'SWR about 1.5' if yaesu else 'SWR about 2.0')
                 expected = ['TX1;TX;', 'TX0;TX;'] if yaesu else ['TX0;IF;', 'RX;IF;']
                 self.assertEqual([edge[0] for edge in edges], expected)
-                self.assertAlmostEqual(edges[1][1] - edges[0][1], 1.0)
+                self.assertAlmostEqual(edges[1][1] - edges[0][1], 2.5)
                 self.assertGreaterEqual(rig.commands.count('RM6;' if yaesu else 'RM;'), 2)
                 self.assertEqual(rig.state if yaesu else rig.values, before)
 
@@ -397,13 +397,26 @@ class SWRTests(unittest.TestCase):
         self.assertFalse(rig.tx)
         self.assertLess(rig.commands.index('RX;'), rig.commands.index('MD2;'))
 
+    def test_ts480_reports_dots_and_restores_receive_settings(self):
+        for dots, expected in ((0, '0 SWR dots'), (10, '10 SWR dots'), (11, 'SWR unavailable')):
+            with self.subTest(dots=dots):
+                rig = CarrierKenwood()
+                rig.radio = RadioConnection(None, 'test', 38400, 'CAT', '020', 'ID020')
+                rig.swr_dots = dots
+                before = dict(rig.values)
+                self.assertEqual(self.measure_cat(rig), expected)
+                self.assertEqual(rig.values, before)
+                self.assertIn('TX0;', rig.commands)
+                self.assertFalse(rig.tx)
+
     def test_qmx_and_unverified_480_do_not_issue_transmit_or_setters(self):
         from tests.test_ts480 import TS480Tests
-        for variant in ('0', '1'):
+        for variant, qmx in (('9', None), ('1', '1_03_000')):
             rig = TS480(variant)
             rig.radio = TS480Tests().radio()
+            rig.radio.qmx_firmware = qmx
             self.assertEqual(self.measure_cat(rig), 'Not Supported')
-            self.assertEqual(rig.commands, [])
+            self.assertEqual(rig.commands, [] if qmx else ['TY;'])
 
     def test_missing_rf_or_swr_does_not_announce_one_to_one(self):
         for failure in ('rf', 'swr'):
@@ -415,16 +428,15 @@ class SWRTests(unittest.TestCase):
                 self.assertEqual(self.measure_cat(rig), 'SWR unavailable')
             self.assertEqual(rig.state, before)
 
-    def test_icom_insufficient_live_rf_is_not_a_valid_swr_result(self):
+    def test_ic7300_consistent_swr_at_29_w_is_provisional(self):
         rig = CarrierCiv()
-        rig.state[(0x15, 0x11)] = b'\x00\x95'  # About 25 W, below manual requirement.
+        rig.state[(0x15, 0x11)] = b'\x01\x03'  # About 29 W.
         before = dict(rig.state)
         clock = Clock()
         with patch.object(yac, '_civ_exchange', side_effect=rig.exchange), \
-             patch.object(yac, '_civ_send', side_effect=rig.send), redirect_stdout(io.StringIO()), \
-             self.assertLogs('yac', level='ERROR'):
+             patch.object(yac, '_civ_send', side_effect=rig.send), redirect_stdout(io.StringIO()):
             self.assertEqual(swr.measure(yac, ROOT, rig.radio, 'en', clock=clock.time, sleep=clock.sleep),
-                             'SWR unavailable')
+                             'SWR about 1.5. RF about 29.0 W, below target. SWR provisional.')
         self.assertEqual(rig.state, before)
 
     def test_language_resources_have_short_labels_and_complete_help(self):
@@ -497,7 +509,7 @@ class SWRTests(unittest.TestCase):
         sample = swr_radio.Radio.sample
         def slow_sample(backend):
             value = sample(backend)
-            clock.now += 1.0
+            clock.now += 2.5
             return value
         with patch.object(yac, '_cat_exchange', side_effect=rig.exchange), \
              patch.object(swr_radio.Radio, 'sample', slow_sample), redirect_stdout(io.StringIO()):
@@ -506,11 +518,11 @@ class SWRTests(unittest.TestCase):
         self.assertEqual(rig.commands.count('RM6;'), 1)
         self.assertEqual(rig.state, before)
 
-    def test_keyboard_routes_g_help_and_enter_back_without_transmitting(self):
+    def test_keyboard_routes_g_help_and_b_back_without_transmitting(self):
         from modules import lang_sel
         from modules.dummy_radio import create_dummy_radio
         radio = create_dummy_radio()
-        keys = iter(['g', 'h', 'q', '\r', 'q', 'y'])
+        keys = iter(['g', 'h', 'q', '\r', 'b', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call': 'Test', 'lang': 'en'}), \
              patch.object(lang_sel, 'read_key', side_effect=lambda: next(keys)), \
@@ -518,7 +530,8 @@ class SWRTests(unittest.TestCase):
             self.assertEqual(yac.main([]), 0)
         self.assertIn('Get SWR', out.getvalue())
         self.assertIn('Ensure an antenna is connected!', out.getvalue())
-        self.assertIn('Invalid\nTop Level', out.getvalue())
+        self.assertIn('Check you may transmit on this frequency.\nG or B', out.getvalue())
+        self.assertIn('Invalid\nInvalid\nTop Level', out.getvalue())
         measure.assert_not_called()
 
     def test_measurement_finishes_and_next_key_is_top_level_settings(self):
@@ -537,9 +550,9 @@ class SWRTests(unittest.TestCase):
         self.assertIn('Top Level', out.getvalue())
         self.assertIn('Settings', out.getvalue())
 
-    def test_entry_help_and_enter_do_not_transmit(self):
+    def test_entry_help_and_back_do_not_transmit(self):
         rig = CarrierCat()
-        keys = iter(['h', '\n'])
+        keys = iter(['h', 'b'])
         with patch.object(yac, '_cat_exchange', side_effect=rig.exchange), redirect_stdout(io.StringIO()) as out:
             swr.control(yac, ROOT, rig.radio, 'en', lambda: next(keys))
         self.assertEqual(rig.commands, [])

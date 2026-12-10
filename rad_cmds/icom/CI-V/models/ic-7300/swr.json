@@ -116,5 +116,6 @@
     ]
   ],
   "minimum_readback_watts": 31,
+  "report_below_minimum": true,
   "settle_seconds": 0.2
 }

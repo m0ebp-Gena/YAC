@@ -69,7 +69,7 @@ def verify(yac, root, radio, language):
         state = (*qmx_state, False) if qmx_state is not None else None
     elif radio.protocol == 'CAT' and radio.model_id == '020':
         state = ts480_control.offset_state(yac, radio) if ts480_control.variant(yac, radio) is not None else None
-    elif radio.protocol == 'CAT' and radio.model_id == '019':
+    elif radio.protocol == 'CAT' and radio.model_id in {'019', '023'}:
         try:
             state = _kenwood_state(yac, radio)
         except (kenwood_split.Unavailable, OSError, RuntimeError):

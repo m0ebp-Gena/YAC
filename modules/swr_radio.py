@@ -33,6 +33,8 @@ def profile(root, radio):
 def calibration(spec, raw):
     if not 0 <= raw <= spec['raw_maximum']:
         raise Unavailable('Invalid SWR meter value')
+    if spec.get('raw_dots'):
+        return raw, False
     if spec.get('bins'):
         for low, high, value in spec['bins']:
             if low <= raw <= high:
@@ -55,7 +57,7 @@ class Radio:
         self.spec = profile(root, radio)
         self.family = self.spec['family']
         if self.family == 'kenwood' and radio.model_id == '020':
-            if ts480_control.variant(yac, radio) is None:
+            if getattr(radio, 'qmx_firmware', None) or ts480_control.variant(yac, radio) is None:
                 raise Unsupported('Unidentified TS-480 or QMX')
         self.power = power_control.prepare(yac, root, radio)
         if self.power is None:
@@ -242,11 +244,15 @@ class Radio:
             raw = int(self.read('swr'))
         if power <= 0 or self.tx_state() is not True:
             raise Unavailable('No valid RF sample')
+        low_rf_watts = None
         if self.spec.get('rf_calibration'):
             percent, _ = calibration({'raw_maximum': 255,
                                      'calibration': self.spec['rf_calibration']}, power)
             watts = percent * self.power['watts_at_full_scale'] / 100
             required = self.spec.get('minimum_readback_watts', self.watts(self.context_hz))
             if watts < required:
-                raise Unavailable('RF reading below manufacturer measurement power')
-        return calibration(self.spec, raw)
+                if not self.spec.get('report_below_minimum'):
+                    raise Unavailable('RF reading below manufacturer measurement power')
+                low_rf_watts = watts
+        value, over = calibration(self.spec, raw)
+        return value, over, low_rf_watts

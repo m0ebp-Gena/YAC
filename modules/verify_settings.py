@@ -52,17 +52,26 @@ def read(yac, radio, spec, selected_band=0):
         return noise_reduction_state(yac._cat_exchange, radio)
     if spec['protocol'] == 'civ':
         command = bytes.fromhex(spec['read'])
-        sub = command[1] if len(command) > 1 else None
-        response = yac._civ_exchange(radio, command[0], sub)
-        data = yac._civ_response_data(response, radio.civ_address, command[0], sub)
+        if 'receiver' in spec:
+            receiver = spec['receiver']
+            response = yac._civ_exchange(radio, 0x29, receiver, data=command)
+            data = yac._civ_response_data(response, radio.civ_address, 0x29, receiver)
+            data = data[len(command):] if data is not None and data.startswith(command) else None
+        else:
+            sub = command[1] if len(command) > 1 else None
+            response = yac._civ_exchange(radio, command[0], sub)
+            data = yac._civ_response_data(response, radio.civ_address, command[0], sub)
         if data is None:
             return None
         if spec.get('encoding') == 'bcd':
-            if len(data) != 2 or any(b >> 4 > 9 or b & 15 > 9 for b in data):
+            if len(data) not in spec.get('read_widths', (2,)) or any(b >> 4 > 9 or b & 15 > 9 for b in data):
                 return None
             value = int(data.hex())
             return value if 0 <= value <= 255 else None
-        return data.hex().upper() if len(data) == 1 else None
+        if len(data) != 1:
+            return None
+        value = data.hex().upper()
+        return spec.get('read_aliases', {}).get(value, value)
     response = yac._cat_exchange(radio, _command(spec, 'read', selected_band))
     match = re.search(_command(spec, 'pattern', selected_band), response)
     if not match:
@@ -83,6 +92,8 @@ def _write(yac, radio, spec, value, selected_band=0):
         return True  # The caller verifies the new state from the NR icon.
     if spec['protocol'] == 'civ':
         command = bytes.fromhex(spec['set'])
+        if 'receiver' in spec:
+            command = bytes((0x29, spec['receiver'])) + command
         result = yac._civ_send(radio, command[0], command[1:] + bytes.fromhex(value))
         return bytes((254, 254, 224, radio.civ_address, 251, 253)) in result
     yac._cat_exchange(radio, _command(spec, 'set', selected_band).replace('{value}', value))
@@ -194,6 +205,9 @@ def describe(yac, root, radio, language, name, spec):
     value = (_tuner_state(yac, radio, spec) if name == 'tuner' else
              read(yac, radio, spec, selected_band) if selected_band is not None else None)
     if name == 'power' and value is not None:
+        if 'watts_at_zero' in spec:
+            from modules.power_control import native_to_watts
+            return _label(yac, root, language, 'l119', value=round(native_to_watts(spec, int(value))))
         if spec.get('encoding') == 'bcd':
             return _label(yac, root, language, 'l120', value=round(value * 100 / 255))
         return _label(yac, root, language, 'l119', value=int(value))

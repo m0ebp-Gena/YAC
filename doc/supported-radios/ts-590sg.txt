@@ -88,9 +88,29 @@ MIC GAIN - MODEL DETAILS
 Use the marked SSB ALC zone/limit in the radio manual. YAC prepares the ALC meter automatically when necessary. Gain steps are 1 on 0-100. AM/FM adjustment is not enabled.
 
 GET SWR - DEVELOPMENT
-g then g uses CW at 5 W for one second. Physical CW testing is pending. The manufacturer VOICE3 SWR-dot announcement bins are used; this differs from Hamlib interpolation. Mode-specific power slots, original mode, frequency, native power and applicable DATA flag are restored. Microphone gain and VOX are untouched.
+g then g uses CW at 5 W for 2.5 seconds. Physical CW testing is pending. The manufacturer VOICE3 SWR-dot announcement bins are used; this differs from Hamlib interpolation. Mode-specific power slots, original mode, frequency, native power and applicable DATA flag are restored. Microphone gain and VOX are untouched.
 See doc/swr-controls.txt for the sequence, recovery and limitations.
 
 LOCK CONTROL - DEVELOPMENT
 k: Lock Off / Lock On. LK00 disables and LK10 enables the native lock.
 Each k reads the current state, applies the next state and announces the verified result at Top Level. No q is needed. YAC does not change the speech/lock button assignment. Hardware verification pending.
+
+SPLIT
+L reads the current split state. Press L again to set or clear split.
+In FM, enter a signed offset in Hz. In other modes, enter the transmit
+frequency in MHz. YAC uses the other VFO and verifies the resulting
+routing. Set repeater tones for the intended transmit VFO as needed.
+Use VFO operation with scan and RIT/XIT off when changing split.
+Physical radio verification is pending.
+
+OFFSET
+O opens Receive offset. O again selects Transmit. Full stop or Up Arrow
+adds 10 Hz. Comma or Down Arrow subtracts 10 Hz. V reads both effective
+offsets. C clears both. Enter keeps the settings. Scan or transmit blocks
+adjustment. Physical radio verification is pending.
+
+CW PITCH AND SIDETONE
+C P adjusts CW pitch from 300 to 1000 Hz in 50 Hz steps (menu 040).
+C V adjusts sidetone volume from Off through 1 to 20 (menu 006).
+Both read the current value on entry and verify each change. They leave
+the operating mode as set. Physical radio verification is pending.

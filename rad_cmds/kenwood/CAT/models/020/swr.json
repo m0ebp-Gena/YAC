@@ -3,7 +3,8 @@
   "mode": "3",
   "watts": 5,
   "frequency_digits": 11,
-  "raw_maximum": 20,
+  "raw_maximum": 10,
+  "raw_dots": true,
   "frequency_margin_hz": 100,
   "prepare": {},
   "fields": {
@@ -18,30 +19,7 @@
     "https://github.com/Hamlib/Hamlib/blob/master/rigs/kenwood/ts480.c",
     "https://www.kenwood.com/i/products/info/amateur/ts_480/pdf/ts_480_pc.pdf"
   ],
-  "notes": "Approximate Hamlib TS-480 meter-dot calibration. Kenwood CAT manual lists 0-10 while Hamlib uses 0-20; numerical measurement is disabled until this discrepancy is resolved.",
-  "calibration": [
-    [
-      0,
-      1
-    ],
-    [
-      4,
-      1.5
-    ],
-    [
-      8,
-      2
-    ],
-    [
-      12,
-      3
-    ],
-    [
-      20,
-      10
-    ]
-  ],
-  "disabled": true,
+  "notes": "Report Kenwood RM1 meter dots without converting to an SWR ratio. See doc/swr-controls.txt for the approximate Hamlib scale.",
   "transmit_ranges_hz": [
     [
       1800000,

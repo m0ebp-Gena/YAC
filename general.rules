@@ -96,7 +96,7 @@
 
 4t. In Tone and Code (i), blank Enter at numeric entry or Enter at the TX/Both prompt cancels and announces Top Level. Q reports Invalid and keeps the entry open. Enter with a valid value advances to TX/Both unless the radio and tone type apply the value directly.
 
-4u. In Get SWR (g), a second G starts measurement. Enter leaves without measuring and announces Top Level. Q reports Invalid.
+4u. In Get SWR (g), a second G starts measurement. B leaves without measuring and announces Top Level. Enter, Q and other unmapped keys report Invalid. Before the G or B prompt, remind the operator to check that transmission is permitted on the current frequency.
 
 4v. In Update YAC (s u), B cancels an update check or confirmation prompt and returns to Top Level. B leaves the release-notes pager and returns to the update prompt. Space advances the notes by one page.
 

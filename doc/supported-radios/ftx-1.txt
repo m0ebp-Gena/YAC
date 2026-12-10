@@ -98,7 +98,7 @@ PHYSICAL TEST UPDATE - 18 OCTOBER 2026
 Gena signed off mic gain adjustment, tuner selection and tuning on FTX-1 Optima. ALC raw readings require comparison with the visual recommended zone; this part is not calibrated or signed off. This is not coverage of all bands, modes or Field configurations.
 
 GET SWR - DEVELOPMENT
-g then g uses CW for one second: 1 W with the Field selector, 5 W with SPA-1. Main/Sub, native power selector, mode and frequency are preserved/restored. Microphone gain, VOX and modulation source are untouched. Physical CW testing is pending. Hamlib explicitly marks its FTX-1 SWR calibration provisional; YAC does not claim physical calibration.
+g then g uses CW for 2.5 seconds: 1 W with the Field selector, 5 W with SPA-1. Main/Sub, native power selector, mode and frequency are preserved/restored. Microphone gain, VOX and modulation source are untouched. Physical CW testing is pending. Hamlib explicitly marks its FTX-1 SWR calibration provisional; YAC does not claim physical calibration.
 See doc/swr-controls.txt for the sequence, recovery and limitations.
 
 TUNER TIMING - 30 OCTOBER 2026
@@ -107,7 +107,7 @@ specific AC103 or ATAS AC123 command. Subsequent polling remains every
 half second. Automated checks pass; physical timing testing is pending.
 
 CW ZERO IN - DEVELOPMENT
-Inside audio CW decoding, z reads KP and matches the decoder pitch without changing the radio pitch, then requests ZI0 for MAIN and ZI1 for SUB. It reads the frequency after a one-second delay. No completion-status command exists; a frequency readback is not evidence of signal lock. Frequency changes are kept; decoder pitch is session-only. Physical verification pending.
+Inside audio CW decoding, z reads KP and matches the decoder pitch without changing the radio pitch, then requests ZI0 for MAIN and ZI1 for SUB. It reads the frequency after a 2.5-second delay. No completion-status command exists; a frequency readback is not evidence of signal lock. Frequency changes are kept; decoder pitch is session-only. Physical verification pending.
 
 LOCK CONTROL - DEVELOPMENT
 k: Lock Off / Lock On. LK controls the native dial lock; the radio lock configuration determines dial coverage.

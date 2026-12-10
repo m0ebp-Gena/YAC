@@ -1,0 +1,6 @@
+{
+  "modes": {
+    "LSB": {"group": "SSB", "help": "h108"},
+    "USB": {"group": "SSB", "help": "h108"}
+  }
+}

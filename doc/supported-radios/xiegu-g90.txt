@@ -11,7 +11,24 @@ description. The default CI-V address is 70 hex. An outgoing frame
 echoed by the interface is distinct from a reply addressed to YAC.
 
 Start with W to verify the received frequency and mode, then try E and
-M. This first profile covers the documented basic modes. Data-mode and
-model-specific accessory controls require separate verification.
+M. USB-D and LSB-D depend on the display firmware.
+
+A adjusts AF gain. R adjusts RF gain, or squelch in FM. S P sets output
+power from 1 to 20 W. P selects the preamp, U selects the attenuator,
+S A selects AGC, and S T selects the ATU state. In Filters, K opens the
+noise blanker. Check these controls against the radio display on the
+firmware in use.
+
+C K, C P and C D report the raw CI-V values for keyer speed, pitch and
+QSK delay. These controls read only and return to Top Level. The raw
+values are for comparison with known front-panel settings. Conversion
+to WPM, Hz or delay units and writing those settings still need a
+verified G90 mapping.
+
+L reads the split state if the firmware replies to a split-state query.
+It does not change the VFOs or assume a transmit frequency. Changing
+split needs reliable unselected-VFO readback and routing verification.
+Automatic tuning and SWR measurement still need verified stop behaviour
+and meter readings. The receive-only checks require no antenna.
 
 Sources: Xiegu G90 CI-V Reference and Xiegu G90 User Manual v4.34.

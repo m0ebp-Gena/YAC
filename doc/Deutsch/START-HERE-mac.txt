@@ -32,4 +32,4 @@ YAC nutzt Ihren Screenreader und Ihre Braillezeile im Terminal. Erforderlich ist
 
 Updates: s, dann u. Vor der Zustimmung können Sie die kurzen Neuerungen lesen oder überspringen. Notieren Sie bei Problemen Build, Plattform, Funkgerät und Ablauf. Kontakt: m0ebp.gena@gmail.com. Prüfen Sie Protokolle vor dem Weitergeben auf persönliche Angaben.
 
-Region: Vorgabe 1. s dann r öffnet die Standortauswahl. Punkt oder Pfeil nach oben geht vorwärts. Komma oder Pfeil nach unten geht zurück. Enter speichert und kehrt zur Hauptebene zurück. SWR: g öffnet, erneutes g misst. Zuerst Antenne anschließen und freie Frequenz prüfen. h hilft. Enter bricht ohne Messung ab.
+Region: Vorgabe 1. s dann r öffnet die Standortauswahl. Punkt oder Pfeil nach oben geht vorwärts. Komma oder Pfeil nach unten geht zurück. Enter speichert und kehrt zur Hauptebene zurück. SWR: g öffnet, erneutes g misst. Zuerst Antenne anschließen und freie Frequenz prüfen. h hilft. b bricht ohne Messung ab.

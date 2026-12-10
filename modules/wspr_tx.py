@@ -28,9 +28,7 @@ def run(manager, read_key):
         if raw is None:
             chat_int.show_response(manager.label('l127'))
             return False
-        watts = int(raw)
-        if spec.get('encoding') == 'bcd':
-            watts = watts * spec['watts_at_full_scale'] / 255
+        watts = power_control.native_to_watts(spec, int(raw))
         if not 0 < watts <= 5:
             say('m101')
             return False

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from modules import chat_int, cw_control, find_rad, setting_selector, verify_settings
+from modules import chat_int, cw_control, find_rad, gain_control, power_control, setting_selector, split_control, verify_settings
 import yac
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +19,9 @@ class EchoingG90:
         self.respond = respond
         self.freq = yac._civ_frequency_bytes(7_100_000)
         self.mode = 1
+        self.levels = {b'\x14\x01': b'\x00\x80', b'\x14\x02': b'\x01\x20', b'\x14\x03': b'\x00\x40',
+                       b'\x14\x0a': b'\x00\x00'}
+        self.commands = []
         self.pending = b''
 
     @property
@@ -36,7 +39,15 @@ class EchoingG90:
         if not self.respond or frame[:4] != b'\xfe\xfe\x70\xe0':
             return
         payload = frame[4:-1]
-        if payload[:1] == b'\x05':
+        self.commands.append(payload)
+        if payload[:2] in self.levels:
+            command = payload[:2]
+            if payload == command:
+                answer = command + self.levels[command]
+            else:
+                self.levels[command] = payload[2:]
+                answer = b'\xfb'
+        elif payload[:1] == b'\x05':
             self.freq = payload[1:]
             answer = b'\xfb'
         elif payload[:1] == b'\x06':
@@ -57,6 +68,30 @@ class EchoingG90:
 
 
 class NewRadioTests(unittest.TestCase):
+    def test_g90_cw_and_split_readbacks_never_send_setters(self):
+        serial = EchoingG90()
+        radio = find_rad.RadioConnection(serial, 'test', 19200, 'CI-V', 'g90', 'G90', civ_address=0x70)
+        serial.levels.update({b'\x14\x0c': b'\x00\x85', b'\x14\x09': b'\x01\x23',
+                              b'\x14\x0f': b'\x00\x7d', b'\x0f': b'\x01'})
+        for key, command, expected in (
+            ('k', b'\x14\x0c', 'Raw speed 85'),
+            ('p', b'\x14\x09', 'Raw pitch 123'),
+            ('d', b'\x14\x0f', 'Radio Error'),
+        ):
+            with self.subTest(key=key), redirect_stdout(io.StringIO()) as output:
+                serial.commands.clear()
+                cw_control.control(yac, ROOT, radio, 'en', iter([key]).__next__, SimpleNamespace(lost=False))
+                self.assertIn(expected, output.getvalue())
+                self.assertEqual(serial.commands, [command])
+        for state, expected in ((b'\x01', 'Split On'), (b'\x00', 'Simplex'),
+                                (b'\x11', 'Not Supported')):
+            with self.subTest(state=state), redirect_stdout(io.StringIO()) as output:
+                serial.commands.clear()
+                serial.levels[b'\x0f'] = state
+                split_control.control(yac, ROOT, radio, 'en')
+                self.assertIn(expected, output.getvalue())
+                self.assertEqual(serial.commands, [b'\x0f'])
+
     def test_ts2000_selects_sub_without_moving_tx_and_tunes_sub_vfo(self):
         radio = find_rad.RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
         state = {'DC': '00', 'SB': '0', 'FR': '0', 'FT': '0', 'FC': '00145500000'}
@@ -144,6 +179,22 @@ class NewRadioTests(unittest.TestCase):
             self.assertEqual(yac._band_change(ROOT, radio, 'en', 1), 'Band Error')
             cat.assert_called_once_with(radio, 'DC;')
 
+    def test_g90_gain_and_power_readback(self):
+        serial = EchoingG90()
+        radio = find_rad.RadioConnection(serial, 'COM9', 19200, 'CI-V', 'g90', 'Xiegu G90',
+                                         civ_address=0x70)
+        gain_control.adjust(yac, ROOT, radio, 'en', 'a')
+        self.assertEqual(serial.commands, [b'\x14\x01'])
+        gain_control.adjust(yac, ROOT, radio, 'en', 'r', 1)
+        self.assertEqual(serial.commands[-3:], [b'\x14\x02', b'\x14\x02\x01\x28', b'\x14\x02'])
+        serial.mode = 5
+        gain_control.adjust(yac, ROOT, radio, 'en', 'r', 1)
+        self.assertEqual(serial.commands[-3:], [b'\x14\x03', b'\x14\x03\x00\x48', b'\x14\x03'])
+        power = power_control.prepare(yac, ROOT, radio)
+        self.assertIsNone(power_control.set_value(yac, radio, power, '5'))
+        self.assertEqual(serial.commands[-3:], [b'\x14\x0a', b'\x14\x0a\x00\x53', b'\x14\x0a'])
+        self.assertLessEqual(power_control.native_to_watts(power, 53), 5)
+
     def test_shared_cat_id_keeps_ts480_and_qmx_controls_distinct(self):
         qmx = find_rad.RadioConnection(None, 'COM7', 9600, 'CAT', '020', 'QMX+')
         qmx.qmx_firmware = '1_03_000QMX+'
@@ -151,6 +202,7 @@ class NewRadioTests(unittest.TestCase):
         ts480._ts480_variant = '1'
         self.assertEqual(verify_settings.catalog(ROOT, qmx, yac)['rf_gain']['maximum'], 99)
         self.assertIsNone(cw_control.Settings(yac, ROOT, qmx, 'speed').spec)
+        self.assertEqual(cw_control.Settings(yac, ROOT, ts480, 'speed').spec['write_values']['10'], '010')
         self.assertEqual(verify_settings.catalog(ROOT, ts480, yac)['rf_gain']['maximum'], 100)
 
     def test_g90_identification_and_core_controls_ignore_echo(self):

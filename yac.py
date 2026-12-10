@@ -92,7 +92,7 @@ def _ftx1(radio: RadioConnection) -> bool:
 def _yaesu_clarifier(radio: RadioConnection) -> bool:
     return (
         radio.protocol == "CAT" and radio.manufacturer_key == "yaesu"
-        and radio.model_id in {"0761", "0840"}
+        and radio.model_id in {"0761", "0800", "0840"}
     )
 
 
@@ -462,9 +462,11 @@ def _civ_bcd_frequency(data: bytes | None) -> str | None:
 def _tone_radio_kind(radio: RadioConnection) -> str | None:
     if radio.protocol == "CI-V" and radio.model_id.casefold() in {"ic-705", "ic-9700"}:
         return "ic9700" if radio.model_id.casefold() == "ic-9700" else "ic705"
+    if radio.protocol == "CI-V" and radio.model_id.casefold() in {"ic-7600", "ic-7610"}:
+        return "icom_separate_tone"
     if radio.protocol == "CAT" and radio.manufacturer_key == "yaesu":
-        if radio.model_id in {"0761", "0840"}:
-            return "ftdx10" if radio.model_id == "0761" else "ftx1"
+        if radio.model_id in {"0761", "0800", "0840"}:
+            return "ftx1" if radio.model_id == "0840" else "ftdx10"
     if radio.protocol == "CAT" and radio.manufacturer_key == "kenwood":
         if radio.model_id == "019":
             return "ts2000"
@@ -481,7 +483,7 @@ def _tone_band_supported(kind: str, frequency: str | None) -> bool:
     except ValueError:
         return False
     # Repeater-tone functions are intended for FM VHF/UHF, and 10/6 m on these rigs.
-    if kind == "ftdx10":
+    if kind in {"ftdx10", "icom_separate_tone"}:
         return 28_000_000 <= hz <= 29_700_000 or 50_000_000 <= hz <= 54_000_000
     if kind == "ts2000":
         return (28_000_000 <= hz <= 29_700_000 or 50_000_000 <= hz <= 54_000_000
@@ -599,6 +601,24 @@ def _tone_command(
                 re.search(rf"CN{side}0{tone_index:03d};", _cat_exchange(radio, f"CN{side}0;")) is not None
                 and re.search(rf"CT{side}{1 if target == 'TX' else 2};", _cat_exchange(radio, f"CT{side};")) is not None
             )
+        if kind == "icom_separate_tone":
+            ack = bytes((0xFE, 0xFE, 0xE0, radio.civ_address, 0xFB, 0xFD))
+            tone = bytes.fromhex(f"{int(round(float(value) * 10)):04d}")
+            both = target == "Both"
+            fields = [(0x1B, 0x00, tone)]
+            if both:
+                fields.append((0x1B, 0x01, tone))
+            fields.extend([(0x16, 0x42, b"\x00" if both else b"\x01"),
+                           (0x16, 0x43, b"\x01" if both else b"\x00")])
+            for command, sub, payload in fields:
+                if ack not in _civ_send(radio, command, bytes((sub,)) + payload):
+                    return False
+            for command, sub, payload in fields:
+                actual = _civ_response_data(_civ_exchange(radio, command, sub),
+                                            radio.civ_address, command, sub)
+                if actual != (b"\x00" + payload if command == 0x1B else payload):
+                    return False
+            return True
         if kind in {"ic705", "ic9700"}:
             ack = bytes((0xFE, 0xFE, 0xE0, radio.civ_address, 0xFB, 0xFD))
             digits = f"{int(round(float(value) * 10)):04d}"
@@ -1064,7 +1084,7 @@ def _offset_action(
 ) -> str:
     if getattr(radio, 'qmx_firmware', None):
         return offset_control.qmx_adjust(sys.modules[__name__], root, radio, language, selection, direction)
-    if radio.protocol == "CAT" and radio.model_id == "019":
+    if radio.protocol == "CAT" and radio.model_id in {"019", "023"}:
         return offset_control.kenwood_adjust(sys.modules[__name__], root, radio, language, selection, direction)
     if radio.protocol == "CAT" and radio.model_id == "020":
         return ts480_control.offset(sys.modules[__name__], root, radio, language, selection, direction)
@@ -2043,6 +2063,10 @@ def connect_radio(ini_path: Path | None = None) -> RadioConnection | None:
     DEBUG_LOG.info("Radio discovery returned %d radio(s)", len(radios))
     if not radios:
         from modules.dummy_radio import create_dummy_radio
+        port_hint = {"windows": "m141", "macos": "m142", "linux": "m142"}.get(platform)
+        if port_hint:
+            print(hints.get_hint(root, language, port_hint), flush=True)
+        print(hints.get_hint(root, language, "m143"), flush=True)
         DEBUG_LOG.info("Loading in-memory FT-DX10 demo")
         return create_dummy_radio()
     return _choose_radio(radios, root, language)

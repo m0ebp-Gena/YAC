@@ -91,7 +91,14 @@ def report(yac, root, radio, language, *, side=None, mode=None):
             return yac._radio_error(root, radio, language)
         return ctcss(yac.TS590_CTCSS[int(index)], 'l103' if rx == '1' else 'l102')
 
-    state = civ(0x16, 0x5D)
+    if kind == 'icom_separate_tone':
+        tx, rx = civ(0x16, 0x42), civ(0x16, 0x43)
+        states = {b'\x00', b'\x01'}
+        if tx not in states or rx not in states:
+            return yac._radio_error(root, radio, language)
+        state = b'\x02' if rx == b'\x01' else tx
+    else:
+        state = civ(0x16, 0x5D)
     if state == b'\x00':
         return ''
     if state in {b'\x01', b'\x02'}:

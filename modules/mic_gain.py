@@ -10,6 +10,10 @@ LOG = logging.getLogger('yac')
 
 
 def profile(yac, radio):
+    if radio.protocol == 'CI-V' and radio.model_id == 'g90':
+        return {'protocol': 'civ', 'read': '14 0B', 'set': '14 0B',
+                'encoding': 'bcd', 'read_widths': [1, 2], 'maximum': 255,
+                'step': 3, 'family': 'xiegu'}
     if radio.protocol == 'CI-V' and radio.model_id.casefold() in {
             'ic-705', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700'}:
         return {'protocol': 'civ', 'read': '14 0B', 'set': '14 0B',
@@ -18,6 +22,10 @@ def profile(yac, radio):
         return {'protocol': 'cat', 'read': 'MG;', 'set': 'MG{value};',
                 'pattern': r'MG(\d{3});', 'minimum': 0, 'maximum': 100,
                 'step': 1, 'family': 'yaesu'}
+    if radio.protocol == 'CAT' and radio.manufacturer_key == 'elecraft' and radio.model_id == 'kx2':
+        return {'protocol': 'cat', 'read': 'MG;', 'set': 'MG{value};',
+                'pattern': r'MG(\d{3});', 'minimum': 0, 'maximum': 60,
+                'step': 1, 'family': 'elecraft'}
     if radio.protocol == 'CAT' and radio.manufacturer_key == 'kenwood':
         if radio.model_id in {'019', '023'} or (radio.model_id == '020' and ts480_control.variant(yac, radio) is not None):
             return {'protocol': 'cat', 'read': 'MG;', 'set': 'MG{value};',
@@ -27,13 +35,16 @@ def profile(yac, radio):
 
 
 def tx_state(yac, radio, spec):
-    if spec['family'] == 'icom':
+    if spec['family'] in {'icom', 'xiegu'}:
         response = yac._civ_exchange(radio, 0x1c, 0)
         data = yac._civ_response_data(response, radio.civ_address, 0x1c, 0)
         return data == b'\x01' if data in (b'\x00', b'\x01') else None
     if spec['family'] == 'yaesu':
         match = re.search(r'TX([012]);', yac._cat_exchange(radio, 'TX;'))
         return match[1] != '0' if match else None
+    if spec['family'] == 'elecraft':
+        match = re.fullmatch(r'TQ([01]);', yac._cat_exchange(radio, 'TQ;').strip())
+        return match[1] == '1' if match else None
     if radio.model_id == '019':
         try:
             return kenwood_split.status(yac, radio)[4] == '1'

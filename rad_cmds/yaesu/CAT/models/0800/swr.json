@@ -58,7 +58,7 @@
     "https://github.com/Hamlib/Hamlib/blob/master/rigs/yaesu/ft710.h",
     "https://www.yaesu.com/Files/4CB893D7-1018-01AF-FA97E9E9AD48B50C/FT-710_CAT_OM_ENG_2306-C.pdf"
   ],
-  "notes": "CW-U carrier for one second. Original mode, frequency and native power restored; microphone gain, VOX and modulation settings untouched. SWR conversion is approximate. Physical CW verification on this model is pending.",
+  "notes": "CW-U carrier for 2.5 seconds. Original mode, frequency and native power restored; microphone gain, VOX and modulation settings untouched. SWR conversion is approximate. Physical CW verification on this model is pending.",
   "transmit_ranges_hz": [
     [
       1800000,
@@ -70,7 +70,6 @@
     ]
   ],
   "settle_seconds": 0.2,
-  "transmit_seconds": 1.0,
   "sample_count": 2,
   "sample_interval_seconds": 0
 }

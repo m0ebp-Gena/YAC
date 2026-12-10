@@ -4,7 +4,7 @@ import logging
 import re
 import sys
 
-from modules import chat_int, help_int, setting_selector
+from modules import chat_int, g90_control, help_int, setting_selector, ts480_control
 from modules import verify_settings as settings
 
 LOG = logging.getLogger('yac')
@@ -18,6 +18,9 @@ class Settings:
     def __init__(self, yac, root, radio, name):
         self.yac, self.radio, self.name = yac, radio, name
         path = root / radio.radio_id_path / 'cw.json'
+        if radio.protocol == 'CAT' and radio.model_id == '020' and not getattr(radio, 'qmx_firmware', None):
+            if ts480_control.variant(yac, radio) is not None:
+                path = path.with_name('ts480-cw.json')
         self.spec = json.loads(path.read_text(encoding='utf-8')).get(name) if path.is_file() else None
 
     def check_mode(self, spec):
@@ -319,6 +322,10 @@ def control(yac, root, radio, language, read_key, watch):
             return None
         if key == 'h':
             chat_int.show_response(help_int.get_help(root, language, 'h042'))
+        elif key in {'k', 'p', 'd'} and g90_control.is_g90(radio):
+            g90_control.report_cw(yac, root, radio, language, key)
+            chat_int.show_back(root, language)
+            return None
         elif key == 'k':
             pending = speed_entry(yac, root, radio, language, read_key, watch)
         elif key == 'm':

@@ -13,6 +13,8 @@ def profile(yac, radio):
     if base is None:
         return None
     family = base['family']
+    if family in {'xiegu', 'elecraft'}:
+        return None
     if family == 'icom':
         return {'family': family, 'status': {'protocol': 'civ', 'read': '16 44', 'set': '16 44'},
                 'level': {'protocol': 'civ', 'read': '14 0E', 'set': '14 0E', 'encoding': 'bcd'},

@@ -1,0 +1,9 @@
+{
+  "modes": {
+    "LSB": {"group": "SSB", "help": "h108"},
+    "USB": {"group": "SSB", "help": "h108"},
+    "AM": {"group": "AM", "help": "h108"},
+    "FM": {"group": "FM", "help": "h108"},
+    "FM-N": {"group": "FM", "help": "h108"}
+  }
+}

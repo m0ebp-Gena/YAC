@@ -94,9 +94,9 @@ class PlaybackTest(unittest.TestCase):
         elapsed = [0]
 
         def wait_for_key(check):
-            elapsed[0] = 5
+            elapsed[0] = 2.5
             check()
-            self.fail('PTT was still active at the five-second deadline')
+            self.fail('PTT was still active at the 2.5-second deadline')
 
         self.assertEqual(self.run_control(wait_for_key, clock=lambda: elapsed[0]),
                          [True, False])

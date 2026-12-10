@@ -15,6 +15,38 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PitchVolumeTests(unittest.TestCase):
+    def test_ts590sg_cw_menus_read_and_verify_two_digit_settings(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '023', 'TS-590SG')
+        for name, prefix, maximum, first, second, last in (
+            ('pitch', 'EX0400000', 14, 'Pitch 300', 'Pitch 350', 'Pitch 1000'),
+            ('volume', 'EX0060000', 20, 'Sidetone Off', 'Sidetone 1', 'Sidetone 20'),
+        ):
+            with self.subTest(name=name):
+                raw = 0
+                writes = []
+
+                def exchange(_radio, command):
+                    nonlocal raw
+                    if command == prefix + ';':
+                        return f'{prefix}{raw:02d};'
+                    self.assertRegex(command, rf'^{prefix}[0-9]{{2}};$')
+                    raw = int(command[-3:-1])
+                    writes.append(raw)
+                    return ''
+
+                with patch.object(yac, '_cat_exchange', side_effect=exchange), \
+                     patch.object(yac, '_set_mode') as set_mode:
+                    output, _ = self.adjust(radio, name, ['\r'])
+                    self.assertIn(first, output)
+                    self.assertEqual(writes, [])
+                    output, _ = self.adjust(radio, name, ['down', 'up', '\r'])
+                    self.assertIn(second, output)
+                    raw = maximum
+                    output, _ = self.adjust(radio, name, ['.', '\r'])
+                    self.assertIn(last, output)
+                    self.assertEqual(writes, [1])
+                    set_mode.assert_not_called()
+
     def test_ts2000_sidetone_volume_menu_13_includes_off(self):
         radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
         volume = '1'
@@ -205,7 +237,7 @@ class PitchVolumeTests(unittest.TestCase):
             self.assertEqual(getattr(radio.serial,attribute),expected)
 
     def test_unsupported_profiles_and_disconnect_do_not_write(self):
-        radio=RadioConnection(None,'test',38400,'CAT','023','TS-590SG')
+        radio=RadioConnection(None,'test',38400,'CAT','999','Unknown')
         with patch.object(yac,'_cat_exchange') as exchange:
             for name in ('pitch','volume'):
                 output,_=self.adjust(radio,name,[])
