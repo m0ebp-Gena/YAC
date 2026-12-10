@@ -24,6 +24,8 @@ def reconnect_same_radio(radio):
                'protocol': radio.protocol, 'model_id': radio.model_id,
                'usb_identity': radio.usb_identity,
                'civ_address': hex(radio.civ_address or 0)}
+    if getattr(radio, 'ts2000_rts', False):
+        profile[f'ts2000_rts_{find_rad._platform_name()}'] = 'yes'
     found = find_rad._probe_saved_profiles([profile], ports, serial)
     if not found:
         return False

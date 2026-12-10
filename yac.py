@@ -2021,6 +2021,39 @@ def _dispatch(
     return _read_label(root, language, "l049", "Command not available yet.")
 
 
+def _choose_ts2000_port(root: Path, language: str, ports: list[str]) -> str | None:
+    from modules import hints
+
+    print(hints.get_hint(root, language, "m146"), flush=True)
+    try:
+        while True:
+            key = lang_sel.read_key().casefold()
+            if key in {"n", "b", ""}:
+                return None
+            if key == "y":
+                break
+            chat_int.show_invalid(root, language)
+        if len(ports) == 1:
+            return ports[0]
+        print(hints.get_hint(root, language, "m147"), flush=True)
+        index = 0
+        while True:
+            print(ports[index], flush=True)
+            key = lang_sel.read_key().casefold()
+            if key in {"b", ""}:
+                return None
+            if key in {"\r", "\n", "enter"}:
+                return ports[index]
+            if key in {".", "up"}:
+                index = (index + 1) % len(ports)
+            elif key in {",", "down"}:
+                index = (index - 1) % len(ports)
+            else:
+                chat_int.show_invalid(root, language)
+    except (EOFError, OSError, RuntimeError):
+        return None
+
+
 def connect_radio(ini_path: Path | None = None) -> RadioConnection | None:
     """Load the user's language and discover the selected radio."""
     root = project_root()
@@ -2059,7 +2092,9 @@ def connect_radio(ini_path: Path | None = None) -> RadioConnection | None:
     print(_read_label(root, language, "l058", "Searching for a connected radio."))
     sys.stdout.flush()
     DEBUG_LOG.info("Starting configured-port probe and radio discovery")
-    radios = find_radios(ini_path)
+    radios = find_radios(
+        ini_path, choose_ts2000_port=lambda ports: _choose_ts2000_port(root, language, ports)
+    )
     DEBUG_LOG.info("Radio discovery returned %d radio(s)", len(radios))
     if not radios:
         from modules.dummy_radio import create_dummy_radio

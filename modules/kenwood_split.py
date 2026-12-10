@@ -21,6 +21,13 @@ def status(yac, radio):
                    r'([12345679])[012]([0-9])([01])[0-3]\d{2}[ 0];')
     reply = yac._cat_exchange(radio, 'IF;').strip()
     match = re.fullmatch(pattern, reply)
+    if match is None and radio.model_id == '019':
+        # On the physical TS-2000, the step field can be blank and a
+        # zero offset can appear as five unsigned digits.
+        match = re.fullmatch(
+            r'IF\d{11} {5}(00000|[+-]\d{4})([01])([01]).{3}([01])'
+            r'([12345679])[0-3]([0-9])([01])[0-3]\d{2}([0-3]);', reply,
+        )
     if match is None:
         raise Unavailable
     return match

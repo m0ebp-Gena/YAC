@@ -1,4 +1,15 @@
-YAC 001, 10 December 2026, revision 3
+YAC 001, 10 December 2026, revision 5
+
+TS-2000 connection
+If startup finds a serial port but no radio, YAC asks TS-2000? Y/N.
+For a TS-2000 connected to its rear CAT socket, press Y. If there is
+more than one serial port, select the one connected to the TS-2000.
+Full stop or Up Arrow selects the next port. Comma or Down Arrow
+selects the previous port. Enter tries that port, and B cancels.
+YAC saves a successful setting for the identified USB adapter.
+Detection at 9600 baud, frequency and mode changes were checked on
+a real TS-2000. The status parser accepts the reply captured on that
+radio. Antenna switching, Tune and SWR still need a hardware check.
 
 Get SWR
 G opens Get SWR and G again starts the test. B returns to Top Level.

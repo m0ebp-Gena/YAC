@@ -78,6 +78,19 @@ class AntennaTests(unittest.TestCase):
             self.assertEqual(ant.operate(yac, ROOT, radio, 'en', 'x'), 'Not Supported')
         self.assertEqual(writes, ['EX01800001;', 'AN2;', 'AN1;'])
 
+    def test_ts2000_reads_antenna_with_physical_radio_status_reply(self):
+        radio = self.cat('019')
+        replies = {
+            'DC;': 'DC00;',
+            'SA;': 'SA0010110;',
+            'IF;': 'IF00007074000     0000000000010000080;',
+            'AN;': 'AN1;',
+            'EX0180000;': 'EX01800000;',
+        }
+        with patch.object(yac, '_cat_exchange', side_effect=lambda _, cmd: replies[cmd]) as cat:
+            self.assertIn('TX 1, RX 1', ant.operate(yac, ROOT, radio, 'en'))
+        self.assertEqual([call.args[1] for call in cat.call_args_list], list(replies))
+
     def test_ts480_identity_gate_and_its_different_antenna_numbers(self):
         radio=self.cat('020')
         state=['1']

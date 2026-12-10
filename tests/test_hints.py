@@ -38,7 +38,7 @@ class HintTests(unittest.TestCase):
                     def collect(*args):
                         print('NAME CONFIRMED')
                         name_call_sel._save_call(path, 'NewUser')
-                    def discover(*args):
+                    def discover(*args, **kwargs):
                         print('DISCOVERY')
                         return [object()]
                     with patch.object(yac, 'detect_platform', return_value='linux'), \
