@@ -9,6 +9,7 @@ from modules import kenwood_split
 # Includes the documented receive ranges for the wider K-type Sub receiver.
 # Narrower variants can reject frequencies, so all writes require readback.
 SUB_FREQUENCY_RANGES = ((118_000_000, 174_000_000), (220_000_000, 512_000_000))
+SUB_MODES = frozenset({'4', '5'})  # FM and AM
 
 
 @lru_cache(maxsize=2)

@@ -149,22 +149,31 @@ class SWRTests(unittest.TestCase):
 
     def test_ts2000_swr_calibration_and_restoration(self):
         radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
-        state = {'MD': '2', 'PC': '035', 'RM': '3', 'FA': '00014195000'}
+        state = {'MD': '2', 'PC': '035', 'RM': '3', 'FA': '00014195000', 'VX': '1'}
         original = dict(state)
         transmitting = False
         rf_dots = 4
         control = 'DC00;'
         writes = []
+        fragment = False
+        reject_tx = False
 
         def exchange(_radio, command):
-            nonlocal transmitting
-            if command in ('TX0;IF;', 'RX;IF;'):
-                transmitting = command.startswith('TX0;')
-                writes.append(command[:-3])
+            nonlocal transmitting, fragment
+            if command in ('TX;', 'RX;'):
+                writes.append(command)
+                if command == 'TX;' and reject_tx:
+                    return '?;'
+                transmitting = command == 'TX;'
                 if transmitting:
-                    self.assertEqual(state, {**original, 'MD': '3', 'PC': '005', 'RM': '1'})
-                return exchange(_radio, 'IF;')
+                    self.assertEqual(state, {**original, 'MD': '3', 'PC': '005', 'RM': '1', 'VX': '0'})
+                else:
+                    fragment = True
+                return ''
             if command == 'IF;':
+                if fragment:
+                    fragment = False
+                    return '?;IF00014195'
                 return f'IF{state["FA"]}0010+0000000000{int(transmitting)}{state["MD"]}0000000;'
             if command == 'RM;':
                 return f'RM{state["RM"]}0006;'
@@ -189,11 +198,18 @@ class SWRTests(unittest.TestCase):
             self.assertEqual(state, original)
             self.assertFalse(transmitting)
             self.assertLess(writes.index('RX;'), writes.index('PC035;'))
+            self.assertLess(writes.index('VX0;'), writes.index('TX;'))
+            self.assertLess(writes.index('MD2;'), writes.index('VX1;'))
             rf_dots = 0
             with self.assertLogs('yac', level='ERROR'):
                 self.assertEqual(measure(), 'SWR unavailable')
             self.assertEqual(state, original)
             self.assertFalse(transmitting)
+            reject_tx = True
+            with self.assertLogs('yac', level='ERROR'):
+                self.assertEqual(measure(), 'SWR unavailable')
+            self.assertEqual(state, original)
+            self.assertIsNone(radio._swr_pending)
             control = 'DC10;'
             writes.clear()
             self.assertEqual(measure(), 'Invalid')

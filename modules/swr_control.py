@@ -136,6 +136,10 @@ def measure(yac, root, radio, language, *, clock=time.monotonic, sleep=time.slee
         transaction.journal.append(('frequency', original['frequency']))
         transaction.changed = True
         transaction.change('mode', b.measurement_mode())
+        if radio.model_id == '019':
+            # On CW, VX controls break-in. Check it again in the test mode
+            # and journal any change before returning to the original mode.
+            transaction.change('vox', b.spec['prepare']['vox'])
         # Mode changes can shift a displayed frequency on some radios.
         if int(b.read('frequency')) != hz:
             b.write('frequency', original['frequency'])

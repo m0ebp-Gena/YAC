@@ -97,6 +97,10 @@ class Radio:
         return value
 
     def write(self, field, value):
+        if self.radio.model_id == '019' and self.side is not None:
+            self.cat('DC;', r'DC(00);')
+            if self.cat('FR;', r'FR([01]);') != self.side:
+                raise Unavailable('TS-2000 receiver changed during SWR')
         if self.family == 'icom' and field in {'mode', 'frequency'}:
             command = 0x26 if field == 'mode' else 0x25
             payload = value if field == 'mode' else self.yac._civ_frequency_bytes(value)
@@ -207,6 +211,18 @@ class Radio:
                     raise Unavailable('TX/RX not confirmed')
                 return
             if self.family == 'kenwood':
+                if self.radio.model_id == '019':
+                    # At 9600 baud an error frame can arrive before the full
+                    # status frame. Keep the setter and status reads separate.
+                    answer = self.yac._cat_exchange(self.radio, 'TX;' if on else 'RX;').strip()
+                    if on and answer in {'?;', 'E;', 'O;'}:
+                        raise Unavailable('TX command rejected')
+                    for attempt in range(3):
+                        if self.tx_state() is on:
+                            return
+                        if attempt < 2:
+                            time.sleep(0.05)
+                    raise Unavailable('TX/RX not confirmed')
                 # Kenwood TX/RX setters are silent too. IF carries the
                 # actual TX state, so obtain it without a setter timeout.
                 state = self.cat(command + 'IF;', r'IF([^;]{35});')[26]

@@ -256,3 +256,27 @@ class NewRadioTests(unittest.TestCase):
             self.assertFalse(yac._set_mode(radio, '2'))
             yac._set_frequency(ROOT, radio, 'en', '7.1', '145.5')
             self.assertTrue(all(call.args[1] == 'DC;' for call in cat.call_args_list))
+
+    def test_ts2000_sub_mode_selector_changes_fm_to_am(self):
+        radio = find_rad.RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        mode = '4'
+        commands = []
+
+        def exchange(_radio, command):
+            nonlocal mode
+            commands.append(command)
+            if command == 'MD5;':
+                mode = '5'
+                return ''
+            return {
+                'DC;': 'DC11;', 'SB;': 'SB1;', 'SA;': 'SA0010110;',
+                'IF;': 'IF00144012500     0000000000040000080;',
+                'MD;': f'MD{mode};',
+            }[command]
+
+        with patch.object(yac, '_cat_exchange', side_effect=exchange), redirect_stdout(io.StringIO()):
+            self.assertFalse(yac._set_mode(radio, '2'))
+            yac._radio_mode_control(ROOT, radio, 'en', 'Test', iter(['up', '\r']).__next__, None)
+        self.assertEqual(mode, '5')
+        self.assertEqual([command for command in commands
+                          if command.startswith('MD') and command != 'MD;'], ['MD5;'])

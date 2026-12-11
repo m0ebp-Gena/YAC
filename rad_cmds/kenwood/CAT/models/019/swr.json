@@ -7,9 +7,10 @@
   "frequency_margin_hz": 100,
   "transmit_ranges_hz": [[1800000, 30000000], [50000000, 54000000]],
   "calibration": [[0, 1.0], [4, 1.5], [8, 2.0], [12, 3.0], [20, 10.0]],
-  "prepare": {"meter": "1"},
+  "prepare": {"vox": "0", "meter": "1"},
   "fields": {
     "mode": {"protocol": "cat", "read": "MD;", "pattern": "MD([12345679]);", "set": "MD{value};"},
+    "vox": {"protocol": "cat", "read": "VX;", "pattern": "VX([01]);", "set": "VX{value};"},
     "meter": {"protocol": "cat", "read": "RM;", "pattern": "RM([0-3])\\d{4};", "set": "RM{value};"}
   },
   "settle_seconds": 0.2,

@@ -19,7 +19,7 @@ from modules.signal_report import format_s_meter
 from modules.icom_profile import CIV_MODELS, SUPPORTED_MODELS, load_profile
 from modules import verify_settings, gain_control, power_control, filter_control, ts480_control, mic_gain, agc_control
 from modules import speech_processor, split_control, antenna_control, access_control, update_control, wifi_control, setting_selector, offset_control
-from modules import qmx_control, radio_power, ts2000_control
+from modules import kenwood_split, qmx_control, radio_power, ts2000_control
 
 
 DEBUG_LOG = logging.getLogger("yac")
@@ -1433,9 +1433,20 @@ def _set_mode(radio: RadioConnection, mode_code: int | str) -> bool:
             return False
         _cat_exchange(radio, f"MD{mode_code};")
     elif radio.protocol == "CAT" and radio.manufacturer_key == "kenwood":
-        if radio.model_id == "019" and (mode_code not in KENWOOD_MODE_LABELS
-                                        or ts2000_control.vfo(_cat_exchange, radio) is None):
-            return False
+        if radio.model_id == "019":
+            receiver = ts2000_control.Receiver(sys.modules[__name__], radio)
+            try:
+                routing = receiver.routing()
+                if routing[1] == '1':
+                    if mode_code not in ts2000_control.SUB_MODES or receiver.read('SB', '[01]') != '1':
+                        return False
+                    receiver.receiving(routing)
+                    receiver.write('MD', mode_code, '[45]')
+                    return receiver.routing() == routing
+                if mode_code not in KENWOOD_MODE_LABELS or ts2000_control.vfo(_cat_exchange, radio) is None:
+                    return False
+            except (kenwood_split.Unavailable, OSError, RuntimeError):
+                return False
         _cat_exchange(radio, f"MD{mode_code};")
     else:
         return False
@@ -1494,6 +1505,16 @@ def _radio_mode_control(root, radio, language, call, read_radio_key, watch, on_c
     from modules import chat_int
 
     modes = _available_modes(radio)
+    routing = None
+    if radio.protocol == 'CAT' and radio.model_id == '019':
+        receiver = ts2000_control.Receiver(sys.modules[__name__], radio)
+        try:
+            routing = receiver.routing()
+        except (kenwood_split.Unavailable, OSError, RuntimeError):
+            chat_int.show_response(_radio_error(root, radio, language))
+            return
+        if routing[1] == '1':
+            modes = [(code, name) for code, name in modes if code in ts2000_control.SUB_MODES]
     current = _current_mode_code(radio)
     choices = tuple(code for code, _ in modes)
     if current not in choices:
@@ -1504,6 +1525,12 @@ def _radio_mode_control(root, radio, language, call, read_radio_key, watch, on_c
         return _mode_name(radio, code, root, language)
 
     def apply(code):
+        if routing is not None:
+            try:
+                if receiver.routing() != routing:
+                    return _radio_error(root, radio, language)
+            except (kenwood_split.Unavailable, OSError, RuntimeError):
+                return _radio_error(root, radio, language)
         if not _set_mode(radio, code):
             return _radio_error(root, radio, language)
         if on_change is not None:
@@ -2212,6 +2239,8 @@ def _main(argv: list[str] | None = None) -> int:
                 key = key.casefold()
                 if getattr(radio, '_swr_pending', None) is not None and key not in {'g', 'q', 'h', 'w'}:
                     chat_int.show_response(_read_label(root, language, 'l373', 'Restore failed'))
+                    from modules import hints
+                    chat_int.show_response(hints.get_hint(root, language, 'm153'))
                     continue
                 if key != "w":
                     where_details_next = False
