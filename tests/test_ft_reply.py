@@ -100,8 +100,16 @@ class FTReplyTests(unittest.TestCase):
         self.assertEqual(reports[-1], 'Reply stopped.')
         self.assertIsNone(log)
 
+    def test_discovered_ic7300_can_arm_and_stop_cq(self):
+        requests, reports, _ = self.run_attempt(
+            [], [], [1], calling_cq=True, stop=True, model_id='IC-7300',
+        )
+        self.assertIn('CALL_CQ', requests)
+        self.assertEqual(reports[-1], 'Reply stopped.')
+
     def run_attempt(self, states, messages, elapsed_times, *, calling_cq=False,
-                    transmitting=None, expect_reply=False, stop=False, expected_retry=None):
+                    transmitting=None, expect_reply=False, stop=False, expected_retry=None,
+                    model_id='0761'):
         with tempfile.TemporaryDirectory(dir=ROOT / 'tmp') as directory:
             folder = Path(directory)
             binary = folder / 'engine.exe'
@@ -110,7 +118,9 @@ class FTReplyTests(unittest.TestCase):
             manager = Mock(root=ROOT, language='en', kind='f', ft_filter=0, ft_country_filter=None)
             serial = Mock()
             manager.radio = serial
-            serial.is_dummy, serial.protocol, serial.model_id = False, 'CAT', '0761'
+            icom = model_id == 'IC-7300'
+            serial.is_dummy, serial.protocol, serial.model_id = False, 'CI-V' if icom else 'CAT', model_id
+            serial.civ_address = 0x94 if icom else None
             serial.port, serial.baudrate = 'COM9', 38400
             watch = serial._yac_connection_watch
             watch.lost = False
@@ -123,7 +133,8 @@ class FTReplyTests(unittest.TestCase):
             manager.session = nexus_ft8.NexusReceive(
                 Mock(), binary, 'Input', 'Radio', 'M0EBP', 'IO91', 'FT8',
             )
-            rig = Mock(family='yaesu')
+            rig = Mock(family='icom' if icom else 'yaesu')
+            rig.read.return_value = (1, 1)
             rig.tx_state.return_value = False
             radio = dict(catOk=True, txAllowed=True, txEven=True, dialMhz=14.074,
                          clockOffsetMs=10, transmitting=False)

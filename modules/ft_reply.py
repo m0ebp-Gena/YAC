@@ -168,9 +168,12 @@ def run(manager, read_key, *, calling_cq=False):
         say('m055')
         return
     watch = radio._yac_connection_watch
-    model = MODELS.get(radio.model_id)
+    model_id = radio.model_id.casefold()
+    model = MODELS.get(model_id)
     if not model or watch.lost or radio.is_dummy:
-        say('m055')
+        LOG.debug('FT transmit unavailable: model=%s connection_lost=%s demo=%s',
+                  radio.model_id, watch.lost, radio.is_dummy)
+        say('m057')
         return
     settings = app._read_settings(root / 'yac.ini')
     output = settings.get('ft_audio_output')
@@ -183,7 +186,7 @@ def run(manager, read_key, *, calling_cq=False):
             raise ValueError('Invalid playback drive')
         if nexus_ft8.sys.platform == 'win32' and not (current.engine.parent / 'hamlib/rigctld.exe').is_file():
             raise ValueError('Hamlib is missing beside the engine')
-        if radio.protocol == 'CI-V' and radio.civ_address != ICOM_ADDRESSES[radio.model_id]:
+        if radio.protocol == 'CI-V' and radio.civ_address != ICOM_ADDRESSES[model_id]:
             raise ValueError('Non-default CI-V address')
         region = region_plan.selected(settings)
         hz = region_plan.transmit_frequency(app, root, radio)

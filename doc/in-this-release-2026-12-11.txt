@@ -1,0 +1,10 @@
+YAC 001, 11 December 2026, revision 1
+
+FT8 and FT4
+YAC now recognises the Icom model ID reported by radio discovery when
+preparing a CQ or reply. Previously, K and R could ask you to start
+FT8 or FT4 even when the decoder was already running.
+
+The IC-7300 Drive Set test was verified on air equipment with an
+external wattmeter. An FT8 or FT4 contact on this build remains to
+be verified on the IC-7300.
