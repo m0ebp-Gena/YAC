@@ -15,13 +15,16 @@
     <p>Gracias por contarnos cómo funciona YAC con tu equipo de radio. Incluso un informe sobre un solo control ayuda.</p>
     <form class="report-form">
       <div class="report-radio">
+        <h2>Datos de la radio</h2>
         <label for="manufacturer">Fabricante del equipo (obligatorio)</label>
         <p id="manufacturer-hint">Basta con la primera letra. Por ejemplo, Y para Yaesu o I para Icom.</p>
         <input id="manufacturer" name="manufacturer" required aria-describedby="manufacturer-hint">
         <label for="model">Modelo exacto del equipo (obligatorio)</label>
         <input id="model" name="model" required>
-        <fieldset aria-describedby="checks-hint">
+        <h2>Controles que funcionaron</h2>
+        <fieldset aria-describedby="receive-hint checks-hint">
           <legend>¿Qué controles funcionaron como esperabas?</legend>
+          <p id="receive-hint">Puedes comprobar estos controles sin antena mientras el equipo permanezca en recepción.</p>
           <p id="checks-hint">Marca cada control que probaste y que funcionó como esperabas. Déjalo sin marcar si no lo probaste o si tu equipo no dispone de él.</p>
           <p>Estos atajos parten del nivel principal de YAC. En los controles por pasos, usa el punto o la flecha arriba para avanzar, la coma o la flecha abajo para retroceder e Intro para terminar. Pulsa H para consultar la ayuda del control activo.</p>
           <label><input type="checkbox" name="works" value="Volumen (AF Gain)" aria-describedby="af-key"> Volumen (AF Gain)</label>
@@ -37,7 +40,15 @@
           <label><input type="checkbox" name="works" value="Preamplificador y atenuador" aria-describedby="gain-key"> Preamplificador y atenuador</label>
           <span id="gain-key">P abre el preamplificador. U abre el atenuador.</span>
         </fieldset>
-        <label for="not-working">¿Qué no funcionó?</label>
+        <h2>Prueba de ROE</h2>
+        <fieldset aria-describedby="swr-hint">
+          <legend>G — Medición de ROE</legend>
+          <p id="swr-hint">Al pulsar G por segunda vez, el equipo transmite brevemente. Conecta a la salida de transmisión una antena adecuada para la frecuencia de prueba o una carga ficticia de 50 ohmios con potencia nominal suficiente.</p>
+          <label><input type="radio" name="swr" value="Funciona" aria-describedby="swr-hint"> Funciona</label>
+          <label><input type="radio" name="swr" value="No funciona" aria-describedby="swr-hint"> No funciona</label>
+          <label><input type="radio" name="swr" value="No probado" aria-describedby="swr-hint" checked> No probado</label>
+        </fieldset>
+        <h2><label for="not-working">¿Qué no funcionó?</label></h2>
         <p id="problem-hint">Si algo no funcionó, indica qué control probaste y qué ocurrió.</p>
         <textarea id="not-working" name="notWorking" rows="4" aria-describedby="problem-hint"></textarea>
       </div>
@@ -50,6 +61,30 @@
         <textarea id="spots" name="spots" rows="3"></textarea>
       </section>
       <p><strong>Privacidad.</strong> El formulario no pide tu nombre ni tu indicativo. Evita incluir datos personales en los comentarios. Esta página prepara el informe en tu navegador. Si lo envías por correo, el destinatario verá tu dirección y cualquier nombre o firma que añada tu aplicación de correo.</p>
+      <section aria-labelledby="debug-heading">
+        <h2 id="debug-heading">Registro de depuración y revisión</h2>
+        <label for="debug-log">yac-debug.log</label>
+        <p id="debug-hint">Pega la parte de yac-debug.log que muestra el problema. Revisa si contiene datos personales antes de copiarla.</p>
+        <textarea id="debug-log" name="debugLog" rows="5" aria-describedby="debug-hint" autocomplete="off"></textarea>
+        <details>
+          <summary>Dónde encontrar el registro</summary>
+          <ul>
+            <li>Windows — En la carpeta logs junto al ejecutable de YAC (<code>logs\yac-debug.log</code>).</li>
+            <li>macOS — <code>~/Applications/yac/logs/yac-debug.log</code>.</li>
+            <li>Linux y Raspberry Pi — <code>~/.local/yac/logs/yac-debug.log</code>.</li>
+          </ul>
+          <p>Si falta el registro, establece debug=1 en la sección [yac] de yac.ini. Reinicia YAC y repite la prueba.</p>
+        </details>
+        <p>El borrador de correo y la descarga contienen solo el informe. Para incluir el registro, revisa y copia el texto combinado y pégalo en tu correo.</p>
+        <button type="submit" name="review" disabled>Revisar el informe</button>
+      </section>
+      <section id="report-review" hidden>
+        <label for="report-preview">Revisar el texto para copiar</label>
+        <p id="report-review-hint"></p>
+        <textarea id="report-preview" rows="10" readonly aria-describedby="report-review-hint"></textarea>
+        <button type="button" id="copy-report">Copiar el informe</button>
+      </section>
+      <h2>Enviar o descargar el informe</h2>
       <p>Envía el informe con tu aplicación de correo o descarga una copia de texto para adjuntarla.</p>
       <button type="submit" disabled>Abrir borrador de correo</button>
       <button type="submit" name="download" disabled>Descargar informe</button>

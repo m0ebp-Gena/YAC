@@ -15,13 +15,16 @@
     <p>Danke, dass Sie uns berichten, wie YAC mit Ihrem Funkgerät funktioniert. Schon eine Rückmeldung zu einer Funktion hilft.</p>
     <form class="report-form">
       <div class="report-radio">
+        <h2>Angaben zum Funkgerät</h2>
         <label for="manufacturer">Hersteller des Funkgeräts (Pflichtfeld)</label>
         <p id="manufacturer-hint">Der Anfangsbuchstabe genügt, etwa Y für Yaesu oder I für Icom.</p>
         <input id="manufacturer" name="manufacturer" required aria-describedby="manufacturer-hint">
         <label for="model">Genaue Modellbezeichnung (Pflichtfeld)</label>
         <input id="model" name="model" required>
-        <fieldset aria-describedby="checks-hint">
+        <h2>Funktionen, die funktioniert haben</h2>
+        <fieldset aria-describedby="receive-hint checks-hint">
           <legend>Welche Funktionen haben wie erwartet funktioniert?</legend>
+          <p id="receive-hint">Sie können diese Funktionen ohne Antenne prüfen, solange das Funkgerät auf Empfang bleibt.</p>
           <p id="checks-hint">Markieren Sie jede getestete Funktion, die wie erwartet funktioniert hat. Lassen Sie das Kästchen frei, wenn Sie die Funktion nicht getestet haben oder Ihr Funkgerät sie nicht bietet.</p>
           <p>Diese Tastenkürzel gelten im Hauptmenü von YAC. In Einstellungen mit Schrittsteuerung gehen Sie mit Punkt oder Pfeil nach oben vorwärts und mit Komma oder Pfeil nach unten zurück. Mit der Eingabetaste schließen Sie die Einstellung ab. Mit H öffnen Sie die Hilfe zur aktiven Funktion.</p>
           <label><input type="checkbox" name="works" value="Lautstärke" aria-describedby="af-key"> Lautstärke</label>
@@ -37,7 +40,15 @@
           <label><input type="checkbox" name="works" value="Vorverstärker und Abschwächer" aria-describedby="gain-key"> Vorverstärker und Abschwächer</label>
           <span id="gain-key">P öffnet den Vorverstärker. U öffnet den Abschwächer.</span>
         </fieldset>
-        <label for="not-working">Was hat nicht funktioniert?</label>
+        <h2>SWR-Test</h2>
+        <fieldset aria-describedby="swr-hint">
+          <legend>G — SWR-Messung</legend>
+          <p id="swr-hint">Beim zweiten Drücken von G sendet das Funkgerät kurz. Schließen Sie am Sendeanschluss eine für die Testfrequenz geeignete Antenne oder einen ausreichend belastbaren 50-Ohm-Abschlusswiderstand an.</p>
+          <label><input type="radio" name="swr" value="Funktioniert" aria-describedby="swr-hint"> Funktioniert</label>
+          <label><input type="radio" name="swr" value="Funktioniert nicht" aria-describedby="swr-hint"> Funktioniert nicht</label>
+          <label><input type="radio" name="swr" value="Nicht getestet" aria-describedby="swr-hint" checked> Nicht getestet</label>
+        </fieldset>
+        <h2><label for="not-working">Was hat nicht funktioniert?</label></h2>
         <p id="problem-hint">Wenn etwas nicht funktioniert hat, nennen Sie bitte die Funktion und beschreiben Sie, was passiert ist.</p>
         <textarea id="not-working" name="notWorking" rows="4" aria-describedby="problem-hint"></textarea>
       </div>
@@ -50,6 +61,30 @@
         <textarea id="spots" name="spots" rows="3"></textarea>
       </section>
       <p><strong>Datenschutz.</strong> Das Formular fragt weder nach Ihrem Namen noch nach Ihrem Rufzeichen. Bitte geben Sie in Ihren Anmerkungen keine persönlichen Daten an. Die Seite erstellt den Bericht in Ihrem Browser. Wenn Sie ihn per E-Mail senden, sieht die empfangende Person Ihre E-Mail-Adresse sowie Namen und Signatur, sofern Ihr E-Mail-Programm sie hinzufügt.</p>
+      <section aria-labelledby="debug-heading">
+        <h2 id="debug-heading">Debug-Protokoll und Vorschau</h2>
+        <label for="debug-log">yac-debug.log</label>
+        <p id="debug-hint">Fügen Sie den Abschnitt aus yac-debug.log ein, der das Problem zeigt. Prüfen Sie ihn vor dem Kopieren auf persönliche Daten.</p>
+        <textarea id="debug-log" name="debugLog" rows="5" aria-describedby="debug-hint" autocomplete="off"></textarea>
+        <details>
+          <summary>Speicherort des Protokolls</summary>
+          <ul>
+            <li>Windows — Im Ordner logs neben der YAC-Programmdatei (<code>logs\yac-debug.log</code>).</li>
+            <li>macOS — <code>~/Applications/yac/logs/yac-debug.log</code>.</li>
+            <li>Linux und Raspberry Pi — <code>~/.local/yac/logs/yac-debug.log</code>.</li>
+          </ul>
+          <p>Falls das Protokoll fehlt, setzen Sie in yac.ini unter [yac] debug=1. Starten Sie YAC neu und wiederholen Sie den Test.</p>
+        </details>
+        <p>Der E-Mail-Entwurf und der Download enthalten nur den Bericht. Um ein Protokoll einzufügen, prüfen und kopieren Sie den gemeinsamen Text und fügen Sie ihn in Ihre E-Mail ein.</p>
+        <button type="submit" name="review" disabled>Bericht prüfen</button>
+      </section>
+      <section id="report-review" hidden>
+        <label for="report-preview">Text vor dem Kopieren prüfen</label>
+        <p id="report-review-hint"></p>
+        <textarea id="report-preview" rows="10" readonly aria-describedby="report-review-hint"></textarea>
+        <button type="button" id="copy-report">Bericht kopieren</button>
+      </section>
+      <h2>Bericht senden oder herunterladen</h2>
       <p>Senden Sie den Bericht mit Ihrem E-Mail-Programm oder laden Sie eine Textdatei als E-Mail-Anhang herunter.</p>
       <button type="submit" disabled>E-Mail-Entwurf öffnen</button>
       <button type="submit" name="download" disabled>Bericht herunterladen</button>

@@ -15,13 +15,16 @@
     <p>Dziękujemy za opinię o działaniu YAC z Twoim radiem. Nawet raport dotyczący jednej funkcji jest pomocny.</p>
     <form class="report-form">
       <div class="report-radio">
+        <h2>Dane radiostacji</h2>
         <label for="manufacturer">Producent radia (pole wymagane)</label>
         <p id="manufacturer-hint">Wystarczy pierwsza litera, na przykład Y dla Yaesu lub I dla Icom.</p>
         <input id="manufacturer" name="manufacturer" required aria-describedby="manufacturer-hint">
         <label for="model">Dokładny model radia (pole wymagane)</label>
         <input id="model" name="model" required>
-        <fieldset aria-describedby="checks-hint">
+        <h2>Funkcje, które działały</h2>
+        <fieldset aria-describedby="receive-hint checks-hint">
           <legend>Które funkcje działały zgodnie z oczekiwaniami?</legend>
+          <p id="receive-hint">Te funkcje można sprawdzić bez anteny, gdy radio pozostaje w trybie odbioru.</p>
           <p id="checks-hint">Zaznacz każdą sprawdzoną funkcję, która działała zgodnie z oczekiwaniami. Zostaw pole puste, jeśli funkcja nie była sprawdzana lub radio jej nie obsługuje.</p>
           <p>Te skróty działają z poziomu głównego YAC. W ustawieniach zmienianych krokowo kropka lub strzałka w górę przesuwa o krok naprzód, a przecinek lub strzałka w dół o krok wstecz. Enter kończy ustawianie. Klawisz H otwiera pomoc do bieżącej funkcji.</p>
           <label><input type="checkbox" name="works" value="Głośność (AF Gain)" aria-describedby="af-key"> Głośność (AF Gain)</label>
@@ -37,7 +40,15 @@
           <label><input type="checkbox" name="works" value="Przedwzmacniacz i tłumik" aria-describedby="gain-key"> Przedwzmacniacz i tłumik</label>
           <span id="gain-key">P otwiera ustawienie przedwzmacniacza. U otwiera ustawienie tłumika.</span>
         </fieldset>
-        <label for="not-working">Co nie działało?</label>
+        <h2>Test SWR</h2>
+        <fieldset aria-describedby="swr-hint">
+          <legend>G — Pomiar SWR</legend>
+          <p id="swr-hint">Drugie naciśnięcie G na chwilę włącza nadawanie. Do gniazda nadawczego podłącz antenę odpowiednią dla częstotliwości testowej albo sztuczne obciążenie 50 omów o odpowiedniej mocy znamionowej.</p>
+          <label><input type="radio" name="swr" value="Działa" aria-describedby="swr-hint"> Działa</label>
+          <label><input type="radio" name="swr" value="Nie działa" aria-describedby="swr-hint"> Nie działa</label>
+          <label><input type="radio" name="swr" value="Nie testowano" aria-describedby="swr-hint" checked> Nie testowano</label>
+        </fieldset>
+        <h2><label for="not-working">Co nie działało?</label></h2>
         <p id="problem-hint">Jeśli coś nie działało, podaj nazwę sprawdzanej funkcji i opisz, co się stało.</p>
         <textarea id="not-working" name="notWorking" rows="4" aria-describedby="problem-hint"></textarea>
       </div>
@@ -50,6 +61,30 @@
         <textarea id="spots" name="spots" rows="3"></textarea>
       </section>
       <p><strong>Prywatność.</strong> Formularz nie wymaga podania imienia, nazwiska ani znaku wywoławczego. Nie podawaj danych osobowych w uwagach. Raport powstaje w przeglądarce. Jeśli wyślesz go e-mailem, odbiorca zobaczy Twój adres oraz nazwę nadawcy lub podpis dodane przez program pocztowy.</p>
+      <section aria-labelledby="debug-heading">
+        <h2 id="debug-heading">Dziennik debugowania i podgląd</h2>
+        <label for="debug-log">yac-debug.log</label>
+        <p id="debug-hint">Wklej fragment pliku yac-debug.log, który pokazuje problem. Przed skopiowaniem sprawdź, czy zawiera dane osobowe.</p>
+        <textarea id="debug-log" name="debugLog" rows="5" aria-describedby="debug-hint" autocomplete="off"></textarea>
+        <details>
+          <summary>Gdzie znaleźć dziennik</summary>
+          <ul>
+            <li>Windows — W folderze logs obok pliku wykonywalnego YAC (<code>logs\yac-debug.log</code>).</li>
+            <li>macOS — <code>~/Applications/yac/logs/yac-debug.log</code>.</li>
+            <li>Linux i Raspberry Pi — <code>~/.local/yac/logs/yac-debug.log</code>.</li>
+          </ul>
+          <p>Jeśli brakuje dziennika, ustaw debug=1 w sekcji [yac] pliku yac.ini. Uruchom YAC ponownie i powtórz test.</p>
+        </details>
+        <p>Szkic wiadomości i pobrany plik zawierają tylko raport. Aby dołączyć dziennik, przejrzyj i skopiuj połączony tekst, a następnie wklej go do wiadomości.</p>
+        <button type="submit" name="review" disabled>Przejrzyj raport</button>
+      </section>
+      <section id="report-review" hidden>
+        <label for="report-preview">Tekst do przejrzenia i skopiowania</label>
+        <p id="report-review-hint"></p>
+        <textarea id="report-preview" rows="10" readonly aria-describedby="report-review-hint"></textarea>
+        <button type="button" id="copy-report">Kopiuj raport</button>
+      </section>
+      <h2>Wyślij lub pobierz raport</h2>
       <p>Wyślij raport z programu pocztowego lub pobierz plik tekstowy, aby dołączyć go do wiadomości.</p>
       <button type="submit" disabled>Otwórz szkic wiadomości</button>
       <button type="submit" name="download" disabled>Pobierz raport</button>

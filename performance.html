@@ -15,13 +15,16 @@
     <p>Thank you for telling us how YAC works with your radio. Even a report on one control is useful.</p>
     <form class="report-form">
       <div class="report-radio">
+        <h2>Radio details</h2>
         <label for="manufacturer">Radio manufacturer (required)</label>
         <p id="manufacturer-hint">A first letter is enough. For example, Y for Yaesu or I for Icom.</p>
         <input id="manufacturer" name="manufacturer" required aria-describedby="manufacturer-hint">
         <label for="model">Exact radio model (required)</label>
         <input id="model" name="model" required>
-        <fieldset aria-describedby="checks-hint">
+        <h2>Controls that worked</h2>
+        <fieldset aria-describedby="receive-hint checks-hint">
           <legend>Which controls worked as expected?</legend>
+          <p id="receive-hint">You can check these controls without an antenna while the radio stays in receive.</p>
           <p id="checks-hint">Tick each control you tried that worked as expected. Leave it unticked if you didn’t try it or your radio doesn’t have it.</p>
           <p>These shortcuts start at YAC’s Top Level. In movement controls, use full stop or Up Arrow to move forward, comma or Down Arrow to move back, and Enter to finish. Press H for help in the active control.</p>
           <label><input type="checkbox" name="works" value="AF Gain" aria-describedby="af-key"> AF Gain</label>
@@ -37,7 +40,15 @@
           <label><input type="checkbox" name="works" value="Preamplifier and attenuator controls" aria-describedby="gain-key"> Preamplifier and attenuator controls</label>
           <span id="gain-key">P opens Preamplifier. U opens Attenuator.</span>
         </fieldset>
-        <label for="not-working">What didn’t work?</label>
+        <h2>SWR test</h2>
+        <fieldset aria-describedby="swr-hint">
+          <legend>G — SWR measurement</legend>
+          <p id="swr-hint">Pressing G a second time briefly transmits. Use an antenna suitable for the test frequency or a rated 50-ohm dummy load connected to the transmit socket.</p>
+          <label><input type="radio" name="swr" value="Works" aria-describedby="swr-hint"> Works</label>
+          <label><input type="radio" name="swr" value="Doesn’t work" aria-describedby="swr-hint"> Doesn’t work</label>
+          <label><input type="radio" name="swr" value="Not tested" aria-describedby="swr-hint" checked> Not tested</label>
+        </fieldset>
+        <h2><label for="not-working">What didn’t work?</label></h2>
         <p id="problem-hint">If something didn’t work, tell us which control you tried and what happened.</p>
         <textarea id="not-working" name="notWorking" rows="4" aria-describedby="problem-hint"></textarea>
       </div>
@@ -50,6 +61,30 @@
         <textarea id="spots" name="spots" rows="3"></textarea>
       </section>
       <p><strong>Privacy.</strong> The form asks for no name or call sign. Please leave personal details out of your comments. This page prepares your report in your browser. If you email it, the recipient can see your email address and any name or signature included by your email app.</p>
+      <section aria-labelledby="debug-heading">
+        <h2 id="debug-heading">Debug log and review</h2>
+        <label for="debug-log">yac-debug.log</label>
+        <p id="debug-hint">Paste the part of yac-debug.log that covers the problem. Review it for personal details before copying.</p>
+        <textarea id="debug-log" name="debugLog" rows="5" aria-describedby="debug-hint" autocomplete="off"></textarea>
+        <details>
+          <summary>Where to find the log</summary>
+          <ul>
+            <li>Windows — In the logs folder beside the YAC executable (<code>logs\yac-debug.log</code>).</li>
+            <li>macOS — <code>~/Applications/yac/logs/yac-debug.log</code>.</li>
+            <li>Linux and Raspberry Pi — <code>~/.local/yac/logs/yac-debug.log</code>.</li>
+          </ul>
+          <p>If the log is missing, set debug=1 under [yac] in yac.ini. Restart YAC and repeat the test.</p>
+        </details>
+        <p>The email draft and download contain the report only. To include a pasted log, review and copy the combined text, then paste it into your email.</p>
+        <button type="submit" name="review" disabled>Review report</button>
+      </section>
+      <section id="report-review" hidden>
+        <label for="report-preview">Review text to copy</label>
+        <p id="report-review-hint"></p>
+        <textarea id="report-preview" rows="10" readonly aria-describedby="report-review-hint"></textarea>
+        <button type="button" id="copy-report">Copy report</button>
+      </section>
+      <h2>Send or download your report</h2>
       <p>Send your report using your email app, or download a text copy to attach to an email.</p>
       <button type="submit" disabled>Open email draft</button>
       <button type="submit" name="download" disabled>Download report</button>
