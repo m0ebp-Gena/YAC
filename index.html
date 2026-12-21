@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="description" content="Yet Another Controller (YAC) lets you operate a compatible amateur radio transceiver from your computer keyboard, with speech and braille feedback through your screen reader.">
   <title>Introducing Yet Another Controller | M0EBP</title>
   <link rel="stylesheet" href="styles.css">
@@ -25,6 +26,20 @@
       <h2>Latest YAC news</h2>
       <p>YAC now supports DX spots. You can fetch spots and tune to a station you select.</p>
       <p>YAC also has an experimental FT8 and FT4 decoder. Press <kbd>d</kbd> for Decoders, then <kbd>a</kbd> to select your audio device. From Decoders, press <kbd>f</kbd> for FT8 and FT4. There are several levels of controls, and <kbd>h</kbd> is your friend for help at each level. To download the optional decoder, go to Settings, then Update (<kbd>s</kbd>, then <kbd>u</kbd>).</p>
+      <h3>Find your Maidenhead grid square</h3>
+      <p>At your shack or operating location, choose Use my location, or enter latitude and longitude in decimal degrees. Use a minus sign for south or west. In the Christmas release of YAC, enter either locator with <kbd>d</kbd>, then <kbd>s</kbd>.</p>
+      <p id="grid-privacy">YAC asks for your location only when you choose Use my location. Your device or browser may use its own location service. Your browser calculates the locator. YAC does not send or save the coordinates or the result.</p>
+      <div id="grid-calculator">
+        <button type="button" id="grid-use-location" aria-describedby="grid-privacy">Use my location</button>
+        <p><label for="grid-latitude">Latitude</label><br>
+          <input id="grid-latitude" type="text" autocomplete="off" maxlength="24"></p>
+        <p><label for="grid-longitude">Longitude</label><br>
+          <input id="grid-longitude" type="text" autocomplete="off" maxlength="24"></p>
+        <button type="button" id="grid-calculate">Calculate</button>
+        <button type="button" id="grid-clear">Clear</button>
+        <p id="grid-result" role="status" aria-atomic="true"></p>
+      </div>
+      <p><a href="https://www.amsat.org/whats-my-grid-square/" hreflang="en">Other ways to find your grid square at AMSAT</a> (external).</p>
       <figure class="wspr-screenshot">
         <img src="yac-mac-wspr-voiceover.png" width="1230" height="1310" loading="lazy" alt="Terminal and VoiceOver show the same WSPR reception report from 1,150 km away.">
         <figcaption>YAC on macOS with VoiceOver during a WSPR test.</figcaption>
@@ -73,5 +88,74 @@
 
     <p>Good DX, 73<br>M0EBP</p>
   </main>
+  <script>
+    (() => {
+      const latitude = document.getElementById('grid-latitude');
+      const longitude = document.getElementById('grid-longitude');
+      const result = document.getElementById('grid-result');
+      const fields = 'ABCDEFGHIJKLMNOPQR';
+      const subsquares = 'abcdefghijklmnopqrstuvwx';
+      let locationRequest = 0;
+
+      function readCoordinate(input, name, limit) {
+        const value = input.value.trim().replace(',', '.');
+        const coordinate = Number(value);
+        if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) || Math.abs(coordinate) > limit) {
+          result.textContent = `Enter ${name} between ${-limit} and ${limit}.`;
+          input.focus();
+          return null;
+        }
+        return coordinate;
+      }
+
+      function showGrid(lat, lon) {
+        const north = Math.min(4319, Math.floor((lat + 90) * 24));
+        const east = Math.min(4319, Math.floor(((lon === 180 ? -180 : lon) + 180) * 12));
+        const grid = fields[Math.floor(east / 240)] + fields[Math.floor(north / 240)]
+          + Math.floor(east / 24) % 10 + Math.floor(north / 24) % 10;
+        const extended = grid + subsquares[east % 24] + subsquares[north % 24];
+        result.textContent = `Four characters: ${grid}. Six characters: ${extended}.`;
+      }
+
+      function calculate() {
+        locationRequest += 1;
+        const lat = readCoordinate(latitude, 'latitude', 90);
+        if (lat === null) return;
+        const lon = readCoordinate(longitude, 'longitude', 180);
+        if (lon === null) return;
+        showGrid(lat, lon);
+      }
+
+      document.getElementById('grid-use-location').addEventListener('click', () => {
+        const request = ++locationRequest;
+        if (!navigator.geolocation) {
+          result.textContent = 'Location is unavailable here. Enter coordinates manually.';
+          return;
+        }
+        result.textContent = 'Finding your location.';
+        navigator.geolocation.getCurrentPosition(({coords}) => {
+          if (request !== locationRequest) return;
+          showGrid(coords.latitude, coords.longitude);
+        }, (error) => {
+          if (request !== locationRequest) return;
+          result.textContent = error.code === 1
+            ? 'Location access was not allowed. Enter coordinates manually.'
+            : 'Could not get your location. Try again or enter coordinates manually.';
+        }, {timeout: 15000, maximumAge: 0});
+      });
+      document.getElementById('grid-calculate').addEventListener('click', calculate);
+      for (const input of [latitude, longitude]) {
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') calculate();
+        });
+      }
+      document.getElementById('grid-clear').addEventListener('click', () => {
+        locationRequest += 1;
+        latitude.value = longitude.value = '';
+        result.textContent = 'Cleared.';
+        latitude.focus();
+      });
+    })();
+  </script>
 </body>
 </html>
