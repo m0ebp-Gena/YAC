@@ -2,7 +2,7 @@
 from modules import chat_int, help_int, ts480_control, verify_settings
 
 YAESU_MODELS = {'0761', '0800', '0840'}
-ICOM_MODELS = {'ic-705', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700'}
+ICOM_MODELS = {'ic-705', 'ic-7110', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700'}
 
 
 def profile(yac, radio):

@@ -34,6 +34,7 @@ class DemoTests(unittest.TestCase):
                  patch.object(nexus_ft8, 'configured_engine', return_value=available), \
                  patch.object(nexus_ft8, 'wspr_engine', return_value=available), \
                  patch.object(nexus_ft8, 'require_device', side_effect=RuntimeError('Unavailable')), \
+                 patch('modules.audio_setup.configure_radio_device', return_value=False) as configure, \
                  patch.object(yac, '_read_settings', return_value=settings), \
                  patch.object(yac, '_current_frequency') as frequency, \
                  patch.object(manager, 'start') as start, redirect_stdout(io.StringIO()) as output:
@@ -41,7 +42,9 @@ class DemoTests(unittest.TestCase):
                 manager.control(keys.__next__)
                 self.assertEqual(list(keys), [])
                 self.assertEqual(output.getvalue().splitlines().count(
-                    'Save receive and playback devices with d a.'), 2)
+                    'Select the radio receive device.'), 2)
+                self.assertEqual([call.args[4] for call in configure.call_args_list],
+                                 ['recording', 'recording'])
                 frequency.assert_not_called()
                 start.assert_not_called()
 
@@ -54,7 +57,7 @@ class DemoTests(unittest.TestCase):
                     radio = create_dummy_radio()
                     output = io.StringIO()
                     with patch.object(yac, 'connect_radio', return_value=radio), \
-                         patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
+                         patch.object(yac, '_read_settings', return_value={'name': 'TEST', 'call': 'N0CALL', 'ft_grid': 'IO83', 'lang': 'en'}), \
                          patch.object(lang_sel, 'read_key', side_effect=lambda **_: next(keys)), \
                          patch.object(nexus_ft8, 'engine_target', return_value='windows-x86_64'), \
                          patch.object(nexus_ft8, 'configured_engine', return_value=missing), \
@@ -188,7 +191,7 @@ class DemoTests(unittest.TestCase):
             return 'Listening'
 
         with patch.object(yac, 'connect_radio', return_value=radio), \
-             patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
+             patch.object(yac, '_read_settings', return_value={'name': 'TEST', 'call': 'N0CALL', 'ft_grid': 'IO83', 'lang': 'en'}), \
              patch.object(DecoderManager, 'digital_audio', return_value=(None, None)), \
              patch.object(DecoderManager, 'start', new=start), \
              patch.object(lang_sel, 'read_key', side_effect=lambda **kwargs: next(keys)), \
@@ -219,7 +222,7 @@ class DemoTests(unittest.TestCase):
             return 'Listening'
 
         with patch.object(yac, 'connect_radio', return_value=radio), \
-             patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
+             patch.object(yac, '_read_settings', return_value={'name': 'TEST', 'call': 'N0CALL', 'ft_grid': 'IO83', 'lang': 'en'}), \
              patch.object(DecoderManager, 'digital_audio', return_value=(None, None)), \
              patch.object(DecoderManager, 'start', new=start), \
              patch.object(lang_sel, 'read_key', side_effect=lambda **kwargs: next(keys)), \
@@ -255,13 +258,13 @@ class DemoTests(unittest.TestCase):
             return key
 
         with patch.object(yac, 'connect_radio', return_value=radio), \
-             patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
+             patch.object(yac, '_read_settings', return_value={'name': 'TEST', 'call': 'N0CALL', 'ft_grid': 'IO83', 'lang': 'en'}), \
              patch.object(DecoderManager, 'digital_audio', return_value=(None, None)), \
              patch.object(DecoderManager, 'start', new=start), \
              patch.object(lang_sel, 'read_key', side_effect=read_key), redirect_stdout(output):
             self.assertEqual(yac.main([]), 0)
         self.assertIn(f'12:00:00 UTC. {message}. -5 dB.', output.getvalue())
-        self.assertIn('Keep the computer clock synchronized.\nFT8. Listening',
+        self.assertIn('Keep the computer clock synchronized.\nFT8 On',
                       output.getvalue())
 
     def test_ft_full_review_keeps_the_selected_decode_and_its_frequency(self):
@@ -283,6 +286,7 @@ class DemoTests(unittest.TestCase):
         with patch.object(yac, '_current_frequency', side_effect=('7.074', '14.074')), \
              patch.object(manager, 'digital_audio', return_value=(None, None)), \
              patch.object(manager, 'ft_tune_preset', return_value=('7.074', None)), \
+             patch.object(yac, '_read_settings', return_value={'call': 'N0CALL', 'ft_grid': 'IO83'}), \
              patch.object(manager, 'start', return_value='Listening'), redirect_stdout(output):
             manager.ft_pending.append(('CQ GM4ABC IO75',
                 '12:34:00 UTC. CQ GM4ABC IO75. -12 dB.'))
@@ -361,7 +365,7 @@ class DemoTests(unittest.TestCase):
             self.assertTrue(output.getvalue().endswith('Radio Connected IC-705\nS 9 7.159 LSB'))
             return 'q'
         with patch.object(yac, 'connect_radio', return_value=radio), \
-             patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
+             patch.object(yac, '_read_settings', return_value={'name': 'TEST', 'call': 'N0CALL', 'ft_grid': 'IO83', 'lang': 'en'}), \
              patch.object(lang_sel, 'read_key', side_effect=first_command), redirect_stdout(output):
             self.assertEqual(yac.main([]), 0)
         self.assertIn('Bye TEST', output.getvalue())
@@ -375,7 +379,7 @@ class DemoTests(unittest.TestCase):
             self.assertTrue(output.getvalue().endswith('Demo Mode\nS 9 7.159 LSB'))
             return 'q'
         with patch.object(yac, 'connect_radio', return_value=radio), \
-             patch.object(yac, '_read_settings', return_value={'call': 'TEST', 'lang': 'en'}), \
+             patch.object(yac, '_read_settings', return_value={'name': 'TEST', 'call': 'N0CALL', 'ft_grid': 'IO83', 'lang': 'en'}), \
              patch.object(lang_sel, 'read_key', side_effect=first_command), redirect_stdout(output):
             self.assertEqual(yac.main([]), 0)
         self.assertIn('Bye TEST', output.getvalue())
@@ -384,7 +388,7 @@ class DemoTests(unittest.TestCase):
     def test_failed_discovery_enters_spanish_interface_without_saving_fake_radio(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'local_storage') as directory:
             ini = Path(directory) / 'yac.ini'
-            ini.write_text(f'[yac]\nlang=es\ncall=EA3GZA\nplatform={yac.detect_platform()}\n')
+            ini.write_text(f'[yac]\nlang=es\ncall=EA3GZA\nname_prompt_declined=true\nplatform={yac.detect_platform()}\n')
             original = ini.read_bytes()
             output = io.StringIO()
             with patch.object(yac, 'find_radios', return_value=[]), redirect_stdout(output):

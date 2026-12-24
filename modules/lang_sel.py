@@ -102,6 +102,14 @@ def _write_language(ini_path: Path, language: str) -> None:
 
 
 def read_key(idle_callback=None) -> str:
+    import logging
+
+    key = _read_key(idle_callback)
+    logging.getLogger('yac.input').debug('Key %r', key)
+    return key
+
+
+def _read_key(idle_callback=None) -> str:
     """Read one key without requiring Enter, restoring terminal state afterward."""
     if os.name == "nt":
         import msvcrt

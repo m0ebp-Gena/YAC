@@ -6,12 +6,14 @@ commands are orchestrated by yac.py.
 
 from __future__ import annotations
 
+import logging
 import sys
 from pathlib import Path
 
 
 _response_open = False
 _stream_open = False
+LOG = logging.getLogger('yac.output')
 
 
 def finish_response() -> None:
@@ -59,6 +61,7 @@ def show_step_size_prompt(root: Path, language: str, mode: str, value: int) -> N
 def show_response(response: str, *, movement: bool = False) -> None:
     global _response_open
     if response:
+        LOG.debug('Response %r', response)
         # Keep the terminal cursor on the response so cursor-following braille
         # displays leave that response under the user's fingertips. The next
         # request starts a new transcript line after its key has been read.
@@ -91,6 +94,7 @@ def show_stream(text: str) -> None:
     """Append received text; ordinary responses keep their separate lines."""
     global _response_open, _stream_open
     if text:
+        LOG.debug('Stream %r', text)
         if not _stream_open:
             finish_response()
         sys.stdout.write(text)

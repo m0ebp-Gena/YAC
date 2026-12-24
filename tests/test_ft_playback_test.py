@@ -9,6 +9,83 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PlaybackTest(unittest.TestCase):
+    def test_missing_drive_opens_setup_and_consumes_transmit_request(self):
+        app = Mock()
+        app._read_settings.return_value = {'ft_audio_output': 'Radio'}
+        radio = SimpleNamespace(model_id='0761', is_dummy=False, manufacturer_key='yaesu',
+                                _yac_connection_watch=SimpleNamespace(lost=False))
+        manager = SimpleNamespace(yac=app, root=ROOT, radio=radio, language='en',
+                                  kind='f', ft_mode='FT8')
+        read_key = Mock()
+        with patch.object(ft_playback_test, 'run') as setup, \
+             patch.object(ft_playback_test.chat_int, 'show_response') as show:
+            self.assertTrue(ft_playback_test.offer_drive(manager, read_key))
+            setup.assert_called_once_with(app, ROOT, radio, 'en', 'Radio', read_key, read_key)
+            self.assertEqual(show.call_args.args, ('FT8',))
+            app._read_settings.return_value.update(ft_test_drive='3', ft_test_drive_device='Radio')
+            self.assertFalse(ft_playback_test.offer_drive(manager, read_key))
+            self.assertEqual(setup.call_count, 1)
+
+    def test_ft_routing_requires_consent_and_restores_original_input(self):
+        app = Mock()
+        app._read_settings.return_value = {}
+        app._current_frequency.return_value = '14.100'
+        app._current_mode_code.return_value = 'C'
+        radio = SimpleNamespace(model_id='0761', is_dummy=False,
+                                _yac_connection_watch=SimpleNamespace(lost=False))
+        rig = Mock(family='yaesu', yac=app, radio=radio)
+        rig.tx_state.return_value = False
+        route = {'EX010415': '0', 'EX010416': '0'}
+        rig.cat.side_effect = lambda query, pattern: route[query[:-1]]
+        app._cat_exchange.side_effect = lambda radio, command: route.update(
+            {command[:-2]: command[-2]})
+        device = {'name': 'Radio', 'max_output_channels': 2, 'default_samplerate': 8000}
+        audio = MagicMock()
+        stop = Mock(return_value='x')
+        with patch.dict('sys.modules', {'sounddevice': audio}), \
+             patch.object(ft_playback_test.swr_radio, 'Radio', return_value=rig), \
+             patch.object(ft_playback_test.split_control, 'Radio') as split, \
+             patch.object(ft_playback_test.region_plan, 'transmit_frequency', return_value=14100000), \
+             patch.object(ft_playback_test.chat_int, 'show_response') as response:
+            split.return_value.prepare.return_value.on = False
+            audio.query_devices.side_effect = [[device], device, [device], device]
+            ft_playback_test.transmit_once(app, ROOT, radio, 'en', 'Radio', 50, stop,
+                                           read_key=lambda: 'n')
+            rig.tx.assert_not_called()
+            app._cat_exchange.assert_not_called()
+            ft_playback_test.transmit_once(app, ROOT, radio, 'en', 'Radio', 50, stop,
+                                           read_key=lambda: 'y')
+            response.assert_any_call('USB Audio? Y/N')
+            self.assertEqual([call.args for call in rig.tx.call_args_list], [(True,), (False,)])
+            self.assertEqual([call.args[1] for call in app._cat_exchange.call_args_list],
+                             ['EX0104161;', 'EX0104151;', 'EX0104150;', 'EX0104160;'])
+            self.assertEqual(route, {'EX010415': '0', 'EX010416': '0'})
+
+    def test_icom_rit_prompt_returns_before_opening_audio_or_transmitting(self):
+        app = Mock()
+        app._read_settings.return_value = {}
+        app._read_label.side_effect = lambda root, language, token, fallback: fallback
+        app._icom_clarifier_enabled.side_effect = [True, False]
+        radio = SimpleNamespace(protocol='CI-V', _yac_connection_watch=SimpleNamespace(lost=False))
+        rig = Mock()
+        rig.tx_state.return_value = False
+        audio = Mock()
+        blocker = ft_playback_test.split_control.ClarifierActive('rit', None)
+        with patch.dict('sys.modules', {'sounddevice': audio}), \
+             patch.object(ft_playback_test.swr_radio, 'Radio', return_value=rig), \
+             patch.object(ft_playback_test.split_control, 'Radio') as split, \
+             patch.object(ft_playback_test.region_plan, 'transmit_frequency', side_effect=blocker), \
+             patch.object(ft_playback_test.chat_int, 'show_response') as response:
+            split.return_value.prepare.return_value.on = False
+            result = ft_playback_test.transmit_once(
+                app, ROOT, radio, 'en', 'Radio', 4, Mock(), read_key=lambda: 'y')
+        self.assertIsNone(result)
+        app._set_icom_clarifier_enabled.assert_called_once_with(radio, 1, False)
+        audio.query_devices.assert_not_called()
+        rig.tx.assert_not_called()
+        response.assert_any_call('RIT On')
+        response.assert_any_call('Press T to test.')
+
     def test_icom_reports_meter_after_delayed_receive_confirmation(self):
         app = Mock()
         app._read_settings.return_value = {}

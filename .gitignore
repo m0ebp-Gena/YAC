@@ -20,6 +20,7 @@ venv/
 
 # Generated packages and build output.
 /builds/
+/freedv/*.dll
 /Latest/
 /previous-builds/
 /.demo-build/

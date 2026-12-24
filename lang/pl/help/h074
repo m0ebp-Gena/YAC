@@ -2,7 +2,8 @@ Pomoc dla FT8 i FT4
 
 Odbiór
 
-Zainstaluj pakiet Nexus przez s u. Zapisz urządzenia odbioru i odtwarzania przez d a.
+Zainstaluj Nexus przez s u. YAC otworzy brakujące ustawienia audio.
+Ustaw i zapisz brakujący poziom, po czym ponownie naciśnij k / r.
 
 Po otwarciu YAC ustawia częstotliwość dla bieżącego pasma i zaczyna dekodowanie.
 Jeśli brak ustawionej częstotliwości, dostrój klawiszem e i uruchom dekodowanie klawiszem s.
@@ -16,7 +17,7 @@ e) Wprowadź własną częstotliwość w MHz.
 s) Rozpocznij lub zatrzymaj dekodowanie.
 f) Filtruj wyniki.
 c) Wyczyść wyniki.
-v) Odczytaj najnowszy skrócony wynik.
+j) Przejdź do Stacji CQ. Enter wybiera stację do odpowiedzi na jej kolejne CQ.
 Przecinek / strzałka w dół) Poprzedni skrócony wynik.
 Kropka / strzałka w górę) Następny skrócony wynik.
 t) Odczytaj pełny wynik bez zmiany pozycji.

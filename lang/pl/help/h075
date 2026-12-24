@@ -10,7 +10,11 @@ c) Filtruj według kraju. Działa razem z wybranym filtrem wiadomości.
 
 e) Edytuj próg odległości. Naciśnij k dla kilometrów lub m dla mil. Przy wyborze jednostki b anuluje edycję. Wpisz dodatnią liczbę i naciśnij Enter, aby zapisać i wybrać filtr odległości. Pusty wpis anuluje edycję i zachowuje poprzedni filtr. Potem wrócisz do wyboru filtra.
 
-b) Wróć do wyników. Filtr pozostaje do końca tej sesji YAC.
+r) Filtruj według regionu IARU. Działa razem z pozostałymi filtrami.
+
+w) Wybierz, które stacje po łączności pomijać przy wołaniu lub odpowiedzi.
+
+b) Wróć do wyników. YAC zachowuje filtry.
 
 ***
 Koniec pomocy

@@ -1,4 +1,4 @@
-# YAC — Yet Another Controller
+# YAC — Yet Another Controller?
 
 YAC is a keyboard-operated amateur radio controller designed with speech and
 braille access in mind. It runs in a terminal and uses your screen reader for
@@ -16,6 +16,8 @@ CW with guided receive-input selection. See [decoder setup and limits](doc/decod
 English, German, Spanish
 and Polish labels and help are included. Press `h` for help and `q` to quit
 from the top level.
+
+[Supported Radios](doc/supported-radios). Find your radio’s controls, setup notes and known limits.
 
 The Windows demo has been tested during development with the Icom IC-705,
 Yaesu FTX-1 and Yaesu FTDX10. Other radio definitions are present in the source;

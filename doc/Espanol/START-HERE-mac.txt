@@ -28,6 +28,9 @@ Acepte Create YAC launcher? durante la instalación para usar yac en Terminal si
 
 Responda a las preguntas de idioma y nombre/indicativo. h muestra ayuda; q seguido de y sale. Las teclas están en TECLAS-Espanol.txt en esta carpeta de documentación.
 
+Los controles, las notas de configuración y las limitaciones conocidas de su equipo están en doc/supported-radios dentro de la carpeta de YAC, o en línea:
+https://github.com/m0ebp-Gena/YAC/tree/main/doc/supported-radios
+
 YAC utiliza su lector de pantalla y línea braille habituales en el terminal. La tabla requerida es North American Computer Braille (NABCC). La selección de esa tabla en Mac sigue sin resolverse; la voz puede probarse por separado.
 
 Actualizaciones: s y después u. Puede leer u omitir las novedades antes de aceptar. Si algo falla, anote versión de prueba, plataforma, radio y lo ocurrido. Contacto: m0ebp.gena@gmail.com. Revise los datos personales de los registros antes de compartirlos.

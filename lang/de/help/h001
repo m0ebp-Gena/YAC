@@ -32,6 +32,7 @@ p) Vorverstärker
 q) YAC beenden. Mit y bestätigen oder mit n abbrechen.
 r) RF-Verstärkung oder FM-Rauschsperre
 t) Angeschlossene Antenne abstimmen. Den Tuner in den Einstellungen mit s t wählen.
+Bei gesperrter oder ungeklärter Sendefrequenz startet keine Abstimmung. Ein Abstimmfehler bedeutet, dass die Abstimmung abgelehnt wurde oder fehlgeschlagen ist.
 u) Abschwächer
 v) Status prüfen
 w) Wo bin ich? Signal, Frequenz und Betriebsart abfragen.

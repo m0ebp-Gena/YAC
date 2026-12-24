@@ -54,7 +54,7 @@ class FTXTunerTests(unittest.TestCase):
     def setUp(self):
         # Keep hardware-errata tests focused on the native tuner sequence;
         # actual regional TX-frequency checks have separate transport tests.
-        guard = patch('modules.region_plan.permits_transmission', return_value=True)
+        guard = patch('modules.region_plan.transmission_block', return_value=None)
         guard.start(); self.addCleanup(guard.stop)
         self.radio=create_dummy_radio();self.radio.model_id='0840'
         self.ftx=FTX()

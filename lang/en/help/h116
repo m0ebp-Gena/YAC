@@ -1,0 +1,17 @@
+Free D V help
+FreeDV uses USB for both RADE versions.
+B stops listening and returns to Top Level.
+D switches between RADE V1 and V2. Active listening restarts in the selected version.
+G opens Free D V Bands. Digits tune directly to the same bands as in FT8, where there is a preset.
+J opens Reporter.
+P opens Publish to choose what you share with FreeDV Reporter.
+S starts or stops live listening. If audio needs setup, select and save the device. B cancels setup.
+
+T opens TX Preview.
+
+K starts a live over. X ends it and returns to listening.
+W reads the radio's current tuning.
+
+***
+End of help
+***

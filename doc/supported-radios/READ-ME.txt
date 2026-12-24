@@ -35,6 +35,8 @@ ftx-1.txt - Yaesu FTX-1 Field / Optima
 
 ic-705.txt - Icom IC-705
 
+ic-7110.txt - Icom IC-7110
+
 ic-7300.txt - Icom IC-7300
 
 ic-7300mk2.txt - Icom IC-7300MK2

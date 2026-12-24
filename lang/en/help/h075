@@ -10,7 +10,11 @@ c) Filter by country. Combines with the selected message filter.
 
 e) Edit the distance cutoff. Press k for kilometres or m for miles. Press b at the unit question to cancel. Enter a positive number and press Enter to save and select the distance filter. A blank entry aborts and keeps the previous filter. You return to the filter selector.
 
-b) Return to the results and keep the selected filter for this YAC session.
+r) Filter by IARU region. Combines with the other filters.
+
+w) Set which worked stations to skip when calling or replying.
+
+b) Return to results. YAC keeps your filters.
 
 ***
 End of help

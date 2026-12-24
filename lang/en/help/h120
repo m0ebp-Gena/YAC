@@ -1,0 +1,9 @@
+Region filter help
+
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Choose Worldwide or IARU Region 1, 2 or 3. YAC uses the reported grid, or the callsign country when the grid is missing. Worldwide includes stations with no known region.
+Enter applies the choice. B keeps the previous choice. Both return to Filters.
+
+***
+End of help
+***

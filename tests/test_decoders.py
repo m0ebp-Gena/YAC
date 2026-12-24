@@ -4,6 +4,7 @@ import io
 from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -14,11 +15,70 @@ from modules.decoder_cat import CATStream
 from modules.cw_decode import KenwoodCW
 from modules.rtty_decode import companion, IcomRTTY
 from modules.decoder_control import DecoderManager
+from modules.decoder_trace import read_command
+from modules import build_info
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class DecoderTests(unittest.TestCase):
+    def test_ft_cq_station_selection_browses_only_cqs(self):
+        manager = DecoderManager(yac, ROOT, SimpleNamespace(), 'en')
+        manager.ft_buffer.extend([
+            ('CQ GM0ABC IO87', 'First CQ'),
+            ('GM0ABC M0XYZ -08', 'Other message'),
+            ('CQ EA3ABC JN01', 'Latest CQ'),
+        ])
+        with patch('modules.chat_int.show_response') as show:
+            self.assertEqual(manager.ft_select_cq(iter(('down', '\r')).__next__), 'GM0ABC')
+        self.assertEqual([call.args[0] for call in show.call_args_list],
+                         ['CQ Stations', 'Latest CQ', 'First CQ'])
+
+    def test_decoder_verify_reports_installation_and_builds(self):
+        manager = DecoderManager(yac, ROOT, SimpleNamespace(), 'en')
+        with TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            nexus = folder / 'jimmy-engine-host'
+            nexus.touch()
+            build_info.record_bundle_release(folder, {'browser_download_url':
+                'https://github.com/m0ebp-Gena/YAC/releases/download/v001-2026-12-25-r1/nexus.zip'})
+            with patch.object(yac, '_read_settings', return_value={'call': 'M0EBP'}), \
+                 patch('modules.nexus_ft8.configured_engine', return_value=nexus), \
+                 patch('modules.freedv_audio.engine_path', return_value=folder / 'missing'), \
+                 patch.object(build_info, 'yac_version', return_value='001 2026-12-25 r1'), \
+                 patch('modules.chat_int.show_response') as show:
+                manager.control(iter(('v', 'h', 'v', 'b', 'b')).__next__)
+            show.assert_any_call('Call Yes\nGrid No\nNexus Yes\nFreeDV No')
+            show.assert_any_call('YAC 001 2026-12-25 r1\nNexus 2026-12-25 r1')
+            self.assertTrue(any('Help for Decoder Verify' in call.args[0] for call in show.call_args_list))
+
+    def test_build_date_comes_from_build_tag(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.assertEqual(build_info.yac_version(root, '001'), '001')
+            (root / 'release.json').write_text('{"tag":"v001-2026-12-25-r2","published_at":"2026-12-26"}')
+            self.assertEqual(build_info.yac_version(root, '001'), '001 2026-12-25 r2')
+
+    def test_d_opens_freedv_from_decoders(self):
+        manager = DecoderManager(yac, ROOT, SimpleNamespace(), 'en')
+        keys = iter(('d',))
+        with patch('modules.decoder_control.freedv_audio.enabled', return_value=True), \
+             patch('modules.decoder_control.freedv_control.control') as freedv, \
+             patch('modules.chat_int.show_response'):
+            manager.control(keys.__next__)
+        self.assertIsNone(next(keys, None))
+        freedv.assert_called_once_with(manager, keys.__next__)
+
+    def test_command_trace_records_context_and_omits_unexpected_text(self):
+        keys = iter(('F', 'Up', '\r', 'private test string'))
+        with self.assertLogs('yac', level='DEBUG') as trace:
+            self.assertEqual(read_command(keys.__next__, 'Decoders'), 'f')
+            self.assertEqual(read_command(keys.__next__, 'FT8'), 'up')
+            self.assertEqual(read_command(keys.__next__, 'FT8'), '\r')
+            read_command(keys.__next__, 'FT8')
+        self.assertEqual(trace.output, ['DEBUG:yac:* Decoders: F', 'DEBUG:yac:* FT8: Up Arrow',
+                                        'DEBUG:yac:* FT8: Enter', 'DEBUG:yac:* FT8: Other key'])
+
     def test_sparse_cw_and_word_batches_append_without_newlines(self):
         from modules import chat_int
         manager = DecoderManager(yac, ROOT, SimpleNamespace(), 'en')

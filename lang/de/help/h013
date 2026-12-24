@@ -5,7 +5,11 @@ Für Hilfe zu einer Funktion öffnen Sie sie und drücken Sie h.
 a) Empfangsaudio einrichten
 c) CW-Decodierung
 f) FT8- und FT4-Decodierung (Windows, Linux, Mac)
+l) QSO-Log
+m) MSK144
 r) RTTY-Decodierung
+s) Stationsdaten
+v) Decoder-Einrichtung prüfen
 w) WSPR
 
 Hat das Funkgerät keinen eingebauten Decoder für die gewählte Betriebsart,

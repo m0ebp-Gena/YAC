@@ -2,14 +2,18 @@ Hilfe zur Audiogeräte-Auswahl
 
 Bei langer Hilfe blättert die Leertaste weiter. b schließt die Hilfe.
 
-Pfeil abwärts oder Komma wechselt zwischen Empfang, Wiedergabe und Sendepegel. Pfeil aufwärts oder Punkt geht rückwärts. Eingabe öffnet die Auswahl. r öffnet Empfang, p Wiedergabe und d den Sendepegel.
-b merkt die Gerätewahl vor und kehrt zum Audio-Setup zurück. b im Audio-Setup verwirft die Auswahl und kehrt zu den Decodern zurück.
+Die Audioeinrichtung bietet Funkgerät-Audio und Benutzer-Audio. Wählen Sie mit den Pfeiltasten und Enter oder drücken Sie A für Funkgerät-Audio und U für Benutzer-Audio.
+Funkgerät-Audio enthält Empfang, Wiedergabe und Ansteuerung. R, P und D öffnen sie auch direkt aus der Audioeinrichtung.
+O öffnet die Audioquelle in der Audioeinrichtung, sofern unterstützt.
+M öffnet das Mikrofon des Bedieners. L öffnet die Hörausgabe in Benutzer-Audio.
+Enter oder B merkt die Gerätewahl vor und geht zurück. B in Funkgerät-Audio oder Benutzer-Audio führt zur Audioeinrichtung.
+B in der Audioeinrichtung speichert alle Änderungen und führt zu den Decodern. Bei einem Speicherfehler bleibt die Auswahl in der Audioeinrichtung erhalten.
+In Benutzer-Audio nimmt T mit dem gewählten Mikrofon auf. P spielt den letzten Test ab.
 
 Wählen Sie den Aufnahmeeingang mit Ihrem Radioaudio. YAC verwendet die Gerätenamen des Systems, etwa USB Audio CODEC. Unter Windows mit der Registerkarte Aufnahme in den Soundeinstellungen vergleichen. USB im Namen beweist nicht, dass es das Funkgerät ist.
 
 Komma oder Pfeil nach unten wählt den vorherigen Eingang. Punkt oder Pfeil nach oben wählt den nächsten. An den Enden wird angehalten. c wechselt den Eingangskanal. Kanalnummern bedeuten nicht unbedingt Main und Sub. Browsen öffnet keinen Eingang und speichert nichts.
 
-Eingabe fragt in einer Geräteliste nach dem Speichern. Nach y prüft YAC die Geräte und speichert. n verwirft die Auswahl. Beide kehren zu den Decodern zurück. Bei einem Fehler bleibt die Liste geöffnet. h liest die Hilfe.
 
 v prüft den Kanal eine Sekunde und meldet den Pegel ohne Wiedergabe. Gleichmäßiges Signal empfangen und Werte vergleichen. Dies prüft Audio, nicht korrekte Dekodierung. Übersteuerung bedeutet zu lauten Eingang. Prüfen oder Speichern stoppt laufende Audio-CW-Aufnahme; mit c im Decodermenü neu starten.
 
@@ -20,6 +24,8 @@ Unter Linux und Mac enthält die Liste auch FT-Eingänge. Erkennt YAC denselben 
 Die Wiedergabeliste zeigt die FT8/FT4-Ausgabegeräte. Wählen Sie mit denselben Tasten das Gerät am Funkgerät.
 
 t in der Wiedergabeliste öffnet den Sendepegel für das angesagte Gerät. Vom Audio-Setup aus verwendet YAC das ausgewählte oder gespeicherte Wiedergabegerät. Ist es nicht verfügbar, wählen Sie eines in der Liste.
+
+X entfernt die Gerätezuordnung. Speichern Sie in der Audioeinrichtung.
 
 ***
 Ende der Hilfe

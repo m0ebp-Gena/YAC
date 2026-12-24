@@ -34,6 +34,8 @@ CALIBRATIONS: dict[str, Sequence[tuple[int, float]]] = {
     "0761": YAESU_FTDX10_CALIBRATION,
     "0840": YAESU_FTX1_CALIBRATION,
     "ic-705": ICOM_IC705_CALIBRATION,
+    # IC-7110 CI-V guide, p. 6. Interpolate only between Icom's stated points.
+    "ic-7110": ((0, -54), (120, 0), (241, 60)),
     # Both 7300 manuals specify the same S9/S9+60 raw endpoints.
     # Reuse the Icom curve as an approximation, pending hardware calibration.
     "ic-7300": ICOM_IC705_CALIBRATION,

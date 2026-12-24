@@ -1,14 +1,7 @@
-Hilfe zum Rufzeichen
+Namenshilfe
 
-Geben Sie Ihr Amateurfunkrufzeichen ein und drücken Sie Enter, um die Eingabe zu prüfen.
-YAC akzeptiert auch einen Namen oder einen Namen zusammen mit dem Rufzeichen. Die Eingabe darf höchstens 10 Zeichen einschließlich Leerzeichen enthalten.
-Für FT8 oder FT4 geben Sie nur Ihr Amateurfunkrufzeichen ein.
-
-h: bei Weiter Y/N? diese Hilfe erneut lesen, dann zurück zur Frage.
-n: ohne Speichern ein leeres Eingabefeld öffnen.
-y: angezeigte Eingabe speichern. Die Leertaste bestätigt nicht.
-
-Bei der Frage nach dem Maidenhead-Locator mit y den Locator hinzufügen oder mit n überspringen. Einen Locator mit vier oder sechs Zeichen eingeben, etwa IO83 oder IO83PS. Enter zeigt die Eingabe zur Prüfung. Bei der Bestätigung gelten dieselben Tasten y, n und h. Eine leere Eingabe überspringt diesen Schritt. Der Locator dient der Entfernungsberechnung für FT8 und FT4.
+Gib den Namen für die Begrüßung ein.
+Enter prüft die Eingabe. Y speichert. B bricht ab.
 
 ***
 Ende der Hilfe

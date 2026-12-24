@@ -4,6 +4,8 @@ import re
 
 from modules import verify_settings as settings, region_plan
 
+FREQUENCY_BLOCK_LABELS = {'frequency': 'l617', 'unverified': 'l618'}
+
 
 def tune(yac, root, radio, language, *, polls=120, interval=0.5):
     label = lambda token: settings._label(yac, root, language, token)
@@ -28,9 +30,10 @@ def tune(yac, root, radio, language, *, polls=120, interval=0.5):
     start = config.get('start', config.get('start_by_state', {}).get(current))
     if start is None:
         return label('l128')
-    if not region_plan.permits_transmission(yac, root, radio,
-                                           equipment_ranges=config.get('transmit_ranges_hz')):
-        return label('l356')
+    block = region_plan.transmission_block(yac, root, radio,
+                                          equipment_ranges=config.get('transmit_ranges_hz'))
+    if block:
+        return label(FREQUENCY_BLOCK_LABELS[block])
     immediate = config.get('immediate_query', False)
     if immediate:
         # Yaesu setters do not reply. Query in the same exchange to observe

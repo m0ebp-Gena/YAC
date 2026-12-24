@@ -1,6 +1,7 @@
 """Settings readback, model capabilities and keyboard integration checks."""
 import io
 import json
+import re
 import string
 import unittest
 from contextlib import redirect_stdout
@@ -46,6 +47,20 @@ class SettingsSerial(IcomSerial):
 
 
 class VerifySettingsTests(unittest.TestCase):
+    def test_profile_labels_exist_and_fit_in_all_languages(self):
+        languages = ('en', 'de', 'es', 'pl')
+        for profile in (ROOT / 'rad_cmds').rglob('*.json'):
+            for key in set(re.findall(r'\bl\d{3}\b', profile.read_text(encoding='utf-8-sig'))):
+                tokens = []
+                for language in languages:
+                    with self.subTest(profile=profile.name, key=key, language=language):
+                        label = yac._read_label(ROOT, language, key, '')
+                        self.assertTrue(label)
+                        parts = list(string.Formatter().parse(label))
+                        self.assertLessEqual(sum(len(literal) for literal, *_ in parts), 15)
+                        tokens.append({name for _, name, *_ in parts if name is not None})
+                self.assertTrue(all(fields == tokens[0] for fields in tokens))
+
     def test_demo_reports_live_values_and_cycles_all_settings(self):
         radio = create_dummy_radio()
         expected = 'ATT off, preamp off, Power 20 W, tuner internal, tuner off'

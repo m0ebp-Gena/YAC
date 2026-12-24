@@ -2,14 +2,18 @@ Ayuda para elegir dispositivos de audio
 
 En la ayuda larga, Espacio avanza una página y b cierra la ayuda.
 
-Flecha abajo o coma recorre Recepción, Reproducción y Nivel de TX. Flecha arriba o punto va al revés. Intro abre la opción. r abre Recepción, p Reproducción y d Nivel de TX.
-b en una lista deja la elección pendiente y vuelve a Ajustes de audio. b en Ajustes de audio descarta los cambios y vuelve a Decodificadores.
+La configuración ofrece Audio de radio y Audio personal. Usa las flechas e Intro, o pulsa A para Audio de radio y U para Audio personal.
+Audio de radio incluye recepción, reproducción y ajuste de nivel. R, P y D también los abren directamente desde la configuración.
+O abre la ruta de audio desde la configuración de audio si está disponible.
+M abre el micrófono del operador. L abre la salida de escucha en Audio personal.
+Intro o B deja pendiente el dispositivo elegido y vuelve atrás. B desde Audio de radio o Audio personal vuelve a la configuración de audio.
+B desde la configuración de audio guarda todos los cambios y vuelve a Decodificadores. Si falla el guardado, las selecciones quedan pendientes.
+En Audio personal, T graba con el micrófono elegido. P reproduce la última prueba.
 
 Elija la entrada de grabación que lleva el audio de la radio. YAC utiliza los nombres del sistema, como USB Audio CODEC. En Windows, compare con la pestaña Grabación de Sonido. USB en el nombre no demuestra que sea la radio.
 
 Coma o flecha abajo selecciona la entrada anterior. Punto o flecha arriba selecciona la siguiente. Se detienen en los extremos. c cambia el canal de entrada. Los números no significan necesariamente Main y Sub. Explorar no abre una entrada ni guarda cambios.
 
-Intro en una lista pregunta si quieres guardar. Con y, YAC comprueba y guarda. n descarta los cambios. Ambas teclas vuelven a Decodificadores. Si hay un error, la lista sigue abierta. h lee la ayuda.
 
 v comprueba el canal durante un segundo y anuncia su nivel sin reproducirlo. Reciba una señal constante y compare la lectura. Comprueba audio, no una decodificación correcta. La saturación indica una entrada demasiado alta. Comprobar o guardar detiene la captura CW por audio activa; reiníciela con c en el menú del decodificador.
 
@@ -20,6 +24,8 @@ En Linux y Mac, la lista también contiene entradas FT. Una elección guarda amb
 Reproducción muestra las salidas de FT8/FT4. Usa las mismas teclas para elegir el dispositivo conectado a la radio.
 
 t en Reproducción abre Nivel de TX para el dispositivo anunciado. Desde Ajustes de audio se usa el dispositivo seleccionado o guardado. Si no está disponible, elige uno en Reproducción.
+
+X borra la asignación del dispositivo. Guarda desde la configuración de audio.
 
 ***
 Fin de la ayuda

@@ -16,10 +16,11 @@ requests receive, verifies receive, restores the saved settings and then
 announces the result. A slow or disconnected serial link can delay the receive
 request; the 2.5-second window is not a hardware transmitter watchdog.
 
-The response is SWR approx followed by the ratio, or SWR at least followed by
-the top of the calibrated range. These are meter estimates, not an assessment
-of the antenna or a prediction of whether a tuner will match it. No antenna
-tuner cycle is requested, and tuner selection is preserved.
+The response gives an approximate SWR ratio or a lower bound at the top of
+the calibrated range. A displayed ratio of 1.5 or lower adds Good match
+when the reading is within range and meets the RF requirement. This describes
+the measured match at the test frequency. YAC preserves tuner selection and
+does not request a tuning cycle.
 
 No valid RF, absent/unstable meter readings or insufficient measurement power
 produce SWR unavailable. Invalid means the frequency or context cannot be used.

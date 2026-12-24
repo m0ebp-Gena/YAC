@@ -34,7 +34,7 @@ from pathlib import Path
 
 
 DEBUG_LOG = logging.getLogger("yac")
-from typing import Any, Callable
+from typing import Any
 
 
 # Start with the fastest common CAT rates. Modern radios such as the IC-705
@@ -46,7 +46,7 @@ CONTROLLER_ADDRESS = 0xE0
 # and A2 for the IC-9700; other entries provide sensible first guesses when
 # Windows identifies an Icom USB interface. A user-supplied civ_address is
 # always tried first.
-CIV_ADDRESSES = (0xA4, 0x7A, 0xA2, 0x94, 0xB6, 0x98, 0x88, 0x70, 0x5C, 0x58)
+CIV_ADDRESSES = (0xA4, 0x7A, 0xA2, 0x94, 0xB6, 0xBA, 0x98, 0x88, 0x70, 0x5C, 0x58)
 CAT_MODELS = {
     "0761": "Yaesu FTDX10",
     "0840": "Yaesu FTX-1",
@@ -57,6 +57,7 @@ CAT_MODELS = {
 }
 CI_V_MODELS = {
     "A4": "IC-705",
+    "BA": "IC-7110",
     "94": "IC-7300",
     "B6": "IC-7300MK2",
     "A2": "IC-9700",
@@ -303,16 +304,13 @@ def _is_paired_silabs(port: Any, ports: list[Any]) -> bool:
     )
 
 
-def _open_serial(
-    port_name: str, baudrate: int, serial_module: Any, *, ts2000_rts: bool = False
-) -> Any:
+def _open_serial(port_name: str, baudrate: int, serial_module: Any) -> Any:
     connection = serial_module.Serial(
         port=None,
         baudrate=baudrate,
         bytesize=serial_module.EIGHTBITS,
         parity=serial_module.PARITY_NONE,
-        stopbits=serial_module.STOPBITS_TWO if ts2000_rts and baudrate == 4800
-        else serial_module.STOPBITS_ONE,
+        stopbits=serial_module.STOPBITS_ONE,
         timeout=0.15,
         write_timeout=0.35,
         xonxoff=False,
@@ -321,13 +319,13 @@ def _open_serial(
     )
     # Set control-line states while closed, before assigning/opening the COM
     # handle. PySerial exposes these as properties, not constructor keywords.
-    connection.rts = ts2000_rts
+    connection.rts = False
     connection.dtr = False
     connection.port = port_name
     connection.open()
     # Apply the preferred idle values again after open in case the Windows
     # driver initialized either output line while creating the handle.
-    connection.rts = ts2000_rts
+    connection.rts = False
     connection.dtr = False
     time.sleep(0.08)
     return connection
@@ -380,36 +378,6 @@ def _cat_model_id(connection: Any) -> str:
         if re.fullmatch(rb"OM [A-Z-]{10}01;", options.strip()):
             return "kx2"
     return model_id
-
-
-def _read_ts2000_frequency(connection: Any) -> str | None:
-    """Confirm the model and tolerate an initial rejected read on the CAT link."""
-    connection.timeout = 0.30
-    time.sleep(0.25)
-
-    def read_reply(query: bytes) -> bytes:
-        connection.reset_input_buffer()
-        connection.write(query)
-        reply = connection.read(48)
-        DEBUG_LOG.debug("TS-2000 CAT port=%s baud=%s %r -> %r",
-                        connection.port, connection.baudrate, query, reply)
-        return reply
-
-    if not any(re.search(rb"(?:^|;)ID019;", read_reply(b"ID;")) for _ in range(3)):
-        return None
-    frequency = _valid_cat_frequency(read_reply(b"FA;"))
-    if frequency is not None:
-        return frequency
-    for _ in range(2):
-        match = re.search(rb"(?:^|;)IF([0-9]{11})[ ];?", read_reply(b"IF;"))
-        if match:
-            return _valid_cat_frequency(b"FA" + match[1] + b";")
-    # A second model reply confirms the CAT link even if operating state is
-    # temporarily unreadable. Leave frequency empty for the normal status read.
-    if re.search(rb"(?:^|;)ID019;", read_reply(b"ID;")):
-        return ""
-    return None
-    return None
 
 
 def _yaesu_main_mode(connection: Any, model_id: str) -> str:
@@ -547,7 +515,6 @@ class RadioConnection:
     usb_identity: str = ""
     port_details: dict[str, str | None] = field(default_factory=dict)
     is_dummy: bool = False
-    ts2000_rts: bool = False
 
     @property
     def manufacturer_key(self) -> str:
@@ -555,7 +522,7 @@ class RadioConnection:
         if self.protocol == "CI-V":
             return "xiegu" if self.model_id.casefold() == "g90" else "icom"
         if self.protocol == "CAT":
-            if self.model_id == "kx2":
+            if self.model_id.casefold() == "kx2":
                 return "elecraft"
             if self.model_id in YAESU_CAT_IDS:
                 return "yaesu"
@@ -585,11 +552,7 @@ class RadioConnection:
         return f"rad_cmds/{self.manufacturer_key}/{self.protocol_key}/common"
 
     def close(self) -> None:
-        try:
-            if self.ts2000_rts:
-                self.serial.rts = False
-        finally:
-            self.serial.close()
+        self.serial.close()
 
 
 def _probe_saved_profiles(
@@ -620,19 +583,21 @@ def _probe_saved_profiles(
         if port_info is None or baudrate <= 0 or protocol not in {"CAT", "CI-V"}:
             continue
         actual_port = str(getattr(port_info, "device", "") or "")
+        actual_usb = _usb_identity(port_info)
+        if any(radio.port.casefold() == actual_port.casefold()
+               or (actual_usb and radio.usb_identity == actual_usb) for radio in found):
+            # Reopening an active tty can change the baud rate or modem
+            # lines for the handle already in use, particularly on Linux.
+            DEBUG_LOG.debug("Skipping saved profile for active serial device port=%s model=%s",
+                            actual_port, model_id)
+            continue
         attempt_key = (actual_port.casefold(), str(baudrate), protocol, model_id.casefold())
         if attempt_key in attempted:
             continue
         attempted.add(attempt_key)
 
         try:
-            ts2000_rts = (
-                protocol == "CAT" and model_id == "019"
-                and profile.get(f"ts2000_rts_{_platform_name()}") == "yes"
-                and bool(usb_identity) and _usb_identity(port_info) == usb_identity
-            )
-            connection = (_open_serial(actual_port, baudrate, serial_module, ts2000_rts=True)
-                          if ts2000_rts else _open_serial(actual_port, baudrate, serial_module))
+            connection = _open_serial(actual_port, baudrate, serial_module)
         except Exception as error:
             DEBUG_LOG.warning(
                 "Could not open saved radio port=%s baud=%s protocol=%s: %s",
@@ -643,12 +608,12 @@ def _probe_saved_profiles(
         try:
             if protocol == "CAT":
                 # Query ID at the saved rate before asking for other state.
-                actual_model_id = "019" if ts2000_rts else _cat_model_id(connection)
+                actual_model_id = _cat_model_id(connection)
                 if not actual_model_id or actual_model_id.casefold() != model_id.casefold():
                     connection.close()
                     continue
-                frequency = (_read_ts2000_frequency(connection) if ts2000_rts else
-                             _valid_cat_frequency(_exchange(connection, b"FA;", b";", 48)))
+                response = _exchange(connection, b"FA;", b";", 48)
+                frequency = _valid_cat_frequency(response)
                 if frequency is None:
                     connection.close()
                     continue
@@ -660,7 +625,6 @@ def _probe_saved_profiles(
                     frequency_digits=frequency, mode_code=mode_code,
                     usb_identity=_usb_identity(port_info),
                     port_details=_port_details(port_info),
-                    ts2000_rts=ts2000_rts,
                 ))
                 continue
 
@@ -807,38 +771,6 @@ def _identify_id020(radio):
         DEBUG_LOG.info('Confirmed %s firmware=%s', radio.model_name, radio.qmx_firmware)
 
 
-def _probe_ts2000(port_info: Any, serial_module: Any) -> RadioConnection | None:
-    port_name = port_info.device
-    for baudrate in (9600, 57600, 38400, 19200, 4800):
-        DEBUG_LOG.debug("TS-2000 retry port=%s baud=%s RTS=on", port_name, baudrate)
-        connection = None
-        matched = False
-        try:
-            connection = _open_serial(port_name, baudrate, serial_module, ts2000_rts=True)
-            frequency = _read_ts2000_frequency(connection)
-            if frequency is None:
-                continue
-            radio = RadioConnection(
-                serial=connection, port=port_name, baudrate=baudrate,
-                protocol="CAT", model_id="019", model_name=_cat_model_name("019", port_info),
-                frequency_digits=frequency, usb_identity=_usb_identity(port_info),
-                port_details=_port_details(port_info), ts2000_rts=True,
-            )
-            matched = True
-            return radio
-        except Exception:
-            DEBUG_LOG.exception("TS-2000 retry failed port=%s baud=%s", port_name, baudrate)
-        finally:
-            if connection is not None and not matched:
-                try:
-                    connection.rts = False
-                except OSError:
-                    DEBUG_LOG.exception("Could not release RTS on %s", port_name)
-                finally:
-                    connection.close()
-    return None
-
-
 def find_radios(
     ini_path: Path | None = None,
     *,
@@ -846,7 +778,6 @@ def find_radios(
     baud_hint: int | None = None,
     civ_address: int | None = None,
     save_to_ini: bool = True,
-    choose_ts2000_port: Callable[[list[str]], str | None] | None = None,
 ) -> list[RadioConnection]:
     """Find all responding radios and return their open serial connections.
 
@@ -938,7 +869,7 @@ def find_radios(
                     description = _port_text(port_info)
                     explicit_model = next(
                         (
-                            model for model in ("IC-7300MK2", "IC-705", "IC-7300", "IC-9700", "IC-7600", "IC-7610", "IC-7100")
+                            model for model in ("IC-7300MK2", "IC-705", "IC-7110", "IC-7300", "IC-9700", "IC-7600", "IC-7610", "IC-7100")
                             if model.casefold() in description
                         ),
                         "",
@@ -995,13 +926,6 @@ def find_radios(
             connection.close()
         except Exception:
             pass
-    if not found_radios and ports and choose_ts2000_port is not None:
-        available = {port.device: port for port in ports if getattr(port, "device", "")}
-        selected = choose_ts2000_port(list(available)) if available else None
-        if selected in available:
-            found = _probe_ts2000(available[selected], serial)
-            if found is not None:
-                found_radios.append(found)
     for found in found_radios:
         _identify_id020(found)
     if save_to_ini:
@@ -1111,8 +1035,6 @@ def _save_connection(ini_path: Path, radio: RadioConnection, port_info: Any) -> 
         updates["civ_address"] = f"0x{radio.civ_address:02X}"
     if radio.usb_identity:
         updates["usb_identity"] = radio.usb_identity
-    if radio.model_id == "019":
-        updates[f"ts2000_rts_{_platform_name()}"] = "yes" if radio.ts2000_rts else "no"
 
     start = end = None
     in_target = False

@@ -4,7 +4,7 @@ import re
 from modules import ts2000_control
 
 
-def report(yac, root, radio, language, *, side=None, mode=None):
+def report(yac, root, radio, language, *, side=None, mode=None, compact=False):
     label = lambda token: yac._read_label(root, language, token, '')
     mode = yac._current_mode(radio) if mode is None else mode
     if mode is None:
@@ -27,6 +27,8 @@ def report(yac, root, radio, language, *, side=None, mode=None):
         return f'CTCSS {value} Hz {label(target)}'
 
     def dcs(value, tx, rx=None):
+        if compact and (rx is None or tx == rx):
+            return f'DCS {value}{"I" if tx else "N"}'
         if rx is None:
             return f'DCS {"I" if tx else "N"} {value} {label("l102")}'
         if tx == rx:

@@ -3,8 +3,10 @@ Drive Set help
 Charlie) Change drive. Full stop or Up Arrow increases it. Comma or Down Arrow decreases it.
 Tango) Transmit for up to 2.5 seconds. X-ray stops it early.
 Victor) Repeat the last result.
-Enter) Ask whether to save. Yankee saves and returns to Decoders. November returns to Decoders without saving.
-Bravo) Go back.
+Enter or B keeps the drive adjustment when opened from Audio Setup. B from Audio Setup saves the changes.
+If a decoder takes you directly to Drive Set, Enter opens the save question and B cancels.
+
+If RIT or XIT blocks the test, Y turns it off. N or B keeps it. Start the test again when ready.
 
 ***
 End of help

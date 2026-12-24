@@ -2,7 +2,8 @@ Ayuda de FT8 y FT4
 
 Recepción
 
-Instala el paquete Nexus con s u. Guarda los dispositivos de recepción y reproducción con d a.
+Instala Nexus con s u. YAC abre los ajustes de audio pendientes.
+Si falta el nivel, ajústalo y guárdalo. Luego pulsa k / r de nuevo.
 
 Al abrir, YAC sintoniza la frecuencia predefinida de la banda y empieza a decodificar.
 Si no hay una frecuencia predefinida, pulsa e para sintonizar y s para empezar.
@@ -16,7 +17,7 @@ e) Introducir una frecuencia personalizada en MHz.
 s) Iniciar o detener la decodificación.
 f) Filtrar resultados.
 c) Borrar resultados.
-v) Leer el último resultado breve.
+j) Ir a Estaciones CQ. Intro elige la estación para su próximo CQ.
 Coma / flecha abajo) Resultado breve anterior.
 Punto / flecha arriba) Resultado breve siguiente.
 t) Leer el resultado completo sin cambiar de posición.

@@ -115,7 +115,13 @@ class Delay(Settings):
             return self.spec['values'][target]
         current = self.read()
         choices = self.spec['choices']
-        index = max(0, min(len(choices) - 1, choices.index(current) + direction))
+        if current not in choices and int(current) > int(choices[-1]):
+            if direction > 0:
+                return current
+            current_index = len(choices)
+        else:
+            current_index = choices.index(current)
+        index = max(0, min(len(choices) - 1, current_index + direction))
         target = choices[index]
         if target != current:
             value = (self.spec['write_values'][target] if self.spec.get('write_values') else

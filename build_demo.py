@@ -19,10 +19,16 @@ parser.add_argument("--dist-dir", default="builds/.work/demo-dist", help="Stagin
 parser.add_argument('--stage-only', action='store_true', help='Build and verify without publishing release artifacts')
 parser.add_argument('--revision', type=int, default=0, help='Same-day release revision')
 parser.add_argument('--tag', help='GitHub release tag to record in the package')
+parser.add_argument('--private-for', help='Tester initials for a private staged build')
+parser.add_argument('--release-candidate', type=int, help='Number for a staged release candidate')
 parser.add_argument('--isolated-env', action='store_true', help='Use this interpreter environment without the shared build dependencies')
 args = parser.parse_args()
 if args.revision < 0:
     parser.error('revision must be nonnegative')
+if args.private_for and (not args.stage_only or not re.fullmatch(r'[A-Z]{1,4}', args.private_for)):
+    parser.error('--private-for needs one to four uppercase initials and --stage-only')
+if args.release_candidate is not None and (not args.stage_only or args.release_candidate < 1):
+    parser.error('--release-candidate needs a positive number and --stage-only')
 release_suffix = '-r' + str(args.revision) if args.revision else ''
 date.fromisoformat(args.date)
 staging = (root / args.dist_dir).resolve()
@@ -65,8 +71,13 @@ if release_details.is_file():
     shutil.copyfile(release_details, destination / 'doc' / release_details.name)
 copy_documents(root, destination, 'win')
 (destination / "yac.ini").write_text("[yac]\nplatform=\nlang=\ncall=\nft_grid=\ndebug=true\n", encoding="utf-8")
-(destination / 'release.json').write_text(json.dumps({'tag': args.tag or 'v001-' + args.date + release_suffix,
-                                                    'published_at': args.date + 'T00:00:00Z'}))
+metadata = {'tag': args.tag or 'v001-' + args.date + release_suffix,
+            'published_at': args.date + 'T00:00:00Z'}
+if args.private_for:
+    metadata['private_for'] = args.private_for
+if args.release_candidate is not None:
+    metadata['release_candidate'] = args.release_candidate
+(destination / 'release.json').write_text(json.dumps(metadata), encoding='utf-8')
 guides = {
     "yac.ini.example": "yac.ini.example",
     "error-codes.txt": "error-codes.txt",
@@ -83,5 +94,7 @@ if version_match is None:
 version = re.sub(r"[^A-Za-z0-9]+", "-", version_match.group(1)).strip("-")
 (destination / "YAC.exe").replace(destination / ("YAC-" + version + ".exe"))
 subprocess.run([sys.executable, str(root / "package_demo.py"), "--date", args.date,
-                "--source", str(destination), "--revision", str(args.revision), *(['--stage-only'] if args.stage_only else ['--include-demo'])], cwd=root, check=True)
+                "--source", str(destination), "--revision", str(args.revision),
+                *(['--release-candidate', str(args.release_candidate)] if args.release_candidate else []),
+                *(['--stage-only'] if args.stage_only else ['--include-demo'])], cwd=root, check=True)
 

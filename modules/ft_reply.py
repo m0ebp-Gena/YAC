@@ -4,17 +4,105 @@ import json
 import logging
 import math
 from pathlib import Path
+import re
 import socket
 import time
 
 from modules import (chat_int, ft_country, ft_decode_filter, hints, mic_gain,
                      nexus_ft8, region_plan, split_control, swr_radio)
+from modules.update_lock import application_lock
 
 LOG = logging.getLogger('yac')
 MODELS = {'0761': 1042, '0800': 1049, '0840': 1051, 'ic-705': 3085,
           'ic-7300': 3073, 'ic-7300mk2': 3094, 'ic-7600': 3063, 'ic-7610': 3078, 'ic-9700': 3081}
 ICOM_ADDRESSES = {'ic-705': 0xA4, 'ic-7300': 0x94, 'ic-7300mk2': 0xB6,
                   'ic-7600': 0x7A, 'ic-7610': 0x98, 'ic-9700': 0xA2}
+
+
+CLOCK_MAX_AGE = 600
+CLOCK_MAX_OFFSET_MS = 1000
+IC7110_NATIVE_MODEL = 0x594143BA
+
+
+def transmit_model(radio, settings):
+    model_id = radio.model_id.casefold()
+    if (model_id == 'ic-7110' and nexus_ft8.sys.platform == 'win32'
+            and radio.protocol == 'CI-V'
+            and settings.get('ft_native_civ_test', '').casefold() == 'true'
+            and settings.get('ft_ic7110_bench_tx', '').casefold() == 'true'):
+        return IC7110_NATIVE_MODEL
+    return MODELS.get(model_id)
+
+
+def verify_civ_transmit_target(app, radio):
+    if radio.protocol != 'CI-V':
+        return
+    model_id = radio.model_id.casefold()
+    ic7110 = model_id == 'ic-7110'
+    if radio.civ_address != (0xBA if ic7110 else ICOM_ADDRESSES.get(model_id)):
+        raise ValueError('Non-default CI-V address')
+    if ic7110 and app._icom_active_vfo(radio) != 0:
+        raise ValueError('IC-7110 bench transmit requires Main')
+
+
+def native_civ_for_transmit(radio, settings, engine):
+    enabled = (nexus_ft8.sys.platform == 'win32'
+               and radio.protocol == 'CI-V'
+               and radio.model_id.casefold() in {'ic-705', 'ic-7110', 'ic-7300', 'ic-7610', 'ic-9700'}
+               and settings.get('ft_native_civ_test', '').casefold() == 'true')
+    if enabled and not nexus_ft8.supports_native_civ(engine):
+        raise ValueError('Nexus does not support the native CI-V test')
+    return enabled
+
+
+def clock_readiness(manager, station, now, utc):
+    """Bridge a missing Nexus measurement with a recent session sample."""
+    offset = station.get('clockOffsetMs')
+    gross = station.get('clockGrossMs')
+    if any(type(value) is int and abs(value) > CLOCK_MAX_OFFSET_MS for value in (offset, gross)):
+        manager.ft_clock_sample = None
+        return None, 'm059'
+    if station.get('clockRepairTxHeld') is True:
+        manager.ft_clock_sample = None
+        return None, 'm060'
+    age = station.get('clockAgeSecs')
+    if type(offset) is int and age is None:
+        return offset, None
+    if type(offset) is int and 0 <= age < CLOCK_MAX_AGE:
+        manager.ft_clock_sample = (offset, now - age, utc - age)
+        return offset, None
+    if manager.ft_clock_sample is not None:
+        cached_offset, checked, checked_utc = manager.ft_clock_sample
+        elapsed = now - checked
+        if 0 <= elapsed < CLOCK_MAX_AGE and abs(utc - checked_utc - elapsed) <= 0.25:
+            return cached_offset, None
+        manager.ft_clock_sample = None
+    return None, None
+
+
+def reopen_after_nexus(watch, radio, timeout=8):
+    """Give Windows a bounded interval to release the original CAT port."""
+    started = time.monotonic()
+    attempts = 0
+    while True:
+        attempts += 1
+        if watch.reconnect(radio):
+            LOG.debug('CAT hand-back port=%s attempts=%d elapsed=%.3fs',
+                      radio.port, attempts, time.monotonic() - started)
+            return True
+        remaining = timeout - (time.monotonic() - started)
+        if remaining <= 0:
+            LOG.warning('CAT hand-back timed out port=%s attempts=%d', radio.port, attempts)
+            return False
+        time.sleep(min(0.5, remaining))
+
+
+def log_clock_diagnostic(mode, station):
+    LOG.debug('%s Nexus clock diagnostic: offset_ms=%r gross_ms=%r age_secs=%r '
+              'agreeing_servers=%r tx_held=%r note=%r',
+              mode, station.get('clockOffsetMs'), station.get('clockGrossMs'),
+              station.get('clockAgeSecs'), station.get('clockServers'),
+              station.get('clockRepairTxHeld'), station.get('clockOwnerNote'))
 
 
 def log_cq_timing(mode, period, attempt, event, **details):
@@ -62,7 +150,16 @@ def log_directory():
     return (folder if folder.is_dir() else Path.home()) / 'YAC' / 'Logs'
 
 
+def contact_log_lock(folder):
+    return application_lock(folder, exclusive=True, filename='.contacts.lock')
+
+
 def flush_pending(folder):
+    with contact_log_lock(folder):
+        _flush_pending(folder)
+
+
+def _flush_pending(folder):
     log = folder / 'YAC.adi'
     marker = folder / '.log-created'
     if marker.exists() and not log.is_file():
@@ -91,11 +188,12 @@ def save_contact(folder, fields):
     from os import fsync
     record = ''.join(f'<{key}:{len(str(value))}>{value}' for key, value in fields.items()
                      if value is not None and value != '') + '<EOR>\n'
-    with (folder / 'pending.adi').open('a', encoding='ascii', newline='\n') as stream:
-        stream.write(record)
-        stream.flush()
-        fsync(stream.fileno())
-    flush_pending(folder)
+    with contact_log_lock(folder):
+        with (folder / 'pending.adi').open('a', encoding='ascii', newline='\n') as stream:
+            stream.write(record)
+            stream.flush()
+            fsync(stream.fileno())
+        _flush_pending(folder)
 
 
 def eligible(manager, message, operator):
@@ -125,6 +223,38 @@ def base_call(value):
     parts = value.upper().strip('<>').split('/')
     return next((part for part in reversed(parts) if ft_decode_filter.CALL.fullmatch(part)),
                 value.upper().strip('<>'))
+
+
+def worked_calls(folder, band=None):
+    """Read complete, length-tagged records from YAC's contact log and pending log."""
+    field_tag = re.compile(r'<([A-Z0-9_]+):([0-9]{1,7})(?::[A-Z])?>', re.IGNORECASE)
+    calls = set()
+    for filename in ('YAC.adi', 'pending.adi'):
+        path = folder / filename
+        try:
+            data = path.read_text(encoding='ascii')
+        except FileNotFoundError:
+            if filename == 'YAC.adi' and (folder / '.log-created').exists():
+                raise
+            continue
+        for line in data.splitlines():
+            record = line.strip()
+            if not record:
+                continue
+            end = len(record) - 5
+            fields = {}
+            offset = 0
+            while offset < end:
+                field = field_tag.match(record, offset, end)
+                if field is None:
+                    raise ValueError('Invalid worked contact record')
+                offset = field.end() + int(field[2])
+                fields[field[1].upper()] = record[field.end():offset].upper()
+            if offset != end or record[end:].upper() != '<EOR>' or not fields.get('CALL'):
+                raise ValueError('Incomplete worked contact record')
+            if band is None or fields.get('BAND') == band:
+                calls.add(base_call(fields['CALL']))
+    return calls
 
 
 def directed_answer(message, station, operator):
@@ -157,7 +287,9 @@ def cq_answer(message, operator):
     return None
 
 
-def run(manager, read_key, *, calling_cq=False):
+def run(manager, read_key, *, calling_cq=False, target_call=None):
+    from modules import audio_routing
+
     app, root, radio, language = manager.yac, manager.root, manager.radio, manager.language
 
     def say(key, **values):
@@ -168,14 +300,13 @@ def run(manager, read_key, *, calling_cq=False):
         say('m055')
         return
     watch = radio._yac_connection_watch
-    model_id = radio.model_id.casefold()
-    model = MODELS.get(model_id)
+    settings = app._read_settings(root / 'yac.ini')
+    model = transmit_model(radio, settings)
     if not model or watch.lost or radio.is_dummy:
         LOG.debug('FT transmit unavailable: model=%s connection_lost=%s demo=%s',
                   radio.model_id, watch.lost, radio.is_dummy)
         say('m057')
         return
-    settings = app._read_settings(root / 'yac.ini')
     output = settings.get('ft_audio_output')
     if not output or settings.get('ft_test_drive_device') != output:
         say('m056')
@@ -184,10 +315,11 @@ def run(manager, read_key, *, calling_cq=False):
         drive = int(settings['ft_test_drive'])
         if not 1 <= drive <= 100:
             raise ValueError('Invalid playback drive')
-        if nexus_ft8.sys.platform == 'win32' and not (current.engine.parent / 'hamlib/rigctld.exe').is_file():
+        native_civ = native_civ_for_transmit(radio, settings, current.engine)
+        if (nexus_ft8.sys.platform == 'win32' and not native_civ
+                and not (current.engine.parent / 'hamlib/rigctld.exe').is_file()):
             raise ValueError('Hamlib is missing beside the engine')
-        if radio.protocol == 'CI-V' and radio.civ_address != ICOM_ADDRESSES[model_id]:
-            raise ValueError('Non-default CI-V address')
+        verify_civ_transmit_target(app, radio)
         region = region_plan.selected(settings)
         hz = region_plan.transmit_frequency(app, root, radio)
         if (hz is None or not all(region_plan.contains(root, region, hz + delta)
@@ -207,11 +339,28 @@ def run(manager, read_key, *, calling_cq=False):
             pass
         try:
             flush_pending(folder)
-        except OSError:
+        except (OSError, RuntimeError):
             LOG.warning('FT log pending contacts will be retained', exc_info=True)
     except (OSError, RuntimeError, KeyError, ValueError, TypeError):
         LOG.exception('FT reply preparation failed')
         say('m057')
+        return
+
+    band = next((value for low, high, _, value in app.AMATEUR_BANDS
+                 if low <= hz / 1_000_000 <= high), None)
+    worked = set()
+    worked_filter = settings.get('ft_worked_filter')
+    if worked_filter in ('all', 'band'):
+        try:
+            if worked_filter == 'band' and band is None:
+                raise ValueError('No band for worked contact filter')
+            worked = worked_calls(folder, band if worked_filter == 'band' else None)
+        except (OSError, ValueError):
+            LOG.exception('FT worked contact filter could not read the log')
+            say('m177')
+            return
+    if target_call and base_call(target_call) in worked:
+        say('m197', call=target_call)
         return
 
     with socket.socket() as candidate:
@@ -239,19 +388,26 @@ def run(manager, read_key, *, calling_cq=False):
             match = cq_answer(message, current.callsign) if cq_listen_until is not None else None
         else:
             match = eligible(manager, message, current.callsign)
-        if match and len(candidates) < 32:
+        if (match and (target_call is None or match[0] == target_call)
+                and base_call(match[0]) not in worked and len(candidates) < 32):
             candidates.append((message, line, *match))
 
     engine = nexus_ft8.NexusReceive(
         decoded, current.engine, current.input_device, output, current.callsign,
         current.grid, current.mode, input_channel=current.input_channel, radio_args=args,
+        native_civ=native_civ,
     )
     port_released = False
     back = False
     outcome = 'm057'
     outcome_values = {}
     period = 7.5 if current.mode == 'FT4' else 15
+    route = None
     try:
+        if audio_routing.supported(radio):
+            route = audio_routing.Routing(rig, audio_routing.COMMANDS[mode], root, language)
+            if not route.prepare(read_key):
+                return
         manager.stop()
         watch.serial_handed_off = True
         port_released = True
@@ -267,7 +423,7 @@ def run(manager, read_key, *, calling_cq=False):
         ready_deadline = time.monotonic() + 30
         contact_deadline = None
         ready = False
-        announced_power = False
+        reported_cached_clock = False
         fields = None
         answered = False
         listen_until = None
@@ -276,7 +432,7 @@ def run(manager, read_key, *, calling_cq=False):
         def tick():
             nonlocal next_poll, call, ready, contact_deadline, fields, answered, listen_until
             nonlocal cq_count, cq_started, cq_deadline, cq_listen_until
-            nonlocal announced_power
+            nonlocal reported_cached_clock
             now = time.monotonic()
             if now < next_poll:
                 return
@@ -284,28 +440,37 @@ def run(manager, read_key, *, calling_cq=False):
             status = json.loads(engine.command('SNAPSHOT'))
             station = status['radio']
             if station.get('transmitting') is True:
-                if not announced_power:
-                    announced_power = announce_tx_power(manager, station)
-            else:
-                announced_power = False
-            offset = station.get('clockOffsetMs')
+                LOG.debug('%s Nexus transmit power estimate watts=%r', current.mode, station.get('txPoW'))
+            offset, clock_error = clock_readiness(manager, station, now, time.time())
             radio_ready = (station.get('catOk') is True and station.get('txAllowed') is True
                            and round(station['dialMhz'] * 1_000_000) == hz)
-            if radio_ready and isinstance(offset, int) and abs(offset) > 1000:
-                raise Finished('m059')
-            if not radio_ready or not isinstance(offset, int):
+            if clock_error == 'm059' or (radio_ready and clock_error and (ready or now >= ready_deadline)):
+                log_clock_diagnostic(current.mode, station)
+                raise Finished(clock_error)
+            if not radio_ready or offset is None:
                 if ready or now >= ready_deadline:
+                    if offset is None:
+                        log_clock_diagnostic(current.mode, station)
                     if calling_cq:
                         log_cq_timing(current.mode, period, cq_count or 1, 'readiness failed',
                                       cat_ok=station.get('catOk'), tx_allowed=station.get('txAllowed'),
                                       dial_mhz=station.get('dialMhz'), expected_hz=hz, clock_ms=offset,
                                       slot_refused=station.get('slotKeyRefused'))
-                    raise Finished('m060' if radio_ready else 'm057')
+                    unreachable = str(station.get('clockOwnerNote', '')).startswith('no time server reachable')
+                    raise Finished(('m195' if unreachable else 'm060') if radio_ready else 'm057')
                 return
+            if station.get('clockOffsetMs') is None and not reported_cached_clock:
+                LOG.debug('%s using a recent clock check from this YAC session', current.mode)
+                reported_cached_clock = True
             if not ready:
                 ready = True
+                if native_civ:
+                    LOG.info('FT CAT backend: Nexus native CI-V model=%s port=%s status=%s',
+                             radio.model_id, radio.port, station.get('catDetail'))
                 if calling_cq:
                     log_cq_timing(current.mode, period, 1, 'radio and clock ready', clock_ms=offset)
+                elif target_call:
+                    say('m196', call=target_call)
                 else:
                     say('m061')
             if calling_cq and call is None and cq_count:
@@ -328,8 +493,6 @@ def run(manager, read_key, *, calling_cq=False):
                 if engine.command('REPLY ' + reply).strip() != b'OK':
                     raise RuntimeError('Nexus refused the CQ reply')
                 when = datetime.now(timezone.utc)
-                band = next((value for low, high, _, value in app.AMATEUR_BANDS
-                             if low <= hz / 1_000_000 <= high), None)
                 fields = {'CALL': call, 'QSO_DATE': when.strftime('%Y%m%d'),
                           'TIME_ON': when.strftime('%H%M%S'), 'BAND': band,
                           'FREQ': f'{hz / 1_000_000:.6f}',
@@ -348,15 +511,19 @@ def run(manager, read_key, *, calling_cq=False):
                     if not cq_count or (cq_listen_until is not None and now >= cq_listen_until):
                         if station.get('transmitting') is not False:
                             raise RuntimeError('Radio is not in receive for CQ')
-                        tx_even = station.get('txEven')
-                        if not isinstance(tx_even, bool):
-                            raise RuntimeError('Nexus did not report the CQ transmit cycle')
-                        if not cq_can_queue(time.time(), period, tx_even):
-                            return
-                        log_cq_timing(current.mode, period, cq_count + 1, 'requesting CALL_CQ')
-                        reply = engine.command('CALL_CQ').strip()
-                        log_cq_timing(current.mode, period, cq_count + 1, 'CALL_CQ response', reply=reply)
-                        if reply != b'OK':
+                        use_next_slot = not cq_count and status.get('yacNextCqSlot') is True
+                        command = 'CALL_CQ_NEXT' if use_next_slot else 'CALL_CQ'
+                        if not use_next_slot:
+                            tx_even = station.get('txEven')
+                            if not isinstance(tx_even, bool):
+                                raise RuntimeError('Nexus did not report the CQ transmit cycle')
+                            if not cq_can_queue(time.time(), period, tx_even):
+                                return
+                        log_cq_timing(current.mode, period, cq_count + 1, f'requesting {command}')
+                        reply = engine.command(command).strip()
+                        log_cq_timing(current.mode, period, cq_count + 1, f'{command} response', reply=reply)
+                        accepted = re.fullmatch(rb'OK [0-9]+', reply) if use_next_slot else reply == b'OK'
+                        if not accepted:
                             raise RuntimeError('Nexus refused Call CQ')
                         cq_count += 1
                         cq_started = False
@@ -399,10 +566,11 @@ def run(manager, read_key, *, calling_cq=False):
                 fields['RST_RCVD'] = f"{qso['rxReport']:+03d}"
                 try:
                     save_contact(folder, fields)
-                except OSError:
+                except (OSError, RuntimeError):
                     LOG.exception('FT QSO save failed: %r', fields)
                     raise Finished('m064')
-                raise Finished('m063')
+                raise Finished('m063', call=fields['CALL'], sent=fields['RST_SENT'],
+                               received=fields['RST_RCVD'])
             if qso.get('stalled') or qso.get('watchdogStopped') or now >= contact_deadline:
                 raise Finished('m067')
 
@@ -420,6 +588,8 @@ def run(manager, read_key, *, calling_cq=False):
         LOG.exception('FT contact failed')
     finally:
         if port_released:
+            LOG.debug('Stopping Nexus for CAT hand-back port=%s pid=%s',
+                      radio.port, getattr(engine.process, 'pid', None))
             try:
                 if engine.control_port is not None:
                     try:
@@ -435,17 +605,26 @@ def run(manager, read_key, *, calling_cq=False):
                     LOG.exception('Closing the FT contact engine failed')
                 finally:
                     watch.serial_handed_off = False
+            reopened = False
             try:
-                if not watch.reconnect(radio):
+                reopened = reopen_after_nexus(watch, radio)
+                if not reopened:
                     raise OSError('Could not reopen original radio')
                 if mic_gain.tx_state(app, radio, {'family': rig.family}) is not False:
                     raise OSError('Receive not confirmed')
             except (OSError, ValueError, RuntimeError):
                 LOG.exception('Could not restore YAC radio control')
                 watch.report_error()
-                say('m042')
+                if reopened:
+                    say('m042')
+                else:
+                    chat_int.show_response(manager.label('l592'))
             else:
+                if route is not None:
+                    route.restore()
                 manager.start('f', clear=False)
+        elif route is not None:
+            route.restore()
     say(outcome, **outcome_values)
     if back:
         chat_int.show_response(manager.label('l491'))

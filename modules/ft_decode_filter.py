@@ -24,15 +24,21 @@ def grid_center(locator):
     return radians(lat), radians(lon)
 
 
-def message_distance(message, origin):
+def message_locator(message):
     words = message.upper().split()
-    if origin is None or len(words) < 3 or words[-1] == 'RR73':
+    if len(words) < 3 or words[-1] == 'RR73':
         return None
     # In an acknowledged grid exchange, the R precedes the locator.
     sender = words[-3 if words[-2] == 'R' else -2].strip('<>')
     if sender != '...' and not CALL.fullmatch(sender):
         return None
-    destination = grid_center(words[-1])
+    return words[-1] if GRID.fullmatch(words[-1]) else None
+
+
+def message_distance(message, origin):
+    if origin is None or (locator := message_locator(message)) is None:
+        return None
+    destination = grid_center(locator)
     if destination is None:
         return None
     lat, lon = origin

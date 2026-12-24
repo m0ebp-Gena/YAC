@@ -3,6 +3,7 @@
 import re
 
 from modules.ft_decode_filter import CALL, GRID
+from modules.iaru_regions import position_region
 
 
 class Countries:
@@ -10,6 +11,7 @@ class Countries:
         self.prefixes = {}
         self.exact = {}
         self.entities = set()
+        self.regions = {}
         lines = path.read_text(encoding='utf-8').splitlines() if path is not None else ()
         for line in lines:
             if not line.strip():
@@ -18,6 +20,16 @@ class Countries:
                 fields = line.split(':')
                 entity = (fields[-2].strip().lstrip('*'), fields[0].strip())
                 self.entities.add(entity)
+                try:
+                    # CTY.DAT longitudes are positive west of Greenwich.
+                    region = position_region(float(fields[4]), -float(fields[5]))
+                except (IndexError, ValueError):
+                    continue
+                if entity[0] in {'4J', '4L', 'EK', 'EX', 'EY', 'EZ', 'JT', 'TA', 'UA', 'UA2', 'UA9', 'UK', 'UN'}:
+                    region = 1
+                elif entity[0] == 'EP':
+                    region = 3
+                self.regions[entity] = region
                 continue
             for entry in re.split('[,;]', line.strip()):
                 key = re.split(r'[(\[<{~]', entry, maxsplit=1)[0].strip().upper()

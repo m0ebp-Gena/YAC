@@ -38,6 +38,7 @@ class DummySerial:
         self.mic_gain = 50
         self.agc = '6'
         self.processor_on = False
+        self.processor_codes = ('0', '1')
         self.processor_level = 25
         self.tuner = "000"
         self.tuner_selection = "0"
@@ -219,9 +220,9 @@ class DummySerial:
                 self.attenuator = command[-1]
                 reply = command
             elif command == "PR0":
-                reply = 'PR0' + ('2' if self.processor_on else '1')
-            elif command in {'PR01', 'PR02'}:
-                self.processor_on = command[-1] == '2'
+                reply = 'PR0' + self.processor_codes[int(self.processor_on)]
+            elif command.startswith('PR0') and command[3:] in self.processor_codes:
+                self.processor_on = command[3:] == self.processor_codes[1]
                 reply = command
             elif command == "PL":
                 reply = f'PL{self.processor_level:03d}'

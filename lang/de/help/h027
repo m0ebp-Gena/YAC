@@ -3,12 +3,12 @@ Hilfe: YAC-Updates
 YAC aktualisieren
 Eine Internetverbindung ist erforderlich. YAC sucht auf GitHub nach der neuesten Version. Wenn eine neuere Version verfügbar ist, können Sie die Versionshinweise lesen und entscheiden, ob Sie sie herunterladen und installieren möchten. Wenn Sie bereits die neueste Version haben, meldet YAC Kein Update und kehrt zur Hauptebene zurück.
 
-Wer dem YAC-Update zustimmt, aktualisiert damit auch ein bereits installiertes Nexus-Paket, sobald eine neue Version verfügbar ist. Nexus bleibt optional. YAC fragt vor der ersten Installation und vor einem separaten Nexus-Update.
-
 Kein Internet: GitHub nicht erreichbar; zurück zur Hauptebene.
 Kein Update: keine neuere Version; zurück zur Hauptebene.
 Suche: Aktualisierung wird gesucht.
 Update gefunden: fragt Hinweise Y/N?. Nach Lesen oder Überspringen folgt Update Y/N?.
+
+Wenn Zusatzpakete angeboten werden, wählt 1 Nexus für FT8, FT4 und WSPR, 2 FreeDV und 3 beide Pakete. N überspringt die Zusatzpakete. Richte vorher die Audiogeräte mit D A ein.
 
 h: diese Hilfe erneut lesen.
 n: überspringt bei Hinweise Y/N? die Hinweise; lehnt bei Update Y/N? die Installation ab und kehrt zur Hauptebene zurück.

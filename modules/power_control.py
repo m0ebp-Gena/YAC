@@ -48,6 +48,8 @@ def prepare(yac, root, radio):
             return None
         if str(mode) == spec.get('am_mode'):
             spec['maximum'] = min(spec['maximum'], scale * spec['am_fraction'])
+            if spec.get('am_scaled'):
+                spec['watts_at_full_scale'] = spec['maximum']
     if spec.get('selector_pattern'):
         response = yac._cat_exchange(radio, spec['read'])
         match = re.search(spec['selector_pattern'], response)

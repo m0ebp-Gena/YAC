@@ -5,6 +5,8 @@ Conecta una antena adecuada y comprueba que la frecuencia esté libre.
 g) Transmitir brevemente para medir la ROE. YAC restaura los ajustes, anuncia el resultado y vuelve al nivel principal.
 b) Cancelar y volver al nivel principal sin transmitir.
 
+Si RIT o XIT bloquea la prueba, Y lo desactiva. N o B conserva el ajuste. Inicia de nuevo la prueba.
+
 ***
 Fin de la ayuda
 ***

@@ -2,6 +2,53 @@
 from modules import chat_int, help_int, kenwood_split, qmx_control, ts480_control
 
 
+def _turn_offset_off(yac, radio, error):
+    receive = error.kind == 'rit'
+    index = 1 if receive else 2
+    if radio.protocol == 'CI-V':
+        enabled = yac._icom_clarifier_enabled(radio, index)
+        if enabled is True:
+            yac._set_icom_clarifier_enabled(radio, index, False)
+            enabled = yac._icom_clarifier_enabled(radio, index)
+        return enabled is False
+    if radio.manufacturer_key == 'yaesu':
+        state = yac._yaesu_offset_state(radio, side=error.side)
+        if state is None:
+            return False
+        target = (state[0], False if receive else state[1], state[2] if receive else False)
+        if state != target:
+            yac._set_yaesu_clarifier_state(radio, *target[1:], side=error.side)
+        return yac._yaesu_offset_state(radio, side=error.side) == target
+    state = _kenwood_state(yac, radio)
+    if state[index]:
+        yac._cat_exchange(radio, 'RT0;' if receive else 'XT0;')
+    target = (state[0], False if receive else state[1], state[2] if receive else False)
+    return _kenwood_state(yac, radio) == target
+
+
+def offer_offset_off(yac, root, radio, language, error, read_key, tx_state):
+    label = lambda token, fallback: yac._read_label(root, language, token, fallback)
+    receive = error.kind == 'rit'
+    chat_int.show_response(label('l532' if receive else 'l533', 'RIT On' if receive else 'XIT On'))
+    chat_int.show_response(label('l534', 'Turn Off Y/N?'))
+    while True:
+        try:
+            key = read_key().casefold()
+        except (EOFError, KeyboardInterrupt):
+            return
+        if key in {'n', 'b', ''}:
+            return
+        if key == 'y':
+            try:
+                verified = tx_state() is False and _turn_offset_off(yac, radio, error)
+            except (OSError, RuntimeError, ValueError):
+                verified = False
+            if not verified:
+                chat_int.show_response(yac._radio_error(root, radio, language))
+            return
+        chat_int.show_invalid(root, language)
+
+
 def qmx_adjust(yac, root, radio, language, selection, direction):
     label = lambda token: yac._read_label(root, language, token, '')
     if selection == 1:

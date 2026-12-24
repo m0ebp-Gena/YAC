@@ -115,6 +115,15 @@ class IC7610Tests(unittest.TestCase):
         self.assertEqual(self.serial.vfo, 1)
         self.assertIn(b'\x29\x01\x14\x01\x00\x88', [frame[4:-1] for frame in self.serial.writes])
 
+    def test_main_sub_shortcuts_select_without_enter(self):
+        with redirect_stdout(io.StringIO()):
+            for key, target in (('s', 1), ('m', 0), ('m', 0)):
+                setting_selector.vfo(yac, ROOT, self.radio, 'en', iter([key]).__next__, None)
+                self.assertEqual(self.serial.vfo, target)
+        commands = [frame[4:-1] for frame in self.serial.writes]
+        self.assertEqual([c for c in commands if c in (b'\x07\xd0', b'\x07\xd1')],
+                         [b'\x07\xd1', b'\x07\xd0'])
+
     def test_dualwatch_back_discards_choice_and_is_absent_on_ic7300(self):
         with redirect_stdout(io.StringIO()):
             setting_selector.vfo(yac, ROOT, self.radio, 'en',

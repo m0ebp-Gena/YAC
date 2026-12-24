@@ -3,8 +3,10 @@ Hilfe zum Sendepegel
 c) Pegel ändern. Punkt oder Pfeil aufwärts erhöht, Komma oder Pfeil abwärts senkt den Pegel.
 t) Bis zu 2,5 Sekunden senden. x stoppt vorzeitig.
 v) Letztes Ergebnis wiederholen.
-Eingabe) Nach dem Speichern fragen. y speichert, n verwirft. Beide kehren zu den Decodern zurück.
-b) Zurück.
+Enter oder B übernimmt den Sendepegel vorläufig. B in der Audioeinrichtung speichert die Änderungen.
+Öffnet ein Decoder den Sendepegel direkt, fragt Enter nach dem Speichern. B bricht ab.
+
+Wenn RIT oder XIT den Test blockiert, schaltet Y die Funktion aus. N oder B behält die Einstellung. Starte den Test erneut.
 
 ***
 Ende der Hilfe

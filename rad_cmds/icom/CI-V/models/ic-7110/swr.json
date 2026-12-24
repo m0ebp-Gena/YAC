@@ -1,0 +1,124 @@
+{
+  "family": "icom",
+  "mode": "04 00 02",
+  "watts": 30,
+  "raw_maximum": 255,
+  "calibration": [
+    [
+      0,
+      1
+    ],
+    [
+      48,
+      1.5
+    ],
+    [
+      80,
+      2
+    ],
+    [
+      120,
+      3
+    ],
+    [
+      121,
+      3
+    ]
+  ],
+  "rf_calibration": [
+    [
+      0,
+      0
+    ],
+    [
+      143,
+      50
+    ],
+    [
+      213,
+      100
+    ],
+    [
+      255,
+      100
+    ]
+  ],
+  "frequency_margin_hz": 3000,
+  "main_only": true,
+  "transmit_ranges_hz": [
+    [
+      1800000,
+      30000000
+    ],
+    [
+      50000000,
+      54000000
+    ],
+    [
+      70000000,
+      70500001
+    ],
+    [
+      144000000,
+      148000001
+    ],
+    [
+      430000000,
+      450000001
+    ]
+  ],
+  "tuner_off_ranges_hz": [
+    [
+      1800000,
+      30000000
+    ],
+    [
+      50000000,
+      54000000
+    ]
+  ],
+  "band_power": [
+    {
+      "minimum_hz": 70000000,
+      "maximum_hz": 70500001,
+      "watts": 20
+    },
+    {
+      "minimum_hz": 144000000,
+      "maximum_hz": 148000001,
+      "watts": 20
+    },
+    {
+      "minimum_hz": 430000000,
+      "maximum_hz": 450000001,
+      "watts": 15
+    }
+  ],
+  "report_below_minimum": true,
+  "sample_count": 2,
+  "prepare": {
+    "vox": "00"
+  },
+  "fields": {
+    "vox": {
+      "protocol": "civ",
+      "read": "16 46",
+      "set": "16 46"
+    },
+    "swr": {
+      "protocol": "civ",
+      "read": "15 12",
+      "encoding": "bcd"
+    },
+    "rf": {
+      "protocol": "civ",
+      "read": "15 11",
+      "encoding": "bcd"
+    }
+  },
+  "sources": [
+    "https://www.icomeurope.com/wp-content/uploads/2026/12/IC-7110_ENG_CI-V_0.pdf",
+    "https://www.icomeurope.com/wp-content/uploads/2026/12/IC-7110_ENG_Advanced_0.pdf"
+  ],
+  "notes": "Icom spot procedure uses RTTY with at least 30 W on HF/50 MHz, 20 W on 70/144 MHz, and 15 W on 430 MHz. Above SWR 3.0, the reference gives no further calibration."
+}

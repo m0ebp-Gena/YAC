@@ -12,7 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from modules import elecraft_kx2, lang_sel
+from modules import debug_clipboard, elecraft_kx2, lang_sel
+from modules.build_info import private_build, yac_version
 from modules.ini_settings import IniError
 from modules.find_rad import RadioConnection, find_radios
 from modules.signal_report import format_s_meter
@@ -97,17 +98,69 @@ def _yaesu_clarifier(radio: RadioConnection) -> bool:
 
 
 def _configure_debug(root: Path, enabled: bool) -> None:
-    """Enable an append-only diagnostic log when requested by the user."""
-    if not enabled or DEBUG_LOG.handlers:
+    """Keep recent diagnostic sessions in the installation's logs directory."""
+    from logging.handlers import RotatingFileHandler
+
+    DEBUG_LOG.propagate = False
+    if not enabled:
+        DEBUG_LOG.setLevel(logging.CRITICAL + 1)
+        for handler in DEBUG_LOG.handlers[:]:
+            DEBUG_LOG.removeHandler(handler)
+            handler.close()
+        return
+    if DEBUG_LOG.handlers:
         return
     log_directory = root / "logs"
     log_directory.mkdir(parents=True, exist_ok=True)
-    handler = logging.FileHandler(log_directory / "yac-debug.log", encoding="utf-8")
+    handler = RotatingFileHandler(log_directory / "yac-debug.log", maxBytes=8 * 1024 * 1024,
+                                  backupCount=debug_clipboard.BACKUP_COUNT, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     DEBUG_LOG.addHandler(handler)
     DEBUG_LOG.setLevel(logging.DEBUG)
-    DEBUG_LOG.propagate = False
-    DEBUG_LOG.info("Debug logging enabled")
+    DEBUG_LOG.info("%s, YAC %s", debug_clipboard.SESSION_MARKER, yac_version(root, VERSION))
+
+
+def _debug_control(root, language, read_key, watch):
+    from modules import chat_int, help_int
+
+    enabled = bool(DEBUG_LOG.handlers)
+    while not watch.lost:
+        chat_int.show_response(chat_int.label(root, language, 'l612' if enabled else 'l613'))
+        key = read_key().casefold()
+        if watch.lost or key == 'b':
+            chat_int.show_back(root, language)
+            return
+        if key == 'h':
+            chat_int.show_response(help_int.get_help(root, language, 'h132'))
+            continue
+        if key == 'c':
+            path = root / 'logs' / 'yac-debug.log'
+            try:
+                log = debug_clipboard.session_text(path)
+            except OSError:
+                log = ''
+            if log and debug_clipboard.copy(log):
+                chat_int.show_response(chat_int.label(root, language, 'l614'))
+            else:
+                label = chat_int.label(root, language, 'l615')
+                chat_int.show_response(f'{label}\n{path}' if path.is_file() else label)
+            return
+        if key != 'j':
+            chat_int.show_invalid(root, language)
+            continue
+        try:
+            if not enabled:
+                _configure_debug(root, True)
+            _set_yac_value(root / 'yac.ini', 'debug', 'off' if enabled else 'on')
+        except (IniError, OSError):
+            if not enabled:
+                _configure_debug(root, False)
+            chat_int.show_response(_read_label(root, language, 'l025', 'INI Error'))
+            return
+        chat_int.show_response(chat_int.label(root, language, 'l613' if enabled else 'l612'))
+        if enabled:
+            _configure_debug(root, False)
+        return
 
 
 def project_root() -> Path:
@@ -231,8 +284,10 @@ def _show_welcome(root: Path, language: str, call: str) -> None:
     greeting = _read_label(root, language, "l104", "Welcome {name}")
     version = _read_label(root, language, "l106", "Version {version}")
     print(greeting.format(name=name))
-    print("Yet Another Controller")
-    print(version.format(version=VERSION))
+    print("Yet Another Controller?")
+    print(version.format(version=yac_version(root, VERSION)))
+    if private := private_build(root):
+        print(private)
     sys.stdout.flush()
 
 
@@ -460,6 +515,8 @@ def _civ_bcd_frequency(data: bytes | None) -> str | None:
 
 
 def _tone_radio_kind(radio: RadioConnection) -> str | None:
+    if radio.protocol == "CI-V" and radio.model_id.casefold() == "ic-7110":
+        return "ic7110"
     if radio.protocol == "CI-V" and radio.model_id.casefold() in {"ic-705", "ic-9700"}:
         return "ic9700" if radio.model_id.casefold() == "ic-9700" else "ic705"
     if radio.protocol == "CI-V" and radio.model_id.casefold() in {"ic-7600", "ic-7610"}:
@@ -485,6 +542,10 @@ def _tone_band_supported(kind: str, frequency: str | None) -> bool:
     # Repeater-tone functions are intended for FM VHF/UHF, and 10/6 m on these rigs.
     if kind in {"ftdx10", "icom_separate_tone"}:
         return 28_000_000 <= hz <= 29_700_000 or 50_000_000 <= hz <= 54_000_000
+    if kind == "ic7110":
+        return (28_000_000 <= hz <= 29_700_000 or 50_000_000 <= hz <= 54_000_000
+                or 70_000_000 <= hz <= 70_500_000 or 144_000_000 <= hz <= 148_000_000
+                or 430_000_000 <= hz <= 450_000_000)
     if kind == "ts2000":
         return (28_000_000 <= hz <= 29_700_000 or 50_000_000 <= hz <= 54_000_000
                 or 144_000_000 <= hz <= 148_000_000 or 430_000_000 <= hz <= 450_000_000
@@ -619,12 +680,13 @@ def _tone_command(
                 if actual != (b"\x00" + payload if command == 0x1B else payload):
                     return False
             return True
-        if kind in {"ic705", "ic9700"}:
+        if kind in {"ic705", "ic9700", "ic7110"}:
             ack = bytes((0xFE, 0xFE, 0xE0, radio.civ_address, 0xFB, 0xFD))
             digits = f"{int(round(float(value) * 10)):04d}"
             data = bytes((0x00, int(digits[:2], 16), int(digits[2:], 16)))
-            first = _civ_send(radio, 0x1B, bytes((0x00,)) + data)
-            second = _civ_send(radio, 0x1B, bytes((0x01,)) + data) if target == "Both" else first
+            setting = data[1:] if kind == "ic7110" else data
+            first = _civ_send(radio, 0x1B, bytes((0x00,)) + setting)
+            second = _civ_send(radio, 0x1B, bytes((0x01,)) + setting) if target == "Both" else first
             mode = 0x01 if target == "TX" else 0x02
             third = _civ_send(radio, 0x16, bytes((0x5D, mode)))
             actual = _civ_response_data(_civ_exchange(radio, 0x16, 0x5D), radio.civ_address, 0x16, 0x5D)
@@ -666,7 +728,7 @@ def _tone_command(
                 re.search(rf"CN{side}1{code_index:03d};", _cat_exchange(radio, f"CN{side}1;")) is not None
                 and re.search(rf"CT{side}3;", _cat_exchange(radio, f"CT{side};")) is not None
             )
-        if kind in {"ic705", "ic9700"}:
+        if kind in {"ic705", "ic9700", "ic7110"}:
             ack = bytes((0xFE, 0xFE, 0xE0, radio.civ_address, 0xFB, 0xFD))
             # 1B 02: TX polarity in the high nibble, RX in the low nibble.
             polarity = 0x11 if inverted else 0x00
@@ -697,7 +759,7 @@ def _set_tone(
     frequency = _current_frequency(root, radio)
     if _current_mode(radio) != "FM" or not _tone_band_supported(kind, frequency):
         return _read_label(root, language, "l129", "Not Supported")
-    selected = _tone_value(raw_value, kind in {"ftx1", "ic705", "ic9700", "ts2000"}, selection)
+    selected = _tone_value(raw_value, kind in {"ftx1", "ic705", "ic9700", "ic7110", "ts2000"}, selection)
     if selected is None:
         return _read_label(root, language, "l356", "Invalid tone/code. h: help")
     tone_kind, value = selected
@@ -785,7 +847,7 @@ def _tone_control(root: Path, radio: RadioConnection, language: str, call: str) 
         return
     current = tone_status.report(sys.modules[__name__], root, radio, language, mode="FM")
     chat_int.show_response(current or _read_label(root, language, "l408", "Off"))
-    selections = ("CTCSS", "DCS N", "DCS I") if kind in {"ftx1", "ic705", "ic9700"} else ("CTCSS",)
+    selections = ("CTCSS", "DCS N", "DCS I") if kind in {"ftx1", "ic705", "ic9700", "ic7110"} else ("CTCSS",)
     if kind == "ts2000":
         selections = ("CTCSS", "DCS")
     labels = {"CTCSS": "l096", "DCS N": "l099", "DCS I": "l100"}
@@ -885,8 +947,8 @@ def _icom_clarifier_enabled(radio: RadioConnection, subcommand: int) -> bool | N
     return bool(data[0])
 
 
-def _yaesu_offset_state(radio: RadioConnection) -> tuple[int, bool, bool] | None:
-    side = _yaesu_vfo_side if _ftx1(radio) else 0
+def _yaesu_offset_state(radio: RadioConnection, *, side: int | None = None) -> tuple[int, bool, bool] | None:
+    side = (_yaesu_vfo_side if side is None else side) if _ftx1(radio) else 0
     response = _cat_exchange(radio, f"CF{side}01;")
     match = re.search(rf"CF{side}01([+-])(\d{{4}});", response)
     if not match:
@@ -944,8 +1006,9 @@ def _zero_offsets(radio: RadioConnection) -> bool:
 
 def _set_yaesu_clarifier_state(
     radio: RadioConnection, receive: bool, transmit: bool,
+    *, side: int | None = None,
 ) -> None:
-    side = _yaesu_vfo_side if _ftx1(radio) else 0
+    side = (_yaesu_vfo_side if side is None else side) if _ftx1(radio) else 0
     _cat_exchange(radio, f"CF{side}00{int(receive)}{int(transmit)}000;")
 
 
@@ -1014,11 +1077,12 @@ def _spoken_mode(mode: str, root: Path | None = None, language: str = "en") -> s
     """Format a mode for speech and braille at the point of display."""
     name = SPOKEN_MODE_LABELS.get(mode.replace('-', ''), mode.replace('-', ' '))
     from modules import chat_int
-    labels = {"AM": "l481", "FM": "l482"}
+    labels = {"AM": "l481", "FM": "l482", "Data": "l609", "Reverse": "l610", "Narrow": "l611"}
     words = name.split(" ")
     if any(word in labels for word in words):
         root = root or project_root()
-        name = " ".join(chat_int.label(root, language, labels[word], " ".join(word))
+        name = " ".join(chat_int.label(root, language, labels[word],
+                                      " ".join(word) if word in {"AM", "FM"} else word)
                         if word in labels else word for word in words)
     return name
 
@@ -2048,39 +2112,6 @@ def _dispatch(
     return _read_label(root, language, "l049", "Command not available yet.")
 
 
-def _choose_ts2000_port(root: Path, language: str, ports: list[str]) -> str | None:
-    from modules import hints
-
-    print(hints.get_hint(root, language, "m146"), flush=True)
-    try:
-        while True:
-            key = lang_sel.read_key().casefold()
-            if key in {"n", "b", ""}:
-                return None
-            if key == "y":
-                break
-            chat_int.show_invalid(root, language)
-        if len(ports) == 1:
-            return ports[0]
-        print(hints.get_hint(root, language, "m147"), flush=True)
-        index = 0
-        while True:
-            print(ports[index], flush=True)
-            key = lang_sel.read_key().casefold()
-            if key in {"b", ""}:
-                return None
-            if key in {"\r", "\n", "enter"}:
-                return ports[index]
-            if key in {".", "up"}:
-                index = (index + 1) % len(ports)
-            elif key in {",", "down"}:
-                index = (index - 1) % len(ports)
-            else:
-                chat_int.show_invalid(root, language)
-    except (EOFError, OSError, RuntimeError):
-        return None
-
-
 def connect_radio(ini_path: Path | None = None) -> RadioConnection | None:
     """Load the user's language and discover the selected radio."""
     root = project_root()
@@ -2100,17 +2131,18 @@ def connect_radio(ini_path: Path | None = None) -> RadioConnection | None:
     if language is None:
         return None
     settings = _read_settings(ini_path)
-    from modules.name_call_sel import collect_locator, collect_name
+    from modules.name_call_sel import collect_name, offer_name
 
-    saved_call = settings.get("call", "").strip()
-    if not saved_call and getattr(sys.stdout, "speech", None) is not None:
+    saved_name = settings.get("name") or settings.get("call", "")
+    if not saved_name and getattr(sys.stdout, "speech", None) is not None:
         from modules import piper_levels
         piper_levels.choose_voice(root, language, lang_sel.read_key, sys.stdout, first_run=True)
-    _show_welcome(root, language, saved_call)
+    _show_welcome(root, language, saved_name)
     time.sleep(1)
-    if not saved_call:
+    if not saved_name:
         collect_name(root, ini_path, language)
-        collect_locator(root, ini_path, language, _set_yac_value)
+    elif not settings.get("name") and settings.get("name_prompt_declined") != "true":
+        offer_name(root, ini_path, language)
     from modules import region_plan, hints
     region = region_plan.selected(_read_settings(ini_path))
     hint = hints.get_hint(root, language, 'm000', region=region)
@@ -2119,9 +2151,11 @@ def connect_radio(ini_path: Path | None = None) -> RadioConnection | None:
     print(_read_label(root, language, "l058", "Searching for a connected radio."))
     sys.stdout.flush()
     DEBUG_LOG.info("Starting configured-port probe and radio discovery")
-    radios = find_radios(
-        ini_path, choose_ts2000_port=lambda ports: _choose_ts2000_port(root, language, ports)
-    )
+    from modules import freedv_trial
+    if freedv_trial.demo():
+        from modules.dummy_radio import create_dummy_radio
+        return create_dummy_radio()
+    radios = find_radios(ini_path)
     DEBUG_LOG.info("Radio discovery returned %d radio(s)", len(radios))
     if not radios:
         from modules.dummy_radio import create_dummy_radio
@@ -2135,7 +2169,7 @@ def connect_radio(ini_path: Path | None = None) -> RadioConnection | None:
 
 
 def _main(argv: list[str] | None = None) -> int:
-    argument_parser = argparse.ArgumentParser(description="Yet Another Controller")
+    argument_parser = argparse.ArgumentParser(description="Yet Another Controller?")
     argument_parser.add_argument(
         "--debug", action="store_true",
         help="write radio command diagnostics to logs/yac-debug.log",
@@ -2143,14 +2177,13 @@ def _main(argv: list[str] | None = None) -> int:
     args = argument_parser.parse_args(argv)
     root = project_root()
     startup_settings = _read_settings(root / "yac.ini")
-    debug_enabled = args.debug or startup_settings.get("debug", "").casefold() in {
-        "1", "true", "yes", "on",
+    debug_enabled = args.debug or startup_settings.get("debug", "").strip().casefold() not in {
+        "0", "false", "no", "off",
     }
     try:
         _configure_debug(root, debug_enabled)
     except OSError as error:
         print(f"Could not enable YAC debug logging: {error}", file=sys.stderr)
-        return 1
     DEBUG_LOG.info("Starting YAC")
     try:
         radio = connect_radio(root / "yac.ini")
@@ -2178,7 +2211,7 @@ def _main(argv: list[str] | None = None) -> int:
 
     from modules import chat_int, lang_sel
     pending_key: str | None = None
-    call = settings.get("call", "YAC")
+    call = settings.get("name") or settings.get("call") or "YAC"
     chat_int.show_prompt(call)
     if radio.is_dummy:
         chat_int.show_response(label)
@@ -2267,8 +2300,14 @@ def _main(argv: list[str] | None = None) -> int:
                     has_details = split_control.has_report(root, radio)
                     if radio.protocol == 'CAT' and radio.model_id == '019':
                         has_details = _cat_exchange(radio, 'DC;').strip() == 'DC00;'
-                    response = (split_control.report(sys.modules[__name__], root, radio, language)
-                                if has_details and where_details_next else _dispatch(root, radio, language, key, None))
+                    if has_details and where_details_next:
+                        if radio.protocol == 'CI-V' and radio.model_id == 'BA':
+                            from modules import dualwatch
+                            response = dualwatch.selected_band_details(sys.modules[__name__], root, radio, language)
+                        else:
+                            response = split_control.report(sys.modules[__name__], root, radio, language)
+                    else:
+                        response = _dispatch(root, radio, language, key, None)
                     where_details_next = has_details and not where_details_next
                 elif key == "e":
                     response = _frequency_entry(root, radio, language)
@@ -2384,6 +2423,9 @@ def _main(argv: list[str] | None = None) -> int:
                             from modules import radio_info
                             radio_info.control(sys.modules[__name__], root, radio, language)
                             break
+                        if settings_key == "j":
+                            _debug_control(root, language, read_radio_key, watch)
+                            break
                         if settings_key == "u":
                             if update_control.confirm(root, language, read_radio_key):
                                 return update_control.REQUEST
@@ -2420,7 +2462,12 @@ def _main(argv: list[str] | None = None) -> int:
                             step_control.control(sys.modules[__name__], root, radio, language, settings)
                             break
                         if settings_key == "e":
-                            speech_processor.control(sys.modules[__name__], root, radio, language, read_radio_key, watch)
+                            result = speech_processor.control(
+                                sys.modules[__name__], root, radio, language, read_radio_key, watch
+                            )
+                            if result == 'unavailable':
+                                chat_int.show_response(_read_label(root, language, "l068", "Settings"))
+                                continue
                             break
                         if settings_key == "a":
                             chat_int.show_response(agc_control.cycle(
@@ -2481,12 +2528,22 @@ def _main(argv: list[str] | None = None) -> int:
                     memories.control(sys.modules[__name__], root, radio, language, read_radio_key, watch)
                     response = None
                 elif key == "j":
-                    from modules import dx_spots, region_plan
+                    from modules import dx_spots, name_call_sel, region_plan
+                    station_settings = _read_settings(root / "yac.ini")
+                    station_call = station_settings.get("call", "")
+                    if not name_call_sel.valid_station_value("call", station_call):
+                        chat_int.show_response(_read_label(root, language, 'l590', 'No Callsign'))
+                        if not name_call_sel.edit_station(sys.modules[__name__], root, language,
+                                                          read_radio_key, "call"):
+                            chat_int.show_back(root, language)
+                            response = None
+                            continue
+                        station_call = _read_settings(root / "yac.ini").get("call", "")
                     dx_spots.control(
-                        root, language, call, read_radio_key,
+                        root, language, station_call, read_radio_key,
                         lambda frequency, mode: (_radio_error(root, radio, language) if watch.lost
                                                  else _tune_dx_spot(root, radio, language, frequency, mode)),
-                        region_plan.selected(_read_settings(root / "yac.ini")),
+                        region_plan.selected(station_settings),
                         lambda: (_read_label(root, language, 'l109', 'Reconnecting') if watch.lost
                                  else _dispatch(root, radio, language, "w", None) or ""))
                     response = None

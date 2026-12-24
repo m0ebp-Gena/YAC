@@ -10,7 +10,11 @@ c) Filtrar por país. Se combina con el filtro de mensajes activo.
 
 e) Editar el límite de distancia. Pulsa k para kilómetros o m para millas. Pulsa b en la pregunta de unidad para cancelar. Escribe un número positivo y pulsa Enter para guardar y seleccionar el filtro de distancia. Una entrada vacía cancela y conserva el filtro anterior. Después vuelves al selector de filtros.
 
-b) Volver a los resultados. El filtro se conserva durante esta sesión de YAC.
+r) Filtrar por región de la IARU. Se combina con los demás filtros.
+
+w) Elegir qué estaciones ya trabajadas se omiten al llamar o responder.
+
+b) Volver a los resultados. YAC conserva los filtros.
 
 ***
 Fin de la ayuda

@@ -98,7 +98,12 @@ def vfo(yac, root, radio, language, read_key, watch):
         command = control(root, language, (0, 1), current,
                           lambda target: label('l409') if target is None else names[target],
                           apply, read_key, watch, 'h106' if has_dualwatch else 'h068',
-                          exit_commands=('d',) if has_dualwatch else ())
+                          exit_commands=('d', 'm', 's') if has_dualwatch else ())
+        if command in ('m', 's'):
+            target = 0 if command == 'm' else 1
+            chat_int.show_response(names[target] if target == current else apply(target))
+            chat_int.show_done(root, language)
+            return
         if command != 'd':
             return
         if dualwatch.control(yac, root, radio, language, read_key, watch) != 'b':

@@ -4,12 +4,12 @@ import sys
 
 
 @contextmanager
-def application_lock(root, exclusive=False):
+def application_lock(root, exclusive=False, *, filename='.update.lock'):
     if sys.platform == 'win32':
         import msvcrt
         root.mkdir(parents=True, exist_ok=True)
         # Windows uses a single exclusive byte lock for controller or updater.
-        with (root / '.update.lock').open('a+b') as handle:
+        with (root / filename).open('a+b') as handle:
             handle.seek(0, 2)
             if handle.tell() == 0:
                 handle.write(b'0')
@@ -30,7 +30,7 @@ def application_lock(root, exclusive=False):
         return
     import fcntl
     root.mkdir(parents=True, exist_ok=True)
-    with (root / '.update.lock').open('a') as handle:
+    with (root / filename).open('a') as handle:
         try:
             fcntl.flock(handle, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
         except BlockingIOError:

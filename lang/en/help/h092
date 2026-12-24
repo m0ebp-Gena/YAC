@@ -1,6 +1,7 @@
 WSPR help
 
-Install the Nexus bundle with s u. Save receive and playback devices with d a.
+Install Nexus with s u. YAC opens any missing radio audio settings.
+If drive is missing, set and save it, then press k again.
 
 Opening WSPR uses the current frequency and mode. Presets set both for WSPR. A receive cycle takes two minutes.
 

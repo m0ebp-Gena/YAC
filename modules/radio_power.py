@@ -19,7 +19,7 @@ CAT_POWER_OFF = {
     'kx2': b'PS0;',
 }
 CIV_POWER = frozenset({
-    'ic-705', 'ic-7100', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700',
+    'ic-705', 'ic-7100', 'ic-7110', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700',
 })
 def setting(settings):
     value = settings.get('radio_power', 'off').casefold()

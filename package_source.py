@@ -48,6 +48,7 @@ files = [root / name for name in (
     "doc/decoder-controls.md", "doc/CWKit-LICENSE.txt",
     "doc/AUDIO-LICENSES.txt",
     "pi/piper-launcher.py",
+    "experiments/freedv/record-receive.sh",
     "doc/split-controls.md", "doc/antenna-controls.md", "doc/tuner-controls.md",
     "yac.ini.example", "error-codes.txt",
     "doc/ic-7600-support.md", "doc/ic-9700-support.md",
@@ -96,7 +97,10 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
                 package.writestr(entry, data)
     for path in sorted(files):
         entry = zipfile.ZipInfo((Path(folder) / path.relative_to(root)).as_posix())
-        mode = 0o100755 if path.name == "install-yac.sh" else 0o100444 if path.name.endswith('-template.txt') else 0o100644
+        mode = (0o100755 if path.name in {"install-yac.sh", "record-receive.sh"}
+                else 0o100444 if path.name.endswith('-template.txt') else 0o100644)
+        if path.name == "record-receive.sh":
+            entry.create_system = 3
         entry.external_attr = mode << 16
         entry.compress_type = zipfile.ZIP_DEFLATED
         package.writestr(entry, path.read_bytes())

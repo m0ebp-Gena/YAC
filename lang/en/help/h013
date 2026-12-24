@@ -5,7 +5,11 @@ For help with a control, open it and press h.
 a) Receive audio setup
 c) CW decoding
 f) FT8 and FT4 decoding (Windows, Linux, Mac)
+l) Contact Log
+m) MSK144
 r) RTTY decoding
+s) Station Setup
+v) Verify decoder setup
 w) WSPR
 
 Where the radio lacks built-in decoding for the selected mode,

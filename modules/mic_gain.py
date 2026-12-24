@@ -10,19 +10,20 @@ LOG = logging.getLogger('yac')
 
 
 def profile(yac, radio):
-    if radio.protocol == 'CI-V' and radio.model_id == 'g90':
+    model_id = radio.model_id.casefold()
+    if radio.protocol == 'CI-V' and model_id == 'g90':
         return {'protocol': 'civ', 'read': '14 0B', 'set': '14 0B',
                 'encoding': 'bcd', 'read_widths': [1, 2], 'maximum': 255,
                 'step': 3, 'family': 'xiegu'}
-    if radio.protocol == 'CI-V' and radio.model_id.casefold() in {
-            'ic-705', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700'}:
+    if radio.protocol == 'CI-V' and model_id in {
+            'ic-705', 'ic-7110', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700'}:
         return {'protocol': 'civ', 'read': '14 0B', 'set': '14 0B',
                 'encoding': 'bcd', 'maximum': 255, 'step': 3, 'family': 'icom'}
     if radio.protocol == 'CAT' and radio.manufacturer_key == 'yaesu' and radio.model_id in {'0761', '0800', '0840'}:
         return {'protocol': 'cat', 'read': 'MG;', 'set': 'MG{value};',
                 'pattern': r'MG(\d{3});', 'minimum': 0, 'maximum': 100,
                 'step': 1, 'family': 'yaesu'}
-    if radio.protocol == 'CAT' and radio.manufacturer_key == 'elecraft' and radio.model_id == 'kx2':
+    if radio.protocol == 'CAT' and radio.manufacturer_key == 'elecraft' and model_id == 'kx2':
         return {'protocol': 'cat', 'read': 'MG;', 'set': 'MG{value};',
                 'pattern': r'MG(\d{3});', 'minimum': 0, 'maximum': 60,
                 'step': 1, 'family': 'elecraft'}

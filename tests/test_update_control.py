@@ -88,7 +88,8 @@ class UpdateControlTests(unittest.TestCase):
              redirect_stdout(io.StringIO()) as output:
             self.assertTrue(update_control.confirm(ROOT, 'en', iter(['n', 'y', 'n']).__next__))
             install.assert_not_called()
-        self.assertIn('Download Nexus bundle?', output.getvalue())
+        self.assertIn('1 Nexus for FT8, FT4 and WSPR', output.getvalue())
+        self.assertNotIn('2 FreeDV', output.getvalue())
         self.assertIsNone(update_control._pending[3])
 
     def test_accepting_both_installs_yac_before_optional_engine(self):
@@ -117,10 +118,32 @@ class UpdateControlTests(unittest.TestCase):
              patch.object(update_control.ft_engine_update, 'offer', side_effect=[None, engine]), \
              patch.object(update_control.ft_engine_update, 'install') as install, \
              redirect_stdout(io.StringIO()) as output:
-            self.assertFalse(update_control.confirm(ROOT, 'en', iter(['y']).__next__))
+            self.assertFalse(update_control.confirm(ROOT, 'en', iter(['1']).__next__))
             install.assert_called_once_with(ROOT, *engine)
-        self.assertIn('Nexus bundle installed.', output.getvalue())
+        messages = output.getvalue()
+        self.assertLess(messages.index('Nexus bundle installed.'),
+                        messages.index('Configure radio audio in Audio Setup (D A).'))
         self.assertIsNone(update_control._pending)
+
+    def test_additional_packages_can_be_selected_independently_or_together(self):
+        published = release()
+        engine = ('linux-arm64', ())
+        freedv = ('linux-arm64', ({'name': 'FreeDV archive'},))
+        for key, nexus_selected, freedv_selected in (
+            ('1', True, False), ('2', False, True), ('3', True, True), ('n', False, False),
+        ):
+            with self.subTest(key=key), patch.object(update_control, 'supported', return_value=True), \
+                 patch.object(update_control, '_lookup_while_cancellable', return_value=(True, published)), \
+                 patch.object(update_yac, 'release_is_newer', return_value=False), \
+                 patch.object(update_control.ft_engine_update, 'offer', side_effect=[None, engine]), \
+                 patch.object(update_control.freedv_update, 'offer', return_value=freedv), \
+                 patch.object(update_control, 'install_engine') as install_nexus, \
+                 patch.object(update_control, 'install_freedv') as install_dv, \
+                 redirect_stdout(io.StringIO()) as output:
+                self.assertFalse(update_control.confirm(ROOT, 'en', iter([key]).__next__))
+                self.assertEqual(install_nexus.called, nexus_selected)
+                self.assertEqual(install_dv.called, freedv_selected)
+                self.assertIn('3 Both', output.getvalue())
 
     def test_unsupported_tree_does_not_consume_a_key(self):
         with patch.object(update_control, 'supported', return_value=False), redirect_stdout(io.StringIO()):
@@ -271,7 +294,7 @@ class UpdateControlTests(unittest.TestCase):
                 update_control.lookup(ROOT)
 
     def test_selected_release_installs_without_rechecking_or_confirming(self):
-        update_control._pending=(ROOT.resolve(),release(),'en',None,False)
+        update_control._pending=(ROOT.resolve(),release(),'en',None,False,None)
         with patch.object(update_control.sys,'platform','linux'), \
              patch.object(update_yac,'run',return_value=0) as install, \
              patch.object(update_control.os,'execv') as restart,redirect_stdout(io.StringIO()):

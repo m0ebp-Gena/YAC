@@ -6,6 +6,12 @@ Schließen Sie das Funkgerät an und schalten Sie es ein. Beenden Sie andere Pro
 
 LINUX
 
+Beim Einzelkauf empfiehlt Raspberry Pi für den Pi 400 ein USB-C-Netzteil mit
+15 W (5 V, 3 A) und für den Pi 500 und 500+ eines mit 27 W (5 V, 5 A).
+Prüfen Sie den Stromwert bei 5 V, bevor Sie ein USB-Headset, Funkgerät oder
+eine Braillezeile anschließen. Beim Pi 500 begrenzt ein Netzteil mit 5 V und
+3 A den Strom für USB-Geräte auf insgesamt 600 mA.
+
 Öffnen Sie Ihr Terminal; viele Desktops verwenden Strg+Alt+T.
 
 Öffnen Sie Terminal. Benötigt wird Python 3.10 oder neuer. Auf dem Mac erhalten Sie Python bei Bedarf von python.org; unter Linux verwenden Sie die Pakete Ihrer Distribution einschließlich venv-Unterstützung. Es muss nichts kompiliert werden.
@@ -27,6 +33,9 @@ OPTIONALER LAUNCHER
 Bestätigen Sie bei der Installation Create YAC launcher?, um bei passendem PATH yac im Terminal zu verwenden. Andernfalls verwenden Sie den vollständigen run-yac-Befehl oben. Eine Desktopverknüpfung ist nicht erforderlich.
 
 Folgen Sie den Fragen zu Sprache und Name/Rufzeichen. h öffnet die Hilfe; q und dann y beendet YAC. Die Tasten stehen in TASTENBELEGUNG-Deutsch.txt in diesem Dokumentationsordner.
+
+Funktionen, Einrichtungshinweise und bekannte Einschränkungen für Ihr Modell finden Sie unter doc/supported-radios im YAC-Ordner oder online:
+https://github.com/m0ebp-Gena/YAC/tree/main/doc/supported-radios
 
 YAC nutzt Ihren Screenreader und Ihre Braillezeile im Terminal. Erforderlich ist North American Computer Braille (NABCC). Die Auswahl der benötigten Brailletabelle auf dem Mac ist noch ungeklärt; Sprache kann getrennt getestet werden.
 

@@ -1,0 +1,17 @@
+Ayuda de Free D V
+FreeDV usa USB para ambas versiones de RADE.
+B detiene la escucha y vuelve al nivel principal.
+D cambia entre RADE V1 y V2. Si la escucha está activa, se reinicia con la versión elegida.
+G abre las bandas. Los dígitos seleccionan las mismas bandas que en FT8 cuando hay una frecuencia predefinida.
+J abre Reporter.
+P abre Publicar para elegir qué compartir con FreeDV Reporter.
+S inicia o detiene la escucha. Seleccione y guarde el dispositivo de audio si es necesario. B cancela la configuración.
+
+T abre Vista TX.
+
+K inicia la transmisión. X la termina y vuelve a la escucha.
+W lee la sintonía actual de la radio.
+
+***
+Fin de la ayuda
+***

@@ -1,0 +1,47 @@
+ICOM IC-7110
+
+This profile follows Icom's IC-7110 CI-V Reference Guide. It has been
+prepared for initial hardware testing.
+
+CONNECTING
+
+The factory CI-V address is BA. Connect the computer to the RF unit's
+USB-C port and use Serial Port A for CI-V. If you connect to the
+controller instead, set USB (Controller) to COM.
+
+RECEIVERS
+
+YAC can select Main or Sub and switch Dualwatch on or off. W reports
+the band currently selected for control. Press W again for its frequency
+and mode, simplex, repeater or split status, any active tone or code,
+and Dualwatch status. Select Sub first to read Sub details. The A/B VFOs
+belong to the selected band. Split uses those VFOs.
+
+The radio has separate fixed antenna connectors for HF/50/70 MHz and
+144/430 MHz. Availability of 70 MHz transmit depends on the radio's
+regional version and the local band plan.
+
+TUNER AND SWR
+
+V omits tuner status if the radio rejects the query with no external tuner.
+
+G uses Icom's spot procedure on Main. On HF and 50 MHz, switch any
+external tuner off first. Icom specifies forward power of at least
+30 W on HF and 50 MHz, 20 W on 70 MHz and 144 MHz, and 15 W on
+430 MHz. YAC identifies a reading taken below Icom's minimum.
+
+DIGITAL MODES
+
+FT8, FT4 and WSPR transmit through Nexus still need IC-7110 support
+in YAC's bundled Hamlib backend.
+
+ICOM REFERENCES
+
+CI-V Reference Guide
+https://www.icomeurope.com/wp-content/uploads/2026/12/IC-7110_ENG_CI-V_0.pdf
+
+Advanced Manual, section 8, Measuring SWR
+https://www.icomeurope.com/wp-content/uploads/2026/12/IC-7110_ENG_Advanced_0.pdf
+
+Specifications
+https://www.icomjapan.com/lineup/products/IC-7110/

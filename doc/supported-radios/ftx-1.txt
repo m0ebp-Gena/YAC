@@ -86,7 +86,8 @@ automatic gain regulation, so received audio may vary more widely. No
 transmission is required. Physical-radio validation remains pending.
 
 SPEECH PROCESSOR - DEVELOPMENT BETA
-Speech Processor s e opens by reading current settings. e toggles; navigation adjusts strength while On. n cancels and verifies restoration of original processor settings; q keeps changes. No power, frequency, mode, mic gain, equalizer or AMC changes are made. PTT remains manual. h gives complete model-family guidance. Meter readings are sampled raw units; physical tests/calibration remain pending. If an Off read hides the saved strength (zero), edits are refused because exact cancellation cannot be guaranteed. You may turn it On on the radio and reopen s e.
+Speech Processor s e opens by reading current settings. e toggles; navigation adjusts strength while On. n cancels and verifies restoration of original processor settings; Enter keeps changes. No power, frequency, mode, mic gain, equalizer or AMC changes are made. PTT remains manual. h gives common control help. Meter readings are sampled raw units; physical tests/calibration remain pending.
+Use the speech processor guidance in the radio manual. AMC uses its own adjustment and targets. If the Off read shows zero, an explicit e request to turn On lets YAC read the retained level for cancellation.
 
 SETTINGS HELP - MODEL DETAILS
 AGC cycles Fast, Mid, Slow, Auto, Off. Auto announces the returned recovery speed. Custom time constants are not edited. AGC follows the selected Main/Sub receiver. Unknown readings prevent AGC changes; rejected or unconfirmed changes report failure. See in-command h for the operating procedure and feedback.

@@ -10,7 +10,7 @@ class TunerTests(unittest.TestCase):
     def setUp(self):
         # These tests exercise the native cycle state machine. Region and TX
         # frequency protocol checks are covered by test_region_control.
-        guard = patch('modules.region_plan.permits_transmission', return_value=True)
+        guard = patch('modules.region_plan.transmission_block', return_value=None)
         guard.start()
         self.addCleanup(guard.stop)
 

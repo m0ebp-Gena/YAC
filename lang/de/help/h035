@@ -5,6 +5,8 @@ Eine geeignete Antenne anschließen und prüfen, ob die Frequenz frei ist.
 g) Kurz senden, um das SWR zu messen. YAC stellt die Einstellungen wieder her, meldet das Ergebnis und kehrt zur Hauptebene zurück.
 b) Abbrechen und ohne zu senden zur Hauptebene zurückkehren.
 
+Wenn RIT oder XIT den Test blockiert, schaltet Y die Funktion aus. N oder B behält die Einstellung. Starte den Test erneut.
+
 ***
 Ende der Hilfe
 ***

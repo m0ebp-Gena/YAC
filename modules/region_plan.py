@@ -87,16 +87,22 @@ def transmit_frequency(yac, root, radio):
     return None
 
 
-def permits_transmission(yac, root, radio, *, equipment_ranges=None):
+def transmission_block(yac, root, radio, *, equipment_ranges=None):
     """Fail closed before a native tuning/carrier start; stopping stays possible."""
     from modules import split_control
     try:
         region = selected(yac._read_settings(root / 'yac.ini'))
         hz = transmit_frequency(yac, root, radio)
-        return (hz is not None
-                and (equipment_ranges is None or any(low <= hz < high for low, high in equipment_ranges))
-                and contains(root, region, hz))
+        if hz is None:
+            return 'unverified'
+        if equipment_ranges is not None and not any(low <= hz < high for low, high in equipment_ranges):
+            return 'frequency'
+        return None if contains(root, region, hz) else 'frequency'
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError,
             IndexError, ArithmeticError, split_control.Unavailable,
             split_control.CommandFileError):
-        return False
+        return 'unverified'
+
+
+def permits_transmission(yac, root, radio, *, equipment_ranges=None):
+    return transmission_block(yac, root, radio, equipment_ranges=equipment_ranges) is None

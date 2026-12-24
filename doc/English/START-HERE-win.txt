@@ -14,6 +14,9 @@ Choose the folder's final location first. Select YAC-001.exe and press Shift+F10
 
 Follow the language and name/callsign prompts. Press h for help; q then y quits. Commands are in KEY-BINDINGS-English.txt in this documentation folder.
 
+For your radio’s controls, setup notes and known limits, see doc/supported-radios in the YAC folder, or visit:
+https://github.com/m0ebp-Gena/YAC/tree/main/doc/supported-radios
+
 YAC uses your usual terminal screen reader and braille display. The required computer braille table is North American Computer Braille (NABCC). Mac selection of the required braille table remains unresolved; speech can be tested separately.
 
 Updates: s then u. Notes are optional before you accept the update. If something fails, record the build, platform, radio and what happened. Contact m0ebp.gena@gmail.com. Logs may contain personal details; review before sharing.

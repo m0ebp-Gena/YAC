@@ -36,6 +36,22 @@ class ProcessorTests(unittest.TestCase):
         self.assertIn('Restored', output.splitlines())
         self.assertFalse(radio.serial.processor_on)
 
+    def test_ftdx10_pr02_keeps_connection_and_returns_to_settings(self):
+        radio = create_dummy_radio()
+        radio.model_id = '0761'
+        exchange = yac._cat_exchange
+        read_key = unittest.mock.Mock()
+        watch = unittest.mock.Mock(lost=False)
+        with patch.object(yac, '_cat_exchange', side_effect=lambda rig, cmd:
+                          'PR02;' if cmd == 'PR0;' else exchange(rig, cmd)) as cat, \
+             patch.object(yac, '_radio_error') as radio_error, redirect_stdout(io.StringIO()) as output:
+            result = proc.control(yac, ROOT, radio, 'en', read_key, watch)
+        self.assertEqual(result, 'unavailable')
+        self.assertIn('Unavailable', output.getvalue())
+        self.assertEqual([entry.args[1] for entry in cat.call_args_list], ['MD0;', 'FA;', 'PR0;'])
+        radio_error.assert_not_called()
+        read_key.assert_not_called()
+
     def test_q_keeps_only_processor_changes(self):
         radio, output = self.run_control(['e', '.', '\r'])
         self.assertTrue(radio.serial.processor_on)
@@ -53,15 +69,35 @@ class ProcessorTests(unittest.TestCase):
         self.assertEqual(radio.serial.processor_level, 25)
         self.assertIn('Restored', output.splitlines())
 
+    def test_ftdx10_uses_verified_codes_and_restores_level_after_switching_off(self):
+        radio = create_dummy_radio()
+        exchange = yac._cat_exchange
+
+        def cat(rig, command):
+            if command == 'PR00;':
+                rig.serial.processor_level = 0
+            return exchange(rig, command)
+
+        with patch.object(yac, '_cat_exchange', side_effect=cat) as wire:
+            _, output = self.run_control(['e', '.', 'n'], radio)
+        writes = [entry.args[1] for entry in wire.call_args_list if entry.args[1] in {
+            'PR01;', 'PR00;', 'PR02;', 'PL026;', 'PL025;'
+        }]
+        self.assertEqual(writes, ['PR01;', 'PL026;', 'PR00;', 'PL025;'])
+        self.assertFalse(radio.serial.processor_on)
+        self.assertEqual(radio.serial.processor_level, 25)
+        self.assertIn('Restored', output.splitlines())
+
     def test_navigation_while_off_changes_nothing(self):
         radio, _ = self.run_control(['.', ',', '\r'])
         self.assertFalse(radio.serial.processor_on)
         self.assertEqual(radio.serial.processor_level, 25)
 
     def test_hidden_off_level_is_revealed_and_restored_without_radio_controls(self):
-        for model in ('0761', '0800', '0840'):
+        for model in ('0800', '0840'):
             radio = create_dummy_radio()
             radio.model_id = model
+            radio.serial.processor_codes = ('1', '2')
             original_exchange = yac._cat_exchange
             commands = []
             def exchange(radio, command):

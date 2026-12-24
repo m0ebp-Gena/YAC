@@ -115,7 +115,7 @@ class NexusAudioChannelTests(unittest.TestCase):
              patch.object(nexus_ft8.platform, 'machine', return_value='x86_64'), \
              patch.object(yac, '_read_settings', return_value=settings), \
              patch.object(nexus_ft8, 'NexusReceive') as receiver:
-            self.assertEqual(manager.start('f'), 'Save receive and playback devices with d a.')
+            self.assertEqual(manager.start('f'), 'Configure radio audio in Audio Setup (D A).')
             receiver.assert_not_called()
 
             settings['ft_audio_input'] = 'plughw:CARD=CODEC,DEV=0'
@@ -144,7 +144,7 @@ class NexusAudioChannelTests(unittest.TestCase):
                         self.assertEqual(receiver.call_args.kwargs['input_channel'], channel)
                         receiver.return_value.start.assert_called_once()
                     else:
-                        self.assertEqual(manager.start('f'), 'Save receive and playback devices with d a.')
+                        self.assertEqual(manager.start('f'), 'Configure radio audio in Audio Setup (D A).')
                         receiver.assert_not_called()
 
     def test_old_engine_refuses_channel_selection_before_capture(self):

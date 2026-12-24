@@ -2,7 +2,8 @@ Help for FT8 and FT4
 
 Receiving
 
-Install the Nexus bundle with s u. Save receive and playback devices with d a.
+Install Nexus with s u. YAC opens any missing radio audio settings.
+If drive is missing, set and save it, then press k / r again.
 
 Opening tunes to the band preset and starts decoding.
 If there’s no preset, press e to tune, then s to start.
@@ -16,7 +17,7 @@ e) Enter a custom frequency in MHz.
 s) Start or stop decoding.
 f) Filter results.
 c) Clear results.
-v) Read the latest short result.
+j) Jump to CQ Stations. Enter selects a station to call the next time it sends CQ.
 Comma / Down Arrow) Previous short result.
 Full stop / Up Arrow) Next short result.
 t) Read the full result without moving.

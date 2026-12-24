@@ -28,8 +28,8 @@ def _save_call(ini_path: Path, call: str) -> None:
         save_error(ini_path, error)
 
 
-def _write_call(ini_path: Path, call: str) -> None:
-    """Set [yac] call= while preserving radio profiles and other INI content."""
+def _write_call(ini_path: Path, call: str, *, key: str = 'call') -> None:
+    """Set a station identity field while preserving the rest of the INI."""
     contents = ini_path.read_text(encoding="utf-8-sig") if ini_path.exists() else ""
     newline = "\r\n" if "\r\n" in contents else "\n"
     lines = contents.splitlines(keepends=True)
@@ -48,7 +48,7 @@ def _write_call(ini_path: Path, call: str) -> None:
                 section_start = index
                 continue
         if section_start is not None and re.match(
-            r"^[ \t]*call[ \t]*=", body, re.IGNORECASE
+            rf"^[ \t]*{key}[ \t]*=", body, re.IGNORECASE
         ):
             call_line = index
 
@@ -57,17 +57,17 @@ def _write_call(ini_path: Path, call: str) -> None:
             lines[-1] += newline
         if lines and lines[-1].strip():
             lines.append(newline)
-        lines.extend((f"[yac]{newline}", f"call={call}{newline}"))
+        lines.extend((f"[yac]{newline}", f"{key}={call}{newline}"))
     elif call_line is not None:
         old_line = lines[call_line]
         ending = "\r\n" if old_line.endswith("\r\n") else "\n" if old_line.endswith("\n") else ""
-        prefix = re.match(r"^([ \t]*call[ \t]*=[ \t]*)", old_line, re.IGNORECASE)
+        prefix = re.match(rf"^([ \t]*{key}[ \t]*=[ \t]*)", old_line, re.IGNORECASE)
         lines[call_line] = f"{prefix.group(1)}{call}{ending}"
     else:
         insertion = section_end
         while insertion > section_start + 1 and not lines[insertion - 1].strip():
             insertion -= 1
-        lines.insert(insertion, f"call={call}{newline}")
+        lines.insert(insertion, f"{key}={call}{newline}")
 
     ini_path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path: Path | None = None
@@ -203,9 +203,9 @@ def _confirm_entry(root: Path, language: str) -> bool:
 def collect_name(
     root: Path, ini_path: Path, language: str
 ) -> str:
-    """Collect a name/callsign of at most 10 characters and save it to yac.ini."""
-    prompt = _read_label(root, language, "l004", "Callsign?")
-    entered_label = _read_label(root, language, "l006", "Callsign =")
+    """Collect a personal name separately from digital station identity."""
+    prompt = _read_label(root, language, "l587", "Name?")
+    entered_label = _read_label(root, language, "l588", "Name =")
 
     while True:
         print(prompt, flush=True)
@@ -215,40 +215,97 @@ def collect_name(
 
         print(f'{entered_label} {name}')
         if _confirm_entry(root, language):
-            _save_call(ini_path, name)
+            try:
+                _write_call(ini_path, name, key='name')
+            except (OSError, UnicodeError) as error:
+                save_error(ini_path, error)
             os.system("cls" if os.name == "nt" else "clear")
             return name
         print()
 
 
-def collect_locator(root: Path, ini_path: Path, language: str, save) -> None:
-    """Offer to save the station's optional FT8/FT4 distance origin."""
-    from modules import help_int, hints, lang_sel
-    from modules.ft_decode_filter import grid_center
+def offer_name(root: Path, ini_path: Path, language: str) -> None:
+    """Give an existing operator a one-time choice of personal greeting."""
+    from modules import help_int, lang_sel
 
-    question = hints.get_hint(root, language, 'm008')
-    prompt = hints.get_hint(root, language, 'm009')
-    entered_label = _read_label(root, language, 'l446', 'Locator =')
-    print(question, flush=True)
+    prompt = _read_label(root, language, 'l593', 'Add Name Y/N?')
+    print(prompt, flush=True)
     while True:
         key = lang_sel.read_key().casefold()
-        if key == 'n':
+        if key == 'y':
+            collect_name(root, ini_path, language)
+            return
+        if key in ('n', 'b'):
+            try:
+                _write_call(ini_path, 'true', key='name_prompt_declined')
+            except (OSError, UnicodeError) as error:
+                save_error(ini_path, error)
             return
         if key == 'h':
             print(help_int.get_help(root, language, 'h028'))
-            print(question, flush=True)
-        elif key == 'y':
-            while True:
-                print(prompt, flush=True)
-                locator = _edit_line("").strip().upper()
-                if not locator:
-                    print(_read_label(root, language, 'l355', 'Aborted'), flush=True)
-                    return
-                if grid_center(locator) is None:
-                    print(_read_label(root, language, 'l356', 'Invalid'))
-                    break
-                print(f'{entered_label} {locator}')
-                if _confirm_entry(root, language):
-                    save(ini_path, 'ft_grid', locator)
-                    return
-            print(question, flush=True)
+        else:
+            print(_read_label(root, language, 'l356', 'Invalid'))
+        print(prompt, flush=True)
+
+
+def valid_station_value(key, value):
+    from modules.ft_decode_filter import CALL, grid_center
+
+    if key == 'call':
+        return (len(value) <= MAX_CALL_LENGTH and all(value.split('/'))
+                and CALL.fullmatch(value.upper()) is not None)
+    return grid_center(value) is not None
+
+
+def edit_station(yac, root, language, read_key, key, current=''):
+    from modules import chat_int, help_int, hints
+
+    ini = root / 'yac.ini'
+    prompt = (_read_label(root, language, 'l004', 'Callsign?') if key == 'call'
+              else hints.get_hint(root, language, 'm009'))
+    review = _read_label(root, language, 'l006' if key == 'call' else 'l446', '')
+    confirmation = _read_label(root, language, 'l007', 'Continue Y/N?')
+    while True:
+        chat_int.show_response(prompt)
+        value = _edit_line(current).strip().upper()
+        if value in {'', 'B'}:
+            return False
+        if not valid_station_value(key, value):
+            chat_int.show_invalid(root, language)
+            continue
+        chat_int.show_response(f'{review} {value}')
+        chat_int.show_response(confirmation)
+        while True:
+            answer = read_key().casefold()
+            if answer in {'b', ''}:
+                return False
+            if answer == 'n':
+                current = value
+                break
+            if answer == 'y':
+                yac._set_yac_value(ini, key, value)
+                return True
+            if answer == 'h':
+                chat_int.show_response(help_int.get_help(root, language, 'h127'))
+                chat_int.show_response(confirmation)
+            else:
+                chat_int.show_invalid(root, language)
+
+
+def station_setup(yac, root, language, read_key):
+    from modules import chat_int, help_int
+
+    chat_int.show_response(_read_label(root, language, 'l589', 'Station Setup'))
+    while True:
+        key = read_key().casefold()
+        if key in {'b', ''}:
+            return
+        if key == 'h':
+            chat_int.show_response(help_int.get_help(root, language, 'h127'))
+        elif key in {'c', 'g'}:
+            field = 'call' if key == 'c' else 'ft_grid'
+            current = yac._read_settings(root / 'yac.ini').get(field, '')
+            edit_station(yac, root, language, read_key, field, current)
+            chat_int.show_response(_read_label(root, language, 'l589', 'Station Setup'))
+        else:
+            chat_int.show_invalid(root, language)

@@ -77,7 +77,8 @@ def operate(yac, root, radio, language, *, toggle=False, direction=0):
         if not settings._write(yac, radio, level_spec, payload):
             return yac._radio_error(root, radio, language)
         actual = settings.read(yac, radio, level_spec)
-        if actual is None or int(actual) != target:
+        accepted = (target, value) if level_spec.get('allow_unchanged_write') else (target,)
+        if actual is None or int(actual) not in accepted:
             return yac._radio_error(root, radio, language)
         value = int(actual)
         if combined:

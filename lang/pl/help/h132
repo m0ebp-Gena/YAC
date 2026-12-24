@@ -1,0 +1,9 @@
+Dziennik debug
+
+b) Wróć do poziomu głównego.
+c) Kopiuje dziennik sesji do schowka i wraca do poziomu głównego. Jeśli kopiowanie się nie powiedzie, YAC podaje ścieżkę do pliku, jeśli plik istnieje.
+j) Przełącz dziennik, zapisz i wróć do poziomu głównego.
+
+***
+Koniec pomocy
+***

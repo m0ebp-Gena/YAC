@@ -168,6 +168,7 @@ def select(yac, root, radio, language, read_key, watch, help_id):
 
 def tune(yac, root, radio, language, *, polls=120, interval=0.5):
     from modules import region_plan
+    from modules.tuner_control import FREQUENCY_BLOCK_LABELS
     text = lambda token: label(yac, root, language, token)
     try:
         before = context(yac, radio)
@@ -175,11 +176,12 @@ def tune(yac, root, radio, language, *, polls=120, interval=0.5):
             return text('l130')
         frequency = yac._current_frequency(root, radio)
         if frequency is None:
-            raise Unknown
+            return text(FREQUENCY_BLOCK_LABELS['unverified'])
         if not 0.03 <= float(frequency) <= 54:
             return text('l129')
-        if not region_plan.permits_transmission(yac, root, radio):
-            return text('l356')
+        block = region_plan.transmission_block(yac, root, radio)
+        if block:
+            return text(FREQUENCY_BLOCK_LABELS[block])
         # Hardware erratum: P1=1 also controls the Optima internal tuner.
         start = 'AC123;' if before.selected == '3' else 'AC103;'
         stop = 'AC120;' if before.selected == '3' else 'AC000;'

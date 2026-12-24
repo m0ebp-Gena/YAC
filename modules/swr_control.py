@@ -82,7 +82,8 @@ def recover(radio):
     return error
 
 
-def measure(yac, root, radio, language, *, clock=time.monotonic, sleep=time.sleep):
+def measure(yac, root, radio, language, *, clock=time.monotonic, sleep=time.sleep,
+            read_key=None):
     label = lambda token, **values: yac._read_label(root, language, token, '').format(**values)
     pending_error = recover(radio)
     if pending_error:
@@ -107,6 +108,12 @@ def measure(yac, root, radio, language, *, clock=time.monotonic, sleep=time.slee
         if b.tx_state() is not False:
             return label('l372')
         original = {name: b.read(name) for name in ('mode', 'frequency', 'power')}
+    except split_control.ClarifierActive as error:
+        if read_key is not None:
+            from modules import offset_control
+            offset_control.offer_offset_off(yac, root, radio, language, error, read_key, b.tx_state)
+            return None
+        return label('l356')
     except (swr_radio.Invalid, split_control.Unavailable):
         return label('l356')
     except ERRORS:
@@ -180,13 +187,16 @@ def measure(yac, root, radio, language, *, clock=time.monotonic, sleep=time.slee
             over = sum(item[1] for item in samples) >= 2
             if max(item[0] for item in samples) - min(item[0] for item in samples) <= max(0.2, value * 0.1):
                 displayed = f'{value:.1f}'
+                ratio = float(displayed)
                 result = label('l376' if over else 'l375', value=displayed)
                 low_rf = [watts for _, _, watts in samples if watts is not None]
                 if low_rf:
                     result += '. ' + hints.get_hint(root, language, 'm145', power=f'{min(low_rf):.1f}')
-                elif displayed == '1.0' and not over:
-                    result = label('l397') + '. ' + hints.get_hint(root, language, 'm003')
-                if float(displayed) >= 2.5 or over:
+                elif ratio <= 1.5 and not over:
+                    if ratio == 1.0:
+                        result = label('l397')
+                    result += '. ' + hints.get_hint(root, language, 'm003')
+                if ratio >= 2.5 or over:
                     result += '. ' + hints.get_hint(root, language, 'm002')
         if result != unavailable:
             sleep(max(0, deadline - clock()))
@@ -229,7 +239,11 @@ def control(yac, root, radio, language, read_key, watch=None):
         if watch is not None and watch.lost:
             return
         if key == 'g':
-            chat_int.show_response(measure(yac, root, radio, language))
+            result = measure(yac, root, radio, language, read_key=read_key)
+            if result is None:
+                say('l371')
+                continue
+            chat_int.show_response(result)
             chat_int.show_back(root, language)
             return
         elif key == 'h':

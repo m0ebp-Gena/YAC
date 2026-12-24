@@ -209,7 +209,10 @@ class Radio:
             if len(self.read('txmode')) != 3:
                 raise Unavailable
             for sub in (1, 2):
-                if self.yac._icom_clarifier_enabled(self.radio, sub) is not False:
+                enabled = self.yac._icom_clarifier_enabled(self.radio, sub)
+                if enabled is True:
+                    raise ClarifierActive('rit' if sub == 1 else 'xit', None)
+                if enabled is None:
                     raise Unavailable
 
     def off(self):

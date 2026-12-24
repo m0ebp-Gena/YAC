@@ -1,8 +1,11 @@
 # Optional starter settings. YAC creates yac.ini on first run.
-# Leave language and callsign blank to receive the startup prompts.
+# Leave language and name blank to receive the startup prompts.
 [yac]
 lang=
+name=
+# Set the digital callsign and Maidenhead locator in Decoders, Station Setup.
 call=
+ft_grid=
 # Choose the region for the radio's location with Settings, r. Repeat r to cycle.
 region=1
 debug=0

@@ -55,4 +55,13 @@ U toggles the attenuator and announces On or Off. The radio remembers
 the setting by band. Main and Sub share the attenuator when both are
 on the same supported VHF or UHF band.
 
+SPEECH PROCESSOR
+
+In S E, I selects Input and O selects Output. Adjusting one preserves
+the other live level. Meter feedback uses COMP for Input and ALC for
+Output. If the CAT reading is unavailable, select the corresponding
+meter on the radio. Use the manual's COMP guidance for Input and its
+ALC limit for Output. YAC reports raw samples. Enter keeps changes.
+N cancels and verifies restoration of both saved levels.
+
 Source: Kenwood TS-2000 instruction manual, printed pages 113 onward.

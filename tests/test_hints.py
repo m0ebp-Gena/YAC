@@ -30,7 +30,7 @@ class HintTests(unittest.TestCase):
                 with self.subTest(language=language, call=saved_call, region=region), \
                      tempfile.TemporaryDirectory() as directory:
                     path = Path(directory) / 'yac.ini'
-                    content = f'[yac]\nlang={language}\ncall={saved_call}\nplatform=linux\n'
+                    content = f'[yac]\nlang={language}\nname={saved_call}\nplatform=linux\n'
                     if region is not None:
                         content += f'region={region}\n'
                     path.write_text(content, encoding='utf-8')
@@ -44,7 +44,6 @@ class HintTests(unittest.TestCase):
                     with patch.object(yac, 'detect_platform', return_value='linux'), \
                          patch.object(yac.time, 'sleep'), \
                          patch.object(name_call_sel, 'collect_name', side_effect=collect) as prompt, \
-                         patch.object(name_call_sel, 'collect_locator') as locator, \
                          patch.object(yac, 'find_radios', side_effect=discover), \
                          patch.object(yac, '_choose_radio', return_value='radio'), \
                          redirect_stdout(output):
@@ -57,10 +56,8 @@ class HintTests(unittest.TestCase):
                     self.assertLess(text.index(search), text.index('DISCOVERY'))
                     if not saved_call:
                         self.assertLess(text.index('NAME CONFIRMED'), text.index(message))
-                        locator.assert_called_once_with(ROOT, path, language, yac._set_yac_value)
                     else:
                         prompt.assert_not_called()
-                        locator.assert_not_called()
                     self.assertEqual(yac._read_settings(path).get('region', '1'), region or '1')
                     if region is None:
                         self.assertNotIn('region', yac._read_settings(path))

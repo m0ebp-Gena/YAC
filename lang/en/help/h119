@@ -1,0 +1,10 @@
+Filters help
+Full stop or Up Arrow moves forward. Comma or Down Arrow moves back.
+Choose the current band or all bands, worldwide or in one IARU region. Regions are estimated using reported grid locators.
+If the grid is missing, YAC uses the callsign country when available.
+Enter saves the filter for future sessions. B keeps the previous filter.
+Both return to Reporter. Current band follows the radio.
+
+***
+End of help
+***

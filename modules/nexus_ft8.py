@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import logging
 import os
 from pathlib import Path
 import platform
@@ -11,6 +12,7 @@ import socket
 import struct
 import subprocess
 import sys
+import threading
 import time
 
 
@@ -18,8 +20,12 @@ HEADER = struct.Struct('>III')
 DECODE_HEADER = (0xADBCCBDA, 3, 2)
 DECODE_FIELDS = struct.Struct('>BIidI')
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+LOG = logging.getLogger('yac.nexus')
+SESSION_TOKEN = re.compile(r'("sessionToken"\s*:\s*")[^"]*')
 CHANNEL_ENV = 'YAC_NEXUS_INPUT_CHANNEL'
 CHANNEL_CAPABILITY = 'yac-input-channel-v1'
+NATIVE_CIV_ENV = 'YAC_NEXUS_NATIVE_CIV'
+NATIVE_CIV_CAPABILITY = 'yac-native-civ-v1'
 LINUX_ARM64_ENGINE = Path('modules/nexus-linux-aarch64/jimmy-engine-host')
 LINUX_ARM64_WSPR_ENGINE = Path('modules/nexus-linux-aarch64-wspr/jimmy-engine-host')
 LINUX_X86_64_ENGINE = Path('modules/nexus-linux-x86_64/jimmy-engine-host')
@@ -141,6 +147,17 @@ def decode_message(packet):
     return message, f'{hours:02d}:{minutes:02d}:{seconds:02d} UTC. {message}. {signal} dB.'
 
 
+def supports_native_civ(engine):
+    try:
+        result = subprocess.run(
+            [str(engine), '--yac-native-civ-support'], cwd=engine.parent,
+            capture_output=True, timeout=5, creationflags=NO_WINDOW,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0 and result.stdout.strip() == NATIVE_CIV_CAPABILITY.encode('ascii')
+
+
 def audio_devices(engine, flag, *, select_channel=False):
     command = [str(engine), flag]
     if select_channel:
@@ -185,12 +202,24 @@ def control(port, command, timeout=0.5):
     with socket.create_connection(('127.0.0.1', port), timeout=timeout) as connection:
         connection.sendall((command + '\n').encode('ascii'))
         with connection.makefile('rb') as response:
-            return response.readline(1_048_576)
+            reply = response.readline(1_048_576)
+    if LOG.isEnabledFor(logging.DEBUG):
+        message = SESSION_TOKEN.sub(r'\1[redacted]', reply.decode('utf-8', errors='replace'))
+        LOG.debug('Control %s reply=%r', command.partition(' ')[0], message.rstrip())
+    return reply
+
+
+def log_process_output(stream, token):
+    with stream:
+        for line in iter(stream.readline, b''):
+            if LOG.isEnabledFor(logging.DEBUG):
+                message = line.decode('utf-8', errors='replace').replace(token, '[redacted]')
+                LOG.debug('Engine %r', message.rstrip())
 
 
 class NexusReceive:
     def __init__(self, output, engine, input_device, output_device, callsign, grid, mode='FT8',
-                 *, input_channel=None, radio_args=None):
+                 *, input_channel=None, radio_args=None, native_civ=False):
         self.output = output
         self.engine = engine
         self.input_device = input_device
@@ -198,12 +227,16 @@ class NexusReceive:
         self.output_device = output_device
         self.callsign, self.grid, self.mode = callsign, grid, mode
         self.listener = self.process = None
+        self.output_thread = None
         self.control_port = None
         self.radio_args = radio_args
+        self.native_civ = native_civ
         self.session_token = None
         self.error = None
 
     def start(self):
+        if self.mode == 'MSK144' and self.radio_args is not None:
+            raise ValueError('MSK144 receive does not use CAT')
         if (not all((self.input_device, self.output_device, self.callsign, self.grid)) or
                 (not self.radio_args and self.input_device.casefold() == self.output_device.casefold())):
             raise ValueError('Configure radio input, non-radio output, callsign and grid')
@@ -212,6 +245,9 @@ class NexusReceive:
         require_device(self.engine, '--list-output-devices', self.output_device)
         env = os.environ.copy()
         env.pop(CHANNEL_ENV, None)
+        env.pop(NATIVE_CIV_ENV, None)
+        if self.native_civ:
+            env[NATIVE_CIV_ENV] = '1'
         if self.input_channel is not None:
             env[CHANNEL_ENV] = str(self.input_channel)
         token = secrets.token_hex(16)
@@ -236,9 +272,13 @@ class NexusReceive:
                 env['PATH'] = os.pathsep.join((
                     str(self.engine.parent / 'hamlib'), str(self.engine.parent), env.get('PATH', ''),
                 ))
-            self.process = subprocess.Popen(command, cwd=self.engine.parent, stdout=subprocess.DEVNULL,
-                                            stderr=subprocess.DEVNULL, env=env,
+            self.process = subprocess.Popen(command, cwd=self.engine.parent, stdout=subprocess.PIPE,
+                                            stderr=subprocess.STDOUT, env=env,
                                             creationflags=NO_WINDOW)
+            if self.process.stdout is not None:
+                self.output_thread = threading.Thread(
+                    target=log_process_output, args=(self.process.stdout, token), daemon=True)
+                self.output_thread.start()
             deadline = time.monotonic() + 3
             while self.process.poll() is None and time.monotonic() < deadline:
                 try:
@@ -274,6 +314,7 @@ class NexusReceive:
                 return
             decoded = decode_message(packet)
             if decoded is not None:
+                LOG.debug('Decode %r', decoded[1])
                 self.output(*decoded)
 
     def halt_tx(self):
@@ -311,6 +352,9 @@ class NexusReceive:
                 process.wait(timeout=3)
             except subprocess.TimeoutExpired as error:
                 raise RuntimeError('Nexus engine did not stop') from error
+        if self.output_thread is not None:
+            self.output_thread.join(timeout=1)
+            self.output_thread = None
 
 
 def receive(engine, input_device, output_device, callsign, grid):

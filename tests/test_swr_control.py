@@ -84,7 +84,7 @@ class CarrierCiv(Civ):
         self.sent.append((command, payload))
         if (command, payload) == self.reject:
             return bytes.fromhex('FEFEE0A4FAFD')
-        sub = payload[0] if command in {0x25, 0x26, 0x14, 0x16, 0x1c} else None
+        sub = payload[0] if command in {0x21, 0x25, 0x26, 0x14, 0x16, 0x1c} else None
         data = payload[1:] if sub is not None else payload
         self.state[(command, sub)] = data
         if command == 0x1c:
@@ -130,6 +130,84 @@ class CarrierKenwood(TS480):
 
 
 class SWRTests(unittest.TestCase):
+    def test_yaesu_offset_prompt_preserves_amount_and_other_offset(self):
+        for model, side in (('0761', 0), ('0800', 0), ('0840', 1)):
+            with self.subTest(model=model, side=side):
+                rig = CarrierCat(model, side)
+                rig.state.update({f'CF{side}00': '11000', f'CF{side}01': '+0120'})
+
+                def exchange(radio, command):
+                    reply = rig.exchange(radio, command)
+                    if command == ('OI;' if side else 'IF;'):
+                        return reply.replace('+000000', '+0120' + rig.state[f'CF{side}00'][:2])
+                    return reply
+
+                keys = iter(('g', 'y', 'b'))
+                with patch.object(yac, '_yaesu_vfo_side', side), \
+                     patch.object(yac, '_cat_exchange', side_effect=exchange), \
+                     redirect_stdout(io.StringIO()) as output:
+                    swr.control(yac, ROOT, rig.radio, 'en', lambda: next(keys))
+                self.assertIn('RIT On', output.getvalue())
+                self.assertEqual(rig.state[f'CF{side}00'], '01000')
+                self.assertEqual(rig.state[f'CF{side}01'], '+0120')
+                self.assertFalse(rig.tx_seen)
+
+    def test_kenwood_offset_prompt_preserves_amount_and_other_offset(self):
+        for model in ('020', '023'):
+            with self.subTest(model=model):
+                rig = CarrierKenwood()
+                rig.radio.model_id = model
+                rig.offset, rig.rit, rig.xit = 120, '1', '1'
+                keys = iter(('g', 'y', 'b'))
+                with patch.object(yac, '_cat_exchange', side_effect=rig.exchange), \
+                     redirect_stdout(io.StringIO()) as output:
+                    swr.control(yac, ROOT, rig.radio, 'en', lambda: next(keys))
+                self.assertIn('RIT On', output.getvalue())
+                self.assertEqual((rig.offset, rig.rit, rig.xit), (120, '0', '1'))
+                self.assertFalse(rig.tx)
+                self.assertNotIn('TX0;', rig.commands)
+
+    def test_ts2000_offset_prompt_uses_main_simplex_status(self):
+        radio = RadioConnection(None, 'test', 9600, 'CAT', '019', 'TS-2000')
+        replies = {'DC;': 'DC00;', 'SA;': 'SA0000000;', 'FR;': 'FR0;', 'FT;': 'FT0;',
+                   'MD;': 'MD2;', 'FA;': 'FA00014195000;', 'PC;': 'PC035;'}
+        rit = '1'
+        writes = []
+
+        def exchange(_radio, command):
+            nonlocal rit
+            if command == 'IF;':
+                return f'IF000141950000010+00120{rit}1000020000000;'
+            if command in replies:
+                return replies[command]
+            writes.append(command)
+            if command == 'RT0;':
+                rit = '0'
+            return ''
+
+        keys = iter(('g', 'y', 'b'))
+        with patch.object(yac, '_cat_exchange', side_effect=exchange), \
+             redirect_stdout(io.StringIO()) as output:
+            swr.control(yac, ROOT, radio, 'en', lambda: next(keys))
+        self.assertIn('RIT On', output.getvalue())
+        self.assertEqual(writes, ['RT0;'])
+
+    def test_icom_offset_prompt_changes_only_confirmed_offset_without_transmitting(self):
+        for sub, name in ((1, 'RIT'), (2, 'XIT')):
+            for answer in ('y', 'n', 'b'):
+                with self.subTest(offset=name, answer=answer):
+                    rig = CarrierCiv('IC-7300')
+                    rig.state[(0x21, sub)] = b'\x01'
+                    keys = iter(('g', answer, 'b'))
+                    with patch.object(yac, '_civ_exchange', side_effect=rig.exchange), \
+                         patch.object(yac, '_civ_send', side_effect=rig.send), \
+                         redirect_stdout(io.StringIO()) as output:
+                        swr.control(yac, ROOT, rig.radio, 'en', lambda: next(keys))
+                    self.assertIn(f'{name} On', output.getvalue())
+                    self.assertIn('Turn Off Y/N?', output.getvalue())
+                    expected = [(0x21, bytes((sub, 0)))] if answer == 'y' else []
+                    self.assertEqual(rig.sent, expected)
+
     def test_opening_announces_hf_limit_only_for_restricted_profiles(self):
         for protocol, model, limited in [('CAT', '019', True),
                                          ('CI-V', 'IC-705', False),
@@ -220,9 +298,12 @@ class SWRTests(unittest.TestCase):
             rig = CarrierCat(model)
             rig.raw = raw
             self.assertEqual(self.measure_cat(rig), 'Near 1 to 1. Good match')
-        rig = CarrierCat('0840')
-        rig.raw = '020'
-        self.assertEqual(self.measure_cat(rig), 'SWR about 1.1')
+        for raw, expected in [('020', 'SWR about 1.1. Good match'),
+                              ('065', 'SWR about 1.5. Good match'),
+                              ('070', 'SWR about 1.6')]:
+            rig = CarrierCat('0840')
+            rig.raw = raw
+            self.assertEqual(self.measure_cat(rig), expected)
         for language in ('en', 'de', 'es', 'pl'):
             text = yac._read_label(ROOT, language, 'l397', '')
             self.assertTrue(text)
@@ -248,7 +329,7 @@ class SWRTests(unittest.TestCase):
             rig = CarrierCat('0840')
             rig.state.update({'FA': hz, 'OS0': '3', 'PC': '2005'})
             before = dict(rig.state)
-            self.assertEqual(self.measure_cat(rig), 'SWR about 1.5')
+            self.assertEqual(self.measure_cat(rig), 'SWR about 1.5. Good match')
             self.assertTrue(rig.tx_seen)
             self.assertIn('RM6;', rig.commands)
             self.assertEqual(rig.state, before)
@@ -281,7 +362,7 @@ class SWRTests(unittest.TestCase):
                 rig = CarrierCat(model)
                 rig.state['MD0'] = mode
                 before = dict(rig.state)
-                self.assertEqual(self.measure_cat(rig), 'SWR about 1.5')
+                self.assertEqual(self.measure_cat(rig), 'SWR about 1.5. Good match')
                 self.assertEqual(rig.state, before)
                 self.assertIsNone(rig.radio._swr_pending)
                 commands = rig.commands
@@ -309,7 +390,7 @@ class SWRTests(unittest.TestCase):
                     return answer
                 with patch.object(yac, '_cat_exchange', side_effect=exchange), redirect_stdout(io.StringIO()):
                     result = swr.measure(yac, ROOT, rig.radio, 'en', clock=clock.time, sleep=clock.sleep)
-                self.assertEqual(result, 'SWR about 1.5' if yaesu else 'SWR about 2.0')
+                self.assertEqual(result, 'SWR about 1.5. Good match' if yaesu else 'SWR about 2.0')
                 expected = ['TX1;TX;', 'TX0;TX;'] if yaesu else ['TX0;IF;', 'RX;IF;']
                 self.assertEqual([edge[0] for edge in edges], expected)
                 self.assertAlmostEqual(edges[1][1] - edges[0][1], 2.5)
@@ -321,7 +402,7 @@ class SWRTests(unittest.TestCase):
         rig.state['PC'] = '1006'
         before = dict(rig.state)
         with patch.object(yac, '_yaesu_vfo_side', 1):
-            self.assertEqual(self.measure_cat(rig), 'SWR about 1.5')
+            self.assertEqual(self.measure_cat(rig), 'SWR about 1.5. Good match')
         self.assertEqual(rig.state, before)
         self.assertIn('PC1001;', rig.commands)
         self.assertNotIn('MD05;', rig.commands)
@@ -349,7 +430,7 @@ class SWRTests(unittest.TestCase):
         with patch.object(yac, '_cat_exchange', side_effect=exchange), \
              patch.object(swr_radio.time, 'sleep', side_effect=clock.sleep), redirect_stdout(io.StringIO()):
             result = swr.measure(yac, ROOT, rig.radio, 'en', clock=clock.time, sleep=clock.sleep)
-        self.assertEqual(result, 'SWR about 1.5')
+        self.assertEqual(result, 'SWR about 1.5. Good match')
         self.assertAlmostEqual(checks[0], 0.15)
         self.assertEqual(rig.commands.count('TX0;'), 1)
         self.assertEqual(rig.state, before)
@@ -364,7 +445,7 @@ class SWRTests(unittest.TestCase):
             with patch.object(yac, '_civ_exchange', side_effect=rig.exchange), \
                  patch.object(yac, '_civ_send', side_effect=rig.send), redirect_stdout(io.StringIO()):
                 self.assertEqual(swr.measure(yac, ROOT, rig.radio, 'en', clock=clock.time, sleep=clock.sleep),
-                                 'SWR about 1.5')
+                                 'SWR about 1.5. Good match')
             self.assertEqual(rig.state, before)
             self.assertEqual(rig.tx_history, [b'\x01', b'\x00'])
             self.assertIn((0x26, b'\x00\x04\x00\x02'), rig.sent)

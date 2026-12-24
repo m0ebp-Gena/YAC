@@ -8,6 +8,10 @@ from modules import chat_int, help_int, mic_gain, verify_settings as settings
 LOG = logging.getLogger('yac')
 
 
+class ProcessorStateUnavailable(Exception):
+    """A radio replied, but did not report an On or Off state."""
+
+
 def profile(yac, radio):
     base = mic_gain.profile(yac, radio)
     if base is None:
@@ -17,22 +21,31 @@ def profile(yac, radio):
         return None
     if family == 'icom':
         return {'family': family, 'status': {'protocol': 'civ', 'read': '16 44', 'set': '16 44'},
+                'status_codes': ('00', '01'),
                 'level': {'protocol': 'civ', 'read': '14 0E', 'set': '14 0E', 'encoding': 'bcd'},
                 'maximum': 255, 'step': 26}
     if family == 'yaesu':
+        status = {'protocol': 'cat', 'read': 'PR0;', 'set': 'PR0{value};', 'pattern': r'PR0([12]);'}
+        ftdx10 = radio.model_id == '0761'
+        if ftdx10:
+            # Hardware accepted PR00 and PR01, and rejected PR02.
+            status.update(pattern=r'PR0([012]);', unavailable='2')
         return {'family': family,
-                'status': {'protocol': 'cat', 'read': 'PR0;', 'set': 'PR0{value};', 'pattern': r'PR0([12]);'},
+                'status': status,
+                'status_codes': ('0', '1') if ftdx10 else ('1', '2'),
+                'off_level_writable': ftdx10,
                 'level': {'protocol': 'cat', 'read': 'PL;', 'set': 'PL{value};', 'pattern': r'PL(\d{3});', 'minimum': 0, 'maximum': 100},
                 'maximum': 100, 'step': 1}
-    return {'family': family, 'maximum': 100, 'step': 1,
+    return {'family': family, 'maximum': 100, 'step': 1, 'status_codes': ('0', '1'),
             'status': {'protocol': 'cat', 'read': 'PR;', 'set': 'PR{value};', 'pattern': r'PR([01]);'}}
 
 
 def read(yac, radio, spec):
     raw = settings.read(yac, radio, spec['status'])
-    states = {'00': False, '01': True} if spec['family'] == 'icom' else (
-        {'1': False, '2': True} if spec['family'] == 'yaesu' else {'0': False, '1': True})
-    if raw not in states:
+    if raw is not None and raw == spec['status'].get('unavailable'):
+        raise ProcessorStateUnavailable
+    off, on = spec['status_codes']
+    if raw not in (off, on):
         return None
     if spec['family'] == 'kenwood':
         match = re.search(r'PL(\d{3})(\d{3});', yac._cat_exchange(radio, 'PL;'))
@@ -42,13 +55,11 @@ def read(yac, radio, spec):
         levels = (int(value),) if value is not None else None
     if levels is None or any(v > spec['maximum'] for v in levels):
         return None
-    return states[raw], levels
+    return raw == on, levels
 
 
 def set_status(yac, radio, spec, enabled):
-    value = ('01' if enabled else '00') if spec['family'] == 'icom' else (
-        ('2' if enabled else '1') if spec['family'] == 'yaesu' else ('1' if enabled else '0'))
-    return settings._write(yac, radio, spec['status'], value)
+    return settings._write(yac, radio, spec['status'], spec['status_codes'][int(enabled)])
 
 
 def set_levels(yac, radio, spec, levels):
@@ -112,6 +123,17 @@ def restore(yac, root, radio, spec, original, entry_context):
         return False
     if current == original:
         return True
+    if spec.get('off_level_writable'):
+        # Switching Off can clear the level. Restore it after the switch.
+        if current[0] != original[0]:
+            if not set_status(yac, radio, spec, original[0]):
+                return False
+            current = read(yac, radio, spec)
+        if current is None or current[0] != original[0]:
+            return False
+        if current[1] == original[1]:
+            return True
+        return set_levels(yac, radio, spec, original[1]) and read(yac, radio, spec) == original
     # Disable before restoring levels, then restore the original switch state.
     if current[0] and not set_status(yac, radio, spec, False):
         return False
@@ -157,7 +179,12 @@ def control(yac, root, radio, language, read_key, watch):
     if not supported_mode(spec, entry_context[0]):
         say('l129')
         return
-    original = read(yac, radio, spec)
+    try:
+        entry_state = read(yac, radio, spec)
+    except ProcessorStateUnavailable:
+        say('l327')
+        return 'unavailable'
+    original = entry_state
     if original is None:
         chat_int.show_response(yac._radio_error(root, radio, language))
         return
@@ -217,7 +244,7 @@ def control(yac, root, radio, language, read_key, watch):
             say('l214' if use_alc else 'l239')
         elif result is not None:
             say('l213' if use_alc else 'l238', value=result)
-    describe(read(yac, radio, spec) or original)
+    describe(entry_state)
     chat_int.show_response(help_int.get_help(root, language, 'h010'))
     try:
         while not watch.lost:
@@ -295,7 +322,8 @@ def control(yac, root, radio, language, read_key, watch):
                 if target == state:
                     describe(state, movement=key != 'e')
                     continue
-                if key == 'e' and not state[0] and spec['family'] == 'yaesu' and state[1] == (0,):
+                if (key == 'e' and not state[0] and spec['family'] == 'yaesu'
+                        and not spec.get('off_level_writable') and state[1] == (0,)):
                     # Only an explicit On request permits discovering a hidden level.
                     revealed = reveal_level(yac, root, radio, spec, state, entry_context)
                     if revealed is None:
@@ -315,6 +343,8 @@ def control(yac, root, radio, language, read_key, watch):
                     describe(actual, movement=key != 'e')
             elif key:
                 chat_int.show_invalid(root, language)
+    except ProcessorStateUnavailable:
+        say('l327')
     except (EOFError, KeyboardInterrupt, RuntimeError, OSError):
         pass
     finally:
@@ -326,6 +356,6 @@ def control(yac, root, radio, language, read_key, watch):
                     say('l241')
                 else:
                     say('l003')
-            except (OSError, RuntimeError):
+            except (OSError, RuntimeError, ProcessorStateUnavailable):
                 say('l003')
         chat_int.show_done(root, language)

@@ -6,6 +6,12 @@ Connect and power on the radio. Close other programs using its serial port. A ma
 
 LINUX
 
+If buying a Raspberry Pi and power supply separately, Raspberry Pi recommends
+15 W USB-C (5 V, 3 A) for the Pi 400 and 27 W USB-C (5 V, 5 A) for the Pi 500
+and 500+. Check the 5 V current rating before connecting a USB headset, radio
+or braille display. On the Pi 500, a 5 V, 3 A supply limits USB peripherals to
+600 mA in total.
+
 Open your usual terminal; many desktops use Ctrl+Alt+T.
 
 Open Terminal. You need Python 3.10 or newer. On Mac, obtain Python from python.org if needed; on Linux use your distribution's packages, including venv support. Nothing needs compiling.
@@ -27,6 +33,9 @@ OPTIONAL LAUNCHER
 Accept Create YAC launcher? during installation to use yac in Terminal when its launcher directory is on PATH. Otherwise use the full run-yac command above. No desktop shortcut is needed.
 
 Follow the language and name/callsign prompts. Press h for help; q then y quits. Commands are in KEY-BINDINGS-English.txt in this documentation folder.
+
+For your radio’s controls, setup notes and known limits, see doc/supported-radios in the YAC folder, or visit:
+https://github.com/m0ebp-Gena/YAC/tree/main/doc/supported-radios
 
 YAC uses your usual terminal screen reader and braille display. The required computer braille table is North American Computer Braille (NABCC). Mac selection of the required braille table remains unresolved; speech can be tested separately.
 

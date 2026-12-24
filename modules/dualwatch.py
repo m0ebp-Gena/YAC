@@ -3,6 +3,41 @@ from modules import setting_selector
 from modules.signal_report import format_s_meter
 
 
+def selected_band_details(yac, root, radio, language):
+    """Report the IC-7110 control target without switching bands."""
+    from modules import tone_status
+
+    def label(token, fallback):
+        return yac._read_label(root, language, token, fallback)
+
+    active = yac._icom_active_vfo(radio)
+    if active not in (0, 1):
+        return yac._radio_error(root, radio, language)
+    frequency = yac._current_frequency(root, radio)
+    mode = yac._current_mode(radio)
+    if not frequency or not mode:
+        return yac._radio_error(root, radio, language)
+    side = label('l514', 'Sub') if active else label('l513', 'Main')
+    lines = [f'{side} {frequency} {yac._spoken_mode(mode, root, language)}']
+
+    routing = _read(yac, radio, 'split')
+    if routing == b'\x00':
+        lines.append(label('l251', 'Simplex'))
+    elif routing == b'\x01':
+        lines.append(label('l250', 'Split On'))
+    elif routing in (b'\x11', b'\x12'):
+        lines.append(label('l254', 'Repeater On'))
+    else:
+        lines.append(yac._radio_error(root, radio, language))
+
+    tone = tone_status.report(yac, root, radio, language, mode=mode, compact=True)
+    if tone:
+        lines.append(tone)
+    watch_label = {b'\x00': ('l510', 'Dualwatch Off'), b'\x01': ('l511', 'Dualwatch On')}
+    lines.append(label(*watch_label.get(_read(yac, radio, 'dualwatch'), ('l512', 'Dualwatch ?'))))
+    return '\n'.join(lines)
+
+
 def supported(yac, radio):
     return (yac._icom_supported(radio)
             and 'dualwatch' in yac._icom_profile(radio)['commands']['read'])
@@ -36,13 +71,15 @@ def control(yac, root, radio, language, read_key, watch):
 
 
 def status(yac, root, radio, language):
+    profile = yac._icom_profile(radio)
+    if 'receiver_prefix' not in profile:
+        return None  # This radio's relative VFO commands are not Main/Sub reads.
     dual = _read(yac, radio, 'dualwatch')
     if dual == b'\x00':
         return None
     if dual != b'\x01':
         return yac._read_label(root, language, 'l512', 'Dualwatch ?')
 
-    profile = yac._icom_profile(radio)
     active = yac._icom_active_vfo(radio)
     prefix = int(profile['receiver_prefix'], 16)
     names = [yac._read_label(root, language, token, fallback)

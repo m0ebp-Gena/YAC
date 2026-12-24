@@ -1,0 +1,7 @@
+FreeDV voice with RADE V1 and V2.
+Icom IC-7110 support, tested on the radio.
+Radio and user audio setup with one save step.
+FT8 and FT4 region and worked-station filters, plus ADIF import and export.
+S U offers optional Nexus and FreeDV downloads in one menu.
+
+Full details are in doc/in-this-release-2026-12-25.txt.

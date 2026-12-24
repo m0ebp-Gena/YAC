@@ -10,7 +10,11 @@ c) Nach Land filtern. Gilt zusätzlich zum gewählten Meldungsfilter.
 
 e) Entfernungsgrenze ändern. k für Kilometer oder m für Meilen drücken. b bricht die Einheitenwahl ab. Eine positive Zahl eingeben und mit Enter speichern und den Entfernungsfilter auswählen. Bei leerer Eingabe bleibt der bisherige Filter aktiv. Danach geht es zurück zur Filterauswahl.
 
-b) Zu den Ergebnissen zurückkehren. Der Filter bleibt für diese YAC-Sitzung erhalten.
+r) Nach IARU-Region filtern. Mit den anderen Filtern kombinierbar.
+
+w) Festlegen, welche gearbeiteten Stationen übersprungen werden.
+
+b) Zu den Ergebnissen zurückkehren. YAC speichert die Filter.
 
 ***
 Ende der Hilfe

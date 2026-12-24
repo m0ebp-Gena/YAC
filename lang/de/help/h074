@@ -2,7 +2,8 @@ Hilfe zu FT8 und FT4
 
 Empfangen
 
-Das Nexus-Paket mit s u installieren. Empfang und Wiedergabe mit d a speichern.
+Nexus mit s u installieren. YAC öffnet fehlende Audioeinstellungen.
+Fehlt der Pegel, einstellen und speichern. Dann k / r erneut drücken.
 
 Beim Öffnen stellt YAC die Vorwahl für das Band ein und beginnt zu dekodieren.
 Ohne Vorwahl mit e abstimmen und mit s starten.
@@ -16,7 +17,7 @@ e) Eine eigene Frequenz in MHz eingeben.
 s) Dekodierung starten oder stoppen.
 f) Ergebnisse filtern.
 c) Ergebnisse löschen.
-v) Neuestes Kurzergebnis lesen.
+j) Zu CQ-Stationen springen. Enter wählt die Station für ihren nächsten CQ-Ruf.
 Komma / Pfeil nach unten) Vorheriges Kurzergebnis.
 Punkt / Pfeil nach oben) Nächstes Kurzergebnis.
 t) Vollständiges Ergebnis lesen und an derselben Position bleiben.

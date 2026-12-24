@@ -5,7 +5,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 import yac
-from modules import find_rad, lang_sel
+from modules import dualwatch, find_rad, lang_sel, noise_reduction, swr_radio, verify_settings
 from modules.icom_profile import load_profile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,6 +99,109 @@ class IcomSerial:
                 raise AssertionError(f'Unexpected command {packet.hex()}')
             reply = b'\xfb'
         self.buffer.extend(prefix + reply + b'\xfd')
+
+
+class Icom7110Tests(unittest.TestCase):
+    def setUp(self):
+        self.serial = IcomSerial(0xBA)
+        self.radio = find_rad.RadioConnection(
+            self.serial, 'mock-IC-7110', 115200, 'CI-V', 'IC-7110', 'IC-7110', civ_address=0xBA)
+
+    def test_discovery_and_receive_range(self):
+        self.assertIn(0xBA, find_rad.CIV_ADDRESSES)
+        self.assertEqual(find_rad._probe_civ(self.serial, [115200], [0xBA]),
+                         (115200, 0xBA, '', 'BA'))
+        self.assertEqual(find_rad.CI_V_MODELS['BA'], 'IC-7110')
+        self.assertEqual(yac._set_frequency(ROOT, self.radio, 'en', '145.5'), '145.5')
+        self.serial.writes.clear()
+        yac._set_frequency(ROOT, self.radio, 'en', '222')
+        self.assertFalse(self.serial.writes)
+        self.assertEqual(yac._set_frequency(ROOT, self.radio, 'en', '433.5'), '433.5')
+
+    def test_status_reads_frequency_mode_and_signal(self):
+        self.serial.frequencies[0] = 14104360
+        self.serial.modes[0] = 1
+        self.assertEqual(yac._radio_status(ROOT, self.radio, 'en'), 'S 9 14.10436 USB')
+        self.assertEqual([packet[4:-1] for packet in self.serial.writes],
+                         [b'\x03', b'\x04', b'\x15\x02'])
+
+    def test_ic7110_status_uses_translated_mode_modifier(self):
+        self.serial.modes[0] = 7
+        for language in ('de', 'es', 'pl'):
+            with self.subTest(language=language):
+                modifier = yac._read_label(ROOT, language, 'l610', '')
+                self.assertTrue(modifier)
+                self.assertNotEqual(modifier, 'Reverse')
+                self.assertTrue(yac._radio_status(ROOT, self.radio, language).endswith('CW ' + modifier))
+
+    def test_verify_omits_only_an_explicit_tuner_rejection(self):
+        spec = verify_settings.catalog(ROOT, self.radio)['tuner']
+        for reply, expected in (('FA', ''), ('', 'tuner unknown'), ('1C 01 00', 'tuner off')):
+            with self.subTest(reply=reply):
+                frame = bytes.fromhex('FE FE E0 BA ' + reply + ' FD') if reply else b''
+                with patch.object(yac, '_civ_exchange', return_value=frame):
+                    self.assertEqual(verify_settings.describe(
+                        yac, ROOT, self.radio, 'en', 'tuner', spec, verification=True), expected)
+
+    def test_nr_moves_by_the_measured_radio_step_and_tolerates_no_change(self):
+        prefix = bytes.fromhex('FE FE E0 BA')
+        for direction, target, actual, percent in ((-1, '56', '56', 22), (1, '88', '88', 35),
+                                                    (-1, '56', '72', 28)):
+            with self.subTest(direction=direction, actual=actual):
+                replies = [prefix + bytes.fromhex(data + ' FD') for data in
+                           ('04 00 02', '16 40 01', '14 06 00 72', f'14 06 00 {actual}')]
+                with patch.object(yac, '_civ_exchange', side_effect=replies), \
+                     patch.object(yac, '_civ_send', return_value=prefix + b'\xfb\xfd') as send, \
+                     patch.object(yac, '_radio_error') as radio_error:
+                    response = noise_reduction.operate(yac, ROOT, self.radio, 'en', direction=direction)
+                send.assert_called_once_with(self.radio, 0x14, bytes.fromhex(f'06 00 {target}'))
+                label = yac._read_label(ROOT, 'en', 'l166', '')
+                self.assertEqual(response, label.format(value=percent))
+                radio_error.assert_not_called()
+
+    def test_main_sub_control_is_distinct_from_relative_vfo_access(self):
+        commands = load_profile(ROOT, 'ic-7110')['commands']
+        self.assertEqual(commands['read']['vfo_selection'], b'\x07\xd2')
+        self.assertEqual(commands['set']['vfo_a'], b'\x07\xd0')
+        self.assertEqual(commands['set']['vfo_b'], b'\x07\xd1')
+        self.assertEqual(commands['read']['unselected_frequency'], b'\x25\x01')
+        self.assertEqual(commands['read']['dualwatch'], b'\x16\x59')
+        self.assertTrue(dualwatch.supported(yac, self.radio))
+        self.assertIsNone(dualwatch.status(yac, ROOT, self.radio, 'en'))
+        self.assertFalse(self.serial.writes)
+
+    def test_second_where_report_reads_sub_simplex_dcs_and_dualwatch(self):
+        replies = ('07 D2 01', '03 00 00 50 45 01', '04 05 01', '0F 00',
+                   '16 5D 03', '1B 02 00 06 06', '16 59 01')
+        frames = [bytes.fromhex('FE FE E0 BA ' + reply + ' FD') for reply in replies]
+        with patch.object(yac, '_civ_exchange', side_effect=frames), \
+             patch.object(yac, '_civ_send') as send:
+            result = dualwatch.selected_band_details(yac, ROOT, self.radio, 'en')
+        mode = yac._spoken_mode('FM', ROOT, 'en')
+        self.assertEqual(result.splitlines(), [f'Sub 145.5 {mode}', 'Simplex', 'DCS 606N', 'Dualwatch On'])
+        send.assert_not_called()
+
+    def test_spot_swr_uses_band_specific_power_and_documented_scale(self):
+        spec = swr_radio.profile(ROOT, self.radio)
+        self.assertEqual(spec['watts'], 30)
+        self.assertEqual([band['watts'] for band in spec['band_power']], [20, 20, 15])
+        self.assertEqual(swr_radio.calibration(spec, 48), (1.5, False))
+        self.assertEqual(swr_radio.calibration(spec, 120), (3, False))
+        self.assertEqual(swr_radio.calibration(spec, 121), (3, True))
+
+    def test_repeater_tone_uses_ic7110_write_and_readback_formats(self):
+        kind = yac._tone_radio_kind(self.radio)
+        self.assertTrue(yac._tone_band_supported(kind, '145.6'))
+        ack = bytes.fromhex('FE FE E0 BA FB FD')
+        replies = (bytes.fromhex('16 5D 02'), bytes.fromhex('1B 00 00 08 85'),
+                   bytes.fromhex('1B 01 00 08 85'))
+        frames = [bytes.fromhex('FE FE E0 BA') + reply + b'\xfd' for reply in replies]
+        with patch.object(yac, '_civ_send', return_value=ack) as send, \
+             patch.object(yac, '_civ_exchange', side_effect=frames):
+            self.assertTrue(yac._tone_command(self.radio, kind, 'CTCSS', '88.5', 'Both'))
+        self.assertEqual([call.args[1:] for call in send.call_args_list],
+                         [(0x1B, b'\x00\x08\x85'), (0x1B, b'\x01\x08\x85'),
+                          (0x16, b'\x5d\x02')])
 
 
 class Icom7300Tests(unittest.TestCase):

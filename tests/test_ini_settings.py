@@ -62,7 +62,7 @@ class IniTests(unittest.TestCase):
     def test_platform_migration_remains_normal_and_silent(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'yac.ini'
-            path.write_text('[yac]\nplatform=windows\nlang=en\ncall=Gena\n')
+            path.write_text('[yac]\nplatform=windows\nlang=en\nname=Gena\n')
             with patch.object(yac,'detect_platform',return_value='linux'),patch.object(yac,'find_radios',return_value=[]),redirect_stdout(io.StringIO()) as output:
                 radio=yac.connect_radio(path)
             self.assertTrue(radio.is_dummy)

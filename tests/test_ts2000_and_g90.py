@@ -228,6 +228,54 @@ class NewRadioTests(unittest.TestCase):
         self.assertEqual([(radio.model_id, radio.model_name) for radio in radios],
                          [('g90', 'Xiegu G90')])
 
+    def test_old_ts2000_profile_never_asserts_control_lines_on_a_reused_port(self):
+        port = SimpleNamespace(device='COM7', vid=0x10c4, pid=0xea60, serial_number='adapter')
+        profile = {'model_id': '019', 'protocol': 'CAT', 'baud_rate': '9600',
+                   'port_hint': port.device, 'usb_identity': find_rad._usb_identity(port),
+                   f'ts2000_rts_{find_rad._platform_name()}': 'yes'}
+        for model_id in ('0761', '019'):
+            with self.subTest(actual_model=model_id):
+                states = []
+                serial = SimpleNamespace(Serial=lambda **options: connection, EIGHTBITS=8,
+                                         PARITY_NONE='N', STOPBITS_ONE=1)
+
+                class Connection(SimpleNamespace):
+                    def __setattr__(self, name, value):
+                        if name in {'rts', 'dtr'}:
+                            states.append((name, value))
+                        super().__setattr__(name, value)
+
+                    def open(self):
+                        self.opened_with = self.rts, self.dtr
+
+                    def close(self):
+                        self.closed = True
+
+                connection = Connection()
+                with patch.object(find_rad, '_exchange', side_effect=[
+                    f'ID{model_id};'.encode(), b'FA00007100000;',
+                ]), patch.object(find_rad.time, 'sleep'):
+                    found = find_rad._probe_saved_profiles([profile], [port], serial)
+                self.assertEqual(connection.opened_with, (False, False))
+                self.assertEqual(states, [('rts', False), ('dtr', False)] * 2)
+                self.assertEqual(bool(found), model_id == '019')
+
+    def test_stale_ts2000_profile_cannot_reopen_the_detected_yaesu_port(self):
+        port = SimpleNamespace(device='/dev/ttyUSB0', vid=0x10c4, pid=0xea70,
+                               serial_number='yaesu')
+        profiles = [
+            {'model_id': model, 'protocol': 'CAT', 'baud_rate': baud, 'port_hint': port.device}
+            for model, baud in (('0761', '38400'), ('019', '9600'))
+        ]
+        serial = SimpleNamespace()
+        with patch.object(find_rad, '_open_serial', return_value=SimpleNamespace()) as opened, \
+             patch.object(find_rad, '_cat_model_id', return_value='0761'), \
+             patch.object(find_rad, '_exchange', return_value=b'FA007177000;'), \
+             patch.object(find_rad, '_yaesu_main_mode', return_value='1'):
+            found = find_rad._probe_saved_profiles(profiles, [port], serial)
+        opened.assert_called_once_with(port.device, 38400, serial)
+        self.assertEqual([radio.model_id for radio in found], ['0761'])
+
     def test_ts2000_uses_selected_main_vfo_and_ignores_subreceiver_for_writes(self):
         radio = find_rad.RadioConnection(None, 'COM8', 9600, 'CAT', '019', 'Kenwood TS-2000')
         frequency = '00007100000'

@@ -7,7 +7,10 @@ import subprocess
 import sys
 import time
 from modules.decoder_text import TextBuffer, RestoreError
-from modules import chat_int, ft_country, ft_country_filter, ft_decode_filter, help_int, hints
+from modules.decoder_trace import read_command
+from modules import chat_int, freedv_audio, freedv_control, freedv_trial, ft_country, ft_country_filter, ft_decode_filter, help_int, hints
+from modules.iaru_regions import region_label, station_region
+from modules import name_call_sel
 
 LOG = logging.getLogger('yac')
 
@@ -50,15 +53,23 @@ class DecoderManager:
         self.ft_buffer = deque(maxlen=250)
         self.ft_pending = []
         self.wspr_results = deque(maxlen=250)
+        self.msk_results = deque(maxlen=250)
         self.ft_countries = None
         self.ft_country_filter = None
+        self.ft_region = None
+        self.freedv_version = 1
         self.ft_mode = next(iter(FT_DIAL_FREQUENCIES))
+        self.ft_clock_sample = None
         self.ft_filter = 0
         self.ft_origin = None
         self.ft_distance = (2000, 'km')
 
     def label(self, token, **values):
         return self.yac._read_label(self.root, self.language, token, '').format(**values)
+
+    def ft_status(self, active):
+        on, off = ('l552', 'l553') if self.ft_mode == 'FT8' else ('l554', 'l555')
+        return self.label(on if active else off)
 
     def stop(self):
         session, self.session = self.session, None
@@ -88,10 +99,17 @@ class DecoderManager:
         output = settings.get('ft_audio_output', '').strip()
         input_key = 'cw_audio_identity' if sys.platform == 'win32' else 'ft_audio_input'
         input_device = settings.get(input_key, '').strip()
-        if not input_device or not output:
+
+        def audio_problem(role):
+            if verify_devices and kind in ('f', 'w'):
+                return None, 'm174' if role == 'recording' else 'm175'
             return None, 'm139'
 
+        if not input_device:
+            return audio_problem('recording')
+
         input_channel = None
+        role = 'recording'
         try:
             if sys.platform == 'win32':
                 import sounddevice as sd
@@ -99,20 +117,22 @@ class DecoderManager:
                 device = resolve(sd, input_device)
                 channel = int(settings.get('cw_audio_channel', '1'))
                 if not 1 <= channel <= device['channels']:
-                    return None, 'm139'
+                    return audio_problem(role)
                 input_device = device['name']
                 if device['channels'] > 1:
                     input_channel = channel
-            if input_device.casefold() == output.casefold():
-                return None, 'm139'
             if verify_devices:
                 require_device(engine, '--list-devices', input_device,
                                select_channel=input_channel is not None)
+            role = 'playback'
+            if not output or input_device.casefold() == output.casefold():
+                return audio_problem(role)
+            if verify_devices:
                 require_device(engine, '--list-output-devices', output)
         except (ImportError, OSError, KeyError, ValueError, TypeError, RuntimeError,
                 subprocess.TimeoutExpired):
             LOG.exception('Digital decoder audio devices could not be verified')
-            return None, 'm139'
+            return audio_problem(role)
         return (engine, input_device, output, input_channel), None
 
     def digital_error(self, token):
@@ -123,7 +143,7 @@ class DecoderManager:
     def start(self, kind, *, clear=True):
         if self.session and self.kind == kind:
             return self.label('l276')
-        if kind in ('f', 'w'):
+        if kind in ('f', 'w', 'm'):
             from modules.nexus_ft8 import NexusReceive
 
             settings = self.yac._read_settings(self.root / 'yac.ini')
@@ -132,18 +152,21 @@ class DecoderManager:
                 return self.digital_error(error)
             engine, input_device, output, input_channel = audio
             callsign, grid = settings.get('call', '').upper(), settings.get('ft_grid', '').upper()
-            if not all((callsign, grid)):
-                return hints.get_hint(self.root, self.language, 'm007')
+            for field, value, token in (('call', callsign, 'l590'), ('ft_grid', grid, 'l591')):
+                if not name_call_sel.valid_station_value(field, value):
+                    return self.label(token)
 
             def on_decode(message, line):
                 if kind == 'w':
                     self.wspr_results.append(line)
+                elif kind == 'm':
+                    self.msk_results.append(line)
                 else:
                     self.ft_pending.append((message, line))
 
             session = NexusReceive(
                 on_decode, engine, input_device, output, callsign, grid,
-                'WSPR' if kind == 'w' else self.ft_mode,
+                {'w': 'WSPR', 'm': 'MSK144'}.get(kind, self.ft_mode),
                 input_channel=input_channel,
             )
         try:
@@ -242,7 +265,7 @@ class DecoderManager:
 
     def tick(self):
         now = time.monotonic()
-        if self.session and self.kind in ('f', 'w'):
+        if self.session and self.kind in ('f', 'w', 'm'):
             self.session.poll()
             if self.kind == 'f':
                 self.capture_ft_results()
@@ -271,7 +294,7 @@ class DecoderManager:
                 LOG.exception('Decoder restore failed')
                 chat_int.show_response(self.label('l003'))
             chat_int.show_response(self.label('l284'))
-        if self.kind in ('f', 'w'):
+        if self.kind in ('f', 'w', 'm'):
             return
         self.pending += self.buffer.take()
         self.pending = self.pending[-10000:]
@@ -324,6 +347,8 @@ class DecoderManager:
             lines = self.ft_lines()
         elif kind == 'w':
             lines = self.wspr_results
+        elif kind == 'm':
+            lines = self.msk_results
         else:
             # Fixed review chunks also work for native CW streams with no line endings.
             lines = [line[i:i+60] for line in self.buffer.snapshot().splitlines()
@@ -345,6 +370,12 @@ class DecoderManager:
             message = result.message if isinstance(result, FTResult) else result[0]
             if self.ft_filter == 1 and message.upper().split(maxsplit=1)[:1] != ['CQ']:
                 continue
+            if self.ft_region is not None:
+                region = station_region(ft_decode_filter.message_locator(message))
+                if region is None:
+                    region = self.country_database().regions.get(self.ft_result_country(result))
+                if region != self.ft_region:
+                    continue
             distance = ft_decode_filter.message_distance(message, self.ft_origin)
             if distance is not None:
                 distance /= factor
@@ -377,11 +408,57 @@ class DecoderManager:
             results.append((short, full))
         return results
 
+    def ft_select_cq(self, read_key):
+        from modules import ft_reply
+
+        title = self.label('l616')
+        chat_int.show_response(title)
+        operator = getattr(self.session, 'callsign', '').upper()
+        entries = []
+        for result, _ in self.ft_base_results():
+            if self.ft_country_filter is not None and self.ft_result_country(result) != self.ft_country_filter:
+                continue
+            message, short = (result.message, result.short) if isinstance(result, FTResult) else result[:2]
+            candidate = ft_reply.eligible(self, message, operator)
+            if candidate:
+                entries.append((candidate[0], short))
+        if not entries:
+            chat_int.show_response(self.label('l278'))
+            return None
+        position = len(entries) - 1
+        chat_int.show_response(entries[position][1])
+        while True:
+            key = read_command(read_key, title)
+            if key in {'b', ''}:
+                chat_int.show_response(self.ft_mode)
+                return None
+            if key in {'\r', '\n'}:
+                return entries[position][0]
+            if key in {'.', ',', 'up', 'down'}:
+                step = 1 if key in {'.', 'up'} else -1
+                position = min(len(entries) - 1, max(0, position + step))
+                chat_int.show_response(entries[position][1])
+            elif key == 'h':
+                chat_int.show_response(help_int.get_help(self.root, self.language, 'h133'))
+            else:
+                chat_int.show_invalid(self.root, self.language)
+
     def read_ft_distance(self, settings):
         try:
             self.ft_distance = ft_decode_filter.distance_settings(settings)
         except ValueError:
             self.ft_distance = None
+
+    def restore_ft_filters(self, settings):
+        self.read_ft_distance(settings)
+        modes = ('all', 'cq', 'distance')
+        mode = settings.get('ft_filter', 'all')
+        self.ft_filter = modes.index(mode) if mode in modes else 0
+        region = settings.get('ft_filter_region')
+        self.ft_region = int(region) if region in ('1', '2', '3') else None
+        country = settings.get('ft_filter_country', '')
+        entity = tuple(country.split('|', 1))
+        self.ft_country_filter = entity if country and entity in self.country_database().entities else None
 
     def ft_filter_control(self, read_key):
         self.read_ft_distance(self.yac._read_settings(self.root / 'yac.ini'))
@@ -389,8 +466,10 @@ class DecoderManager:
         context = self.label('l065')
         current = self.ft_country_filter[1] if self.ft_country_filter else labels[self.ft_filter]
         chat_int.show_response(f'{context}. {current}.')
+        if self.ft_region is not None:
+            chat_int.show_response(region_label(self.label, self.ft_region))
         while True:
-            key = read_key().casefold()
+            key = read_command(read_key, 'FT filters')
             if key == 'b':
                 chat_int.show_response(self.label('l491'))
                 return
@@ -399,10 +478,14 @@ class DecoderManager:
             elif key == 'c':
                 countries = self.country_database().entities
                 if countries:
-                    self.ft_country_filter = ft_country_filter.select(
+                    selected = ft_country_filter.select(
                         self.root, self.language, read_key, self.ft_country_filter,
                         countries, self.ft_heard_countries,
                     )
+                    if selected != self.ft_country_filter:
+                        self.yac._set_yac_value(self.root / 'yac.ini', 'ft_filter_country',
+                                                '|'.join(selected) if selected else '')
+                        self.ft_country_filter = selected
                     country = self.ft_country_filter[1] if self.ft_country_filter else self.label('l454')
                     chat_int.show_response(f'{context}. {country}.')
                 else:
@@ -410,13 +493,65 @@ class DecoderManager:
             elif key == 'e':
                 chat_int.show_response(self.ft_edit_distance(read_key))
                 labels[2] = self.ft_distance_label()
+            elif key == 'r':
+                self.ft_region_control(read_key)
+            elif key == 'w':
+                self.ft_worked_control(read_key)
             elif key in ('.', ',', 'up', 'down'):
                 target = (self.ft_filter + (1 if key in ('.', 'up') else -1)) % len(labels)
                 if target != 2 or self.ft_distance is not None:
+                    self.yac._set_yac_value(self.root / 'yac.ini', 'ft_filter',
+                                            ('all', 'cq', 'distance')[target])
                     self.ft_filter = target
                 chat_int.show_response(labels[target])
             elif key:
                 chat_int.show_response(self.label('l356'))
+
+    def ft_worked_control(self, read_key):
+        ini = self.root / 'yac.ini'
+        choices = ('off', 'all', 'band')
+        labels = ('l596', 'l597', 'l598')
+        saved = self.yac._read_settings(ini).get('ft_worked_filter')
+        position = choices.index(saved) if saved in choices else 0
+        chat_int.show_response(self.label('l594'))
+        chat_int.show_response(self.label(labels[position]))
+        while True:
+            key = read_command(read_key, 'FT worked filter')
+            if key in ('b', '', '\r', '\n'):
+                if key in ('\r', '\n'):
+                    self.yac._set_yac_value(ini, 'ft_worked_filter', choices[position])
+                chat_int.show_response(self.label('l065'))
+                return
+            if key == 'h':
+                chat_int.show_response(help_int.get_help(self.root, self.language, 'h128'))
+            elif key in ('.', ',', 'up', 'down'):
+                position = (position + (1 if key in ('.', 'up') else -1)) % len(choices)
+                chat_int.show_response(self.label(labels[position]))
+            else:
+                chat_int.show_invalid(self.root, self.language)
+
+    def ft_region_control(self, read_key):
+        choices = (None, 1, 2, 3)
+        position = choices.index(self.ft_region)
+        chat_int.show_response(self.label('l558'))
+        chat_int.show_response(region_label(self.label, choices[position]))
+        while True:
+            key = read_command(read_key, 'FT region filter')
+            if key in ('b', '', '\r', '\n'):
+                if key in ('\r', '\n'):
+                    self.yac._set_yac_value(self.root / 'yac.ini', 'ft_filter_region',
+                                            str(choices[position] or ''))
+                    self.ft_region = choices[position]
+                chat_int.show_response(self.label('l065'))
+                chat_int.show_response(region_label(self.label, self.ft_region))
+                return
+            if key == 'h':
+                chat_int.show_response(help_int.get_help(self.root, self.language, 'h120'))
+            elif key in ('.', ',', 'up', 'down'):
+                position = (position + (1 if key in ('.', 'up') else -1)) % len(choices)
+                chat_int.show_response(region_label(self.label, choices[position]))
+            else:
+                chat_int.show_invalid(self.root, self.language)
 
     def ft_distance_label(self):
         if self.ft_distance is None:
@@ -429,11 +564,11 @@ class DecoderManager:
 
         unit_prompt = hints.get_hint(self.root, self.language, 'm010')
         chat_int.show_response(unit_prompt)
-        key = read_key().casefold()
+        key = read_command(read_key, 'FT distance unit')
         while key == 'h':
             chat_int.show_response(help_int.get_help(self.root, self.language, 'h075'))
             chat_int.show_response(unit_prompt)
-            key = read_key().casefold()
+            key = read_command(read_key, 'FT distance unit')
         if key == 'b':
             return self.label('l491')
         if not key:
@@ -458,7 +593,8 @@ class DecoderManager:
             distance = ft_decode_filter.distance_settings({'ft_distance': entered, 'ft_distance_unit': unit})
         except ValueError:
             return self.label('l356')
-        self.yac._set_yac_value(self.root / 'yac.ini', 'ft_distance', entered, ft_distance_unit=unit)
+        self.yac._set_yac_value(self.root / 'yac.ini', 'ft_distance', entered,
+                                ft_distance_unit=unit, ft_filter='distance')
         self.ft_distance = distance
         self.ft_filter = 2
         return self.ft_distance_label()
@@ -488,7 +624,7 @@ class DecoderManager:
         announce()
         try:
             while True:
-                key = read_key().casefold()
+                key = read_command(read_key, 'CW review')
                 if key == 'b':
                     chat_int.show_response(self.label('l491'))
                     return
@@ -509,36 +645,66 @@ class DecoderManager:
         finally:
             self.view = was_view
 
+    def prepare_audio_input(self):
+        # Browsing is read-only. Release audio for an explicit check or save.
+        if self.session and hasattr(self.session, 'paused'):
+            self.stop()
+            chat_int.show_response(self.label('l277'))
+
     def control(self, read_key):
         chat_int.show_response(self.label('l272'))
         while True:
-            key = read_key().casefold()
+            key = read_command(read_key, 'Decoders')
             if key == 'b':
                 chat_int.show_back(self.root, self.language)
                 return
             if key == 'h':
                 chat_int.show_response(help_int.get_help(self.root, self.language, 'h013'))
+                if freedv_audio.enabled(self.root):
+                    chat_int.show_response(hints.get_hint(self.root, self.language, 'm164'))
+                elif freedv_trial.enabled():
+                    chat_int.show_response(hints.get_hint(self.root, self.language, 'm152'))
+            elif key == 'd' and freedv_audio.enabled(self.root):
+                freedv_control.control(self, read_key)
+                return
+            elif key == 'd' and freedv_trial.enabled():
+                def tune(frequency, mode):
+                    return self.yac._tune_dx_spot(self.root, self.radio, self.language, frequency, mode)
+
+                freedv_trial.control(self.root, self.language, read_key, tune, self.radio.is_dummy,
+                                     lambda: self.yac._current_frequency(self.root, self.radio, allow_sub=True))
+                chat_int.show_response(self.label('l272'))
             elif key == 'a':
-                def prepare_input():
-                    # Browsing is read-only; release audio only for an explicit check/save.
-                    if self.session and hasattr(self.session, 'paused'):
-                        self.stop()
-                        chat_int.show_response(self.label('l277'))
-                from modules import audio_setup, ft_playback_test
+                from modules import audio_routing, audio_setup, ft_playback_test
 
                 def test_output(device, pending):
                     return ft_playback_test.run(self.yac, self.root, self.radio, self.language,
                                                 device, read_key, read_key, pending=pending)
 
+                routing = None
+                if audio_routing.supported(self.radio):
+                    routing = lambda: audio_routing.control(self.yac, self.root, self.radio,
+                                                            self.language, read_key)
                 result = audio_setup.device_menu(self.yac, self.root, self.language, read_key,
-                                                 prepare_input=prepare_input, test_output=test_output)
+                                                 prepare_input=self.prepare_audio_input, test_output=test_output,
+                                                 routing=routing)
                 if result == 'm026':
                     return self.offer_nexus_update(read_key)
             elif key in ('c', 'r'):
                 chat_int.show_response(self.start(key))
                 self.decoder_view(key, read_key)
                 return
-            elif key in ('f', 'w'):
+            elif key == 's':
+                name_call_sel.station_setup(self.yac, self.root, self.language, read_key)
+                chat_int.show_response(self.label('l272'))
+            elif key == 'v':
+                self.verify_decoders(read_key)
+                chat_int.show_response(self.label('l272'))
+            elif key == 'l':
+                from modules import contact_log
+                contact_log.control(self.root, self.language, read_key, self.yac.AMATEUR_BANDS)
+                chat_int.show_response(self.label('l272'))
+            elif key in ('f', 'w', 'm'):
                 result = self.decoder_view(key, read_key)
                 if result == 'm026':
                     return self.offer_nexus_update(read_key)
@@ -549,12 +715,40 @@ class DecoderManager:
             elif key:
                 chat_int.show_response(self.label('l129'))
 
+    def verify_decoders(self, read_key):
+        from modules import build_info, nexus_ft8
+
+        settings = self.yac._read_settings(self.root / 'yac.ini')
+        addons = (('Nexus', nexus_ft8.configured_engine(self.root, settings)),
+                  ('FreeDV', freedv_audio.engine_path(self.root)))
+        yes, no = self.label('l604'), self.label('l605')
+        station = [(self.label(label), name_call_sel.valid_station_value(key, settings.get(key, '')))
+                   for key, label in (('call', 'l606'), ('ft_grid', 'l607'))]
+        installed = [(name, path.is_file()) for name, path in addons]
+        summary = '\n'.join(f'{name} {yes if present else no}' for name, present in (*station, *installed))
+        chat_int.show_response(summary)
+        while True:
+            key = read_command(read_key, 'Decoder Verify')
+            if key in ('b', '', '\x03', '\x04'):
+                return
+            if key == 'h':
+                chat_int.show_response(help_int.get_help(self.root, self.language, 'h131'))
+                chat_int.show_response(summary)
+            elif key == 'v':
+                version = build_info.yac_version(self.root, self.yac.VERSION)
+                private = build_info.private_build(self.root)
+                builds = [f'{name} {build_info.bundle_version(path) or self.label("l608")}'
+                          for name, path in addons if path.is_file()]
+                chat_int.show_response('\n'.join(filter(None, (f'YAC {version}', private, *builds))))
+            else:
+                chat_int.show_invalid(self.root, self.language)
+
     def offer_nexus_update(self, read_key):
         chat_int.show_response(self.digital_error('m026'))
         chat_int.show_response(self.label('l272'))
         chat_int.show_response(self.label('l516'))
         while True:
-            key = read_key().casefold()
+            key = read_command(read_key, 'Decoder update')
             if key == 'y':
                 return 'u'
             if key in ('n', 'b', ''):
@@ -580,7 +774,7 @@ class DecoderManager:
         mode = self.ft_mode
         chat_int.show_response(mode)
         while True:
-            key = read_key().casefold()
+            key = read_command(read_key, 'FT mode')
             if key == 'b':
                 chat_int.show_response(self.label('l491'))
                 return
@@ -698,7 +892,7 @@ class DecoderManager:
         chat_int.show_response(self.label('l090', band=app._band_name(root, language, current))
                                + f'. {current} MHz')
         while True:
-            key = read_key().casefold()
+            key = read_command(read_key, 'WSPR bands' if kind == 'w' else 'FT bands')
             if watch.lost:
                 return
             if key in ('\r', '\n', 'b'):
@@ -726,15 +920,45 @@ class DecoderManager:
                 chat_int.show_response(self.label('l356'))
 
     def decoder_view(self, kind, read_key):
-        if kind in ('f', 'w'):
-            settings = self.yac._read_settings(self.root / 'yac.ini')
-            _, error = self.digital_audio(kind, settings, verify_devices=True)
-            if error:
+        menu = {'c': 'CW', 'r': 'RTTY', 'f': self.ft_mode, 'w': 'WSPR', 'm': 'MSK144'}[kind]
+        if kind in ('f', 'w', 'm'):
+            attempted = set()
+            while True:
+                settings = self.yac._read_settings(self.root / 'yac.ini')
+                _, error = self.digital_audio(kind, settings, verify_devices=True)
+                if error is None:
+                    break
+                LOG.debug('%s entry needs setup: %s', menu, self.digital_error(error))
                 if error == 'm026':
                     return error
                 chat_int.show_response(self.digital_error(error))
-                return False
+                role = {'m174': 'recording', 'm175': 'playback'}.get(error)
+                if kind not in ('f', 'w') or role is None or role in attempted:
+                    chat_int.show_response(self.label('l272'))
+                    return False
+                attempted.add(role)
+                from modules import audio_setup, nexus_ft8
+                engine = (nexus_ft8.wspr_engine(self.root) if kind == 'w'
+                          else nexus_ft8.configured_engine(self.root, settings))
+                if not audio_setup.configure_radio_device(self.yac, self.root, self.language,
+                                                          read_key, role, engine,
+                                                          prepare_input=self.prepare_audio_input):
+                    LOG.debug('%s entry ended before audio setup completed', menu)
+                    chat_int.show_response(self.label('l272'))
+                    return False
+            missing = [(field, token) for field, token in (('call', 'l590'), ('ft_grid', 'l591'))
+                       if not name_call_sel.valid_station_value(field, settings.get(field, ''))]
+            if missing and kind in ('f', 'w'):
+                chat_int.show_response(hints.get_hint(self.root, self.language, 'm173'))
+            for field, token in missing:
+                LOG.info('Decoder %s needs valid station field %s', kind, field)
+                chat_int.show_response(self.label(token))
+                if not name_call_sel.edit_station(self.yac, self.root, self.language, read_key, field):
+                    LOG.debug('%s entry ended before station setup completed', menu)
+                    chat_int.show_response(self.label('l272'))
+                    return False
         if kind == 'f':
+            self.restore_ft_filters(settings)
             chat_int.show_response(hints.get_hint(self.root, self.language, 'm014'))
             frequency, error = self.ft_tune_preset(self.ft_mode)
             if error:
@@ -743,16 +967,26 @@ class DecoderManager:
                 response = hints.get_hint(self.root, self.language, 'm015')
             else:
                 response = self.start(kind)
-                if frequency:
-                    response = f'{frequency} MHz. {response}'
-            chat_int.show_response(f'{self.ft_mode}. {response}')
+                if self.session is not None and self.kind == kind:
+                    response = self.ft_status(True)
+                    LOG.debug('%s automatic start: %s', menu, response)
+                    chat_int.show_response(f'{frequency} MHz. {response}' if frequency else response)
+                    response = None
+            if response is not None:
+                LOG.debug('%s automatic start did not complete: %s', menu, response)
+                chat_int.show_response(f'{self.ft_mode}. {response}')
         elif kind == 'w':
             chat_int.show_response('WSPR')
             frequency = self.yac._current_frequency(self.root, self.radio)
             if frequency is None:
                 chat_int.show_response(self.yac._radio_error(self.root, self.radio, self.language))
+                LOG.debug('WSPR automatic start blocked: radio frequency unavailable')
             else:
-                chat_int.show_response(f'{frequency} MHz. {self.start(kind)}')
+                response = self.start(kind)
+                LOG.debug('WSPR automatic start: %s', response)
+                chat_int.show_response(f'{frequency} MHz. {response}')
+        elif kind == 'm':
+            chat_int.show_response('MSK144')
         else:
             chat_int.show_response(self.label('l273' if kind == 'c' else 'l274'))
         position = -1
@@ -760,9 +994,10 @@ class DecoderManager:
         self.view = kind in ('c', 'r')
         try:
             while True:
-                key = read_key().casefold()
+                menu = self.ft_mode if kind == 'f' else menu
+                key = read_command(read_key, menu)
                 if key == 'b':
-                    if kind == 'c' or (kind in ('f', 'w') and self.kind == kind):
+                    if kind == 'c' or (kind in ('f', 'w', 'm') and self.kind == kind):
                         try:
                             self.stop()
                         except Exception:
@@ -775,26 +1010,45 @@ class DecoderManager:
                     chat_int.show_back(self.root, self.language)
                     return
                 if key == 'h':
-                    topic = {'c': 'h052', 'r': 'h053', 'f': 'h074', 'w': 'h092'}[kind]
+                    topic = {'c': 'h052', 'r': 'h053', 'f': 'h074', 'w': 'h092', 'm': 'h125'}[kind]
                     chat_int.show_response(help_int.get_help(self.root, self.language, topic))
                 elif key == 's':
                     try:
                         if self.session and self.kind == kind:
                             self.stop()
-                            response = self.label('l277')
+                            response = self.ft_status(False) if kind == 'f' else self.label('l277')
+                            if kind == 'm':
+                                response = self.label('l579')
                         else:
                             response = self.start(kind)
+                            if kind == 'f' and self.session is not None and self.kind == kind:
+                                response = self.ft_status(True)
+                            if kind == 'm' and self.session is not None and self.kind == kind:
+                                response = self.label('l578')
                     except Exception:
                         LOG.exception('Decoder stop failed')
                         response = self.label('l003')
+                    LOG.debug('%s S result: %s', menu, response)
                     chat_int.show_response(response)
-                elif key in ('k', 'r') and kind == 'f':
-                    from modules import ft_reply
-                    ft_reply.run(self, read_key, calling_cq=key == 'k')
+                elif key in ('j', 'k', 'r') and kind == 'f':
+                    from modules import ft_playback_test, ft_reply
+                    target_call = self.ft_select_cq(read_key) if key == 'j' else None
+                    if key == 'j' and target_call is None:
+                        continue
+                    if self.session is None or self.kind != kind:
+                        LOG.debug('%s %s blocked: decoder inactive', menu, key.upper())
+                    if self.session is not None and self.kind == kind and ft_playback_test.offer_drive(self, read_key):
+                        continue
+                    if target_call is None:
+                        ft_reply.run(self, read_key, calling_cq=key == 'k')
+                    else:
+                        ft_reply.run(self, read_key, target_call=target_call)
                     position = -1
                     full_result = None
                 elif key == 'k' and kind == 'w':
-                    from modules import wspr_tx
+                    from modules import ft_playback_test, wspr_tx
+                    if self.session is not None and self.kind == kind and ft_playback_test.offer_drive(self, read_key):
+                        continue
                     if wspr_tx.run(self, read_key):
                         chat_int.show_back(self.root, self.language)
                         return
@@ -810,6 +1064,33 @@ class DecoderManager:
                 elif key == 'i' and kind == 'w':
                     from modules import wspr_reports
                     wspr_reports.control(self, read_key)
+                elif key == 'g' and kind == 'm':
+                    from modules import region_plan
+
+                    if self.radio._yac_connection_watch.lost:
+                        chat_int.show_response(self.label('l109'))
+                        continue
+                    region = region_plan.selected(settings)
+                    target = '50.260' if region == 2 else '50.280'
+                    if not any(low <= round(float(target) * 1_000_000) <= high
+                               for low, high in self.yac._frequency_ranges(self.radio)):
+                        chat_int.show_response(self.label('l129'))
+                        continue
+                    chat_int.show_response(f'6 m. {target} MHz')
+                    while True:
+                        choice = read_command(read_key, 'MSK144 band confirmation')
+                        if choice in ('\r', '\n', 'b'):
+                            break
+                        if choice == 'h':
+                            chat_int.show_response(help_int.get_help(self.root, self.language, 'h125'))
+                        else:
+                            chat_int.show_invalid(self.root, self.language)
+                    if choice != 'b':
+                        if self.kind == 'm':
+                            self.stop()
+                            chat_int.show_response(self.label('l579'))
+                        chat_int.show_response(self.tune_decoder_preset(target))
+                    chat_int.show_response('MSK144')
                 elif key == 'x' and kind == 'f':
                     if self.session is None or self.kind != 'f':
                         chat_int.show_response(self.label('l277'))
@@ -872,7 +1153,7 @@ class DecoderManager:
                         chat_int.show_response(self.cw_speed())
                     except (ValueError, OSError):
                         chat_int.show_response(self.label('l003'))
-                elif key in ('v', '.', ',', 'up', 'down'):
+                elif key in ('.', ',', 'up', 'down') or (key == 'v' and kind != 'f'):
                     if key == 'v':
                         position = -1
                     elif position < 0:
@@ -897,6 +1178,8 @@ class DecoderManager:
                         self.ft_buffer.clear()
                     elif kind == 'w':
                         self.wspr_results.clear()
+                    elif kind == 'm':
+                        self.msk_results.clear()
                     else:
                         self.buffer.clear()
                         self.pending = ''

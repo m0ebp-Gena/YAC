@@ -3,8 +3,10 @@ Ayuda del nivel de TX
 c) Cambiar el nivel. Punto o flecha arriba lo aumenta. Coma o flecha abajo lo reduce.
 t) Transmitir hasta 2,5 segundos. x detiene la prueba antes.
 v) Repetir el último resultado.
-Intro) Preguntar si se guardan los cambios. y guarda, n descarta. Ambas teclas vuelven a Decodificadores.
-b) Volver.
+Intro o B conserva el nivel pendiente al abrirlo desde la configuración de audio. B en la configuración guarda los cambios.
+Si un decodificador abre directamente el ajuste de nivel, Intro pregunta si quieres guardar. B cancela.
+
+Si RIT o XIT bloquea la prueba, Y lo desactiva. N o B conserva el ajuste. Inicia de nuevo la prueba.
 
 ***
 Fin de la ayuda

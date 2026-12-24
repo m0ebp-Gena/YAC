@@ -8,7 +8,7 @@ import logging
 import threading
 import zipfile
 
-from modules import chat_int, ft_engine_update, help_int, hints
+from modules import chat_int, freedv_update, ft_engine_update, help_int, hints
 
 REQUEST = 75
 LOG = logging.getLogger('yac.update')
@@ -37,7 +37,8 @@ def lookup(root):
         update_yac.asset_pair(release, windows=sys.platform == 'win32')
         return release
     return release if (ft_engine_update.offer(root, release, refresh=True)
-                       or ft_engine_update.offer(root, release)) else None
+                       or ft_engine_update.offer(root, release)
+                       or freedv_update.offer(root, release)) else None
 
 
 def _lookup_while_cancellable(root, read_key):
@@ -75,19 +76,27 @@ def supported(root):
     return False
 
 
-def ask_engine(root, language, read_key):
-    prompt = hints.get_hint(root, language, 'm011')
+def ask_packages(root, language, read_key, *, nexus, freedv):
+    choices = {}
+    if nexus:
+        choices['1'] = 'm190'
+    if freedv:
+        choices['2'] = 'm191'
+    if nexus and freedv:
+        choices['3'] = 'm192'
+    prompt = '\n'.join(hints.get_hint(root, language, code)
+                       for code in ('m187', *choices.values(), 'm193'))
     chat_int.show_response(prompt)
     while True:
         key = read_key().casefold()
-        if key in ('y', 'n'):
+        if key in choices or key == 'n':
             return key
         if key in ('', 'b', '\x03', '\x04'):
             return None
         if key == 'h':
             chat_int.show_response(help_int.get_help(root, language, 'h027'))
             chat_int.show_response(prompt)
-        elif key == 'q':
+        else:
             chat_int.show_invalid(root, language)
 
 
@@ -102,6 +111,20 @@ def install_engine(root, language, engine, *, staging=None, replace=False):
         if staging is not None:
             return
         chat_int.show_response(hints.get_hint(root, language, 'm012'))
+        chat_int.show_response(hints.get_hint(root, language, 'm139'))
+
+
+def install_freedv(root, language, bundle, *, staging=None):
+    chat_int.show_response(chat_int.label(root, language, 'l364'))
+    try:
+        freedv_update.install(staging or root, *bundle, staging=staging is not None)
+    except (OSError, ValueError, KeyError, RuntimeError, zipfile.BadZipFile):
+        LOG.exception('Optional FreeDV installation failed')
+        chat_int.show_response(hints.get_hint(root, language, 'm189'))
+    else:
+        if staging is None:
+            chat_int.show_response(hints.get_hint(root, language, 'm188'))
+            chat_int.show_response(hints.get_hint(root, language, 'm139'))
 
 
 def confirm(root, language, read_key):
@@ -142,18 +165,23 @@ def confirm(root, language, read_key):
         say('l358')
     refresh = ft_engine_update.offer(root, release, refresh=True) if choice == 'y' or not newer else None
     engine = refresh or ft_engine_update.offer(root, release)
-    if engine and (not refresh or choice != 'y'):
-        engine_choice = ask_engine(root, language, read_key)
-        if engine_choice is None:
+    freedv = freedv_update.offer(root, release)
+    if freedv or (engine and (not refresh or choice != 'y')):
+        packages = ask_packages(root, language, read_key, nexus=engine is not None, freedv=freedv is not None)
+        if packages is None:
             chat_int.show_done(root, language)
             return False
-        if engine_choice == 'n':
+        if packages not in ('1', '3'):
             engine = None
+        if packages not in ('2', '3'):
+            freedv = None
     if choice == 'y':
-        _pending = (root.resolve(), release, language, engine, bool(refresh))
+        _pending = (root.resolve(), release, language, engine, bool(refresh), freedv)
         return True
     if engine:
         install_engine(root, language, engine, replace=bool(refresh))
+    if freedv:
+        install_freedv(root, language, freedv)
     if newer:
         chat_int.show_done(root, language)
     return False
@@ -196,7 +224,7 @@ def run(root):
     global _pending
     plan, _pending = _pending, None
     if plan is not None:
-        destination, release, language, engine, replace = plan
+        destination, release, language, engine, replace, freedv = plan
         if destination != root.resolve():
             raise RuntimeError('Update selection belongs to another installation')
         import update_yac
@@ -206,9 +234,12 @@ def run(root):
         try:
             if sys.platform == 'win32':
                 from modules import windows_update
-                if engine:
+                if engine or freedv:
                     def prepare_support(source):
-                        install_engine(root, language, engine, staging=source, replace=replace)
+                        if engine:
+                            install_engine(root, language, engine, staging=source, replace=replace)
+                        if freedv:
+                            install_freedv(root, language, freedv, staging=source)
                     result = windows_update.run(root, selected_release=release,
                                                 prepare_support=prepare_support)
                 else:
@@ -224,6 +255,8 @@ def run(root):
         chat_int.show_response(outcomes['l365' if not result else 'l361'])
         if not result and engine:
             install_engine(root, language, engine, replace=replace)
+        if not result and freedv:
+            install_freedv(root, language, freedv)
         chat_int.finish_response()
         os.execv(sys.executable, [sys.executable,
                                  *([] if sys.platform == 'win32' else [str(root / 'yac.py')]),

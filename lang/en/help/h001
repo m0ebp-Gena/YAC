@@ -32,6 +32,7 @@ p) Preamplifier
 q) Quit YAC. Press y to confirm or n to cancel.
 r) RF gain or FM squelch
 t) Tune the connected antenna. Select the tuner in Settings with s t.
+A blocked or unverified TX frequency prevents tuning. Tune Failed means tuning was refused or failed.
 u) Attenuator
 v) Verify status
 w) Where am I? Read signal, frequency and mode.

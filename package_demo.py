@@ -17,17 +17,21 @@ parser.add_argument("--source", type=Path, default=root / "builds/.work/demo-dis
 parser.add_argument("--include-demo", action="store_true", help="Publish the staged runnable folder with the ZIP")
 parser.add_argument('--stage-only', action='store_true', help='Verify and stage without publishing release artifacts')
 parser.add_argument('--revision', type=int, default=0, help='Same-day release revision')
+parser.add_argument('--release-candidate', type=int, help='Number for a staged release candidate')
 args = parser.parse_args()
 if args.revision < 0:
     parser.error('revision must be nonnegative')
+if args.release_candidate is not None and (not args.stage_only or args.release_candidate < 1):
+    parser.error('--release-candidate needs a positive number and --stage-only')
 release_suffix = '-r' + str(args.revision) if args.revision else ''
+candidate_suffix = f'-rc{args.release_candidate}' if args.release_candidate else ''
 date.fromisoformat(args.date)
 source = args.source.resolve()
 version_match = re.search(r'^VERSION\s*=\s*"([^"]+)"', (root / 'yac.py').read_text(encoding='utf-8-sig'), re.MULTILINE)
 if version_match is None:
     raise RuntimeError('Could not read the YAC version from yac.py')
 version = re.sub(r'[^A-Za-z0-9]+', '-', version_match.group(1)).strip('-')
-folder = 'yac-win-' + args.date + release_suffix
+folder = 'yac-win-' + args.date + release_suffix + candidate_suffix
 staging = root / 'builds/.work/packages'
 staging.mkdir(parents=True, exist_ok=True)
 archive = staging / (folder + '.zip')
@@ -98,7 +102,7 @@ with zipfile.ZipFile(archive) as package:
     for relative, original in documents(root, 'win').items():
         assert package.read(relative.as_posix()) == original.read_bytes()
     assert not any(name.endswith(('/START-HERE.txt', '/START-HERE-DE.txt', '/START-HERE-PL.txt')) for name in package.namelist())
-    for model in ('ic-705', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700'):
+    for model in ('ic-705', 'ic-7110', 'ic-7300', 'ic-7300mk2', 'ic-7600', 'ic-7610', 'ic-9700'):
         assert 'rad_cmds/icom/CI-V/models/' + model + '/profile.json' in package.namelist()
     assert 'rad_cmds/yaesu/CAT/models/0840/set/dcs_polarity' in package.namelist()
     assert package.read('yac.ini').replace(b'\r\n', b'\n') == expected_settings
@@ -106,7 +110,7 @@ with zipfile.ZipFile(archive) as package:
 checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
 archive.with_suffix('.sha256').write_text(checksum + '  ' + archive.name + '\n', encoding='ascii')
 artifacts = [archive, archive.with_suffix('.sha256')]
-legacy = staging / ('YAC-' + version + release_suffix + '-' + args.date + '.zip')
+legacy = staging / ('YAC-' + version + release_suffix + '-' + args.date + candidate_suffix + '.zip')
 with zipfile.ZipFile(archive) as current, zipfile.ZipFile(legacy, 'w', zipfile.ZIP_DEFLATED) as compatibility:
     for name in current.namelist():
         entry = copy.copy(current.getinfo(name))

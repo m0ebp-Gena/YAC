@@ -1,0 +1,76 @@
+YAC 001, Christmas Day, 25 December 2026, revision 1
+
+FreeDV voice
+
+FreeDV supports live receive and transmit in RADE V1 and V2. In S U,
+choose 2 FreeDV when the add-on is offered. Set up radio and user audio
+with D A, then open FreeDV with D D. K starts transmit and X returns to
+receive. S starts or stops listening. W reads the radio's tuning without
+interrupting listening. H gives help at each level.
+
+In FreeDV, J opens Reporter. Select a station and press Enter to tune
+to its dial frequency in USB. F opens Filters. Enter saves your region
+and band choice between sessions. B keeps the previous filter.
+
+Reporting is off by default. From FreeDV, P opens Publish. Station Only
+shares your callsign, grid and station activity with FreeDV Reporter.
+Station + RX also shares decoded callsigns, modes and signal reports.
+
+Live FreeDV tests produced intelligible decoded recordings from Windows,
+Intel Mac, Apple Silicon Mac and Debian 13 on the miniPC. On Linux ARM64,
+the Pi 400 ran both RADE versions and recorded the live tests. The same
+ARM64 bundle installed and encoded and decoded audio on a Pi 500 with
+16 KiB memory pages. The Pi 500 check was local, without a radio.
+
+Icom IC-7110 support, tested on the radio
+
+Our IC-7110 arrived before Christmas. We tested YAC's radio detection,
+frequency and mode readback, band and mode changes, adjustable noise
+reduction, and on-air listening on the new rig. If yours has arrived too,
+we'd welcome a YAC Performance Report about the controls you've tried.
+
+Audio Setup
+
+D A groups the radio's receive and playback devices separately from your
+microphone and listening output. You can make several choices and save
+them together. Enter or B keeps your device or drive selection as you
+go back. The final B from Audio Setup saves the changes and returns to
+Decoders. On Linux, the device lists give named devices
+priority over generic audio routes, and Drive Set and FreeDV transmit
+match the selected radio playback device to its ALSA endpoint.
+
+FT8, FT4 and contact logging
+
+Use D F F to combine an IARU region with the existing message filters.
+Worked-station choices can skip stations you have worked anywhere or on
+the current band when starting a call or reply. Decodes remain visible.
+YAC remembers the filter settings between sessions. D L opens the contact
+log, where you can review contact totals and import or export ADIF files.
+
+Station details and decoder setup
+
+First-time setup asks for your name. Your callsign and grid locator are
+in D S and existing values are kept on update. If FT8, FT4 or WSPR needs
+missing station details or audio settings, YAC directs you to the
+relevant setup and returns you to the decoder where applicable.
+
+Optional downloads
+
+S U checks for the YAC update first. When extra packages are available,
+1 selects Nexus for FT8, FT4 and WSPR, 2 selects FreeDV, and 3 selects
+both. N skips the extra packages. Only available choices are shown.
+
+Diagnostics
+
+The welcome line includes the YAC build date and revision. D V checks
+whether your callsign, grid, Nexus and FreeDV are set or installed. A
+second V shows the YAC build and installed add-on builds where known.
+
+Debug logging is on by default unless you have turned it off. S J J
+switches logging on or off. S J C copies the current session's log to
+the clipboard. Review it before sharing it with a performance report.
+
+The Windows CAT handover and reconnection handling has been improved.
+FT clock checks also report more detail in the debug log to help diagnose
+time synchronisation issues. If a problem persists, a YAC Performance
+Report with the debug log helps us see what happened.

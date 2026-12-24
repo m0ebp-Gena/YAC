@@ -46,16 +46,16 @@ class RegionTests(unittest.TestCase):
             self.assertEqual(starts, ['AC111;'])
             transmit = '1'
             self.assertTrue(region_plan.permits_transmission(yac, ROOT, radio))  # 145 MHz is a ham band.
-            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Invalid')
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'TX Freq Blocked')
             receive = '1'
-            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Invalid')
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'TX Freq Blocked')
             receive = transmit = '0'
             a = 3_900_000
-            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Invalid')
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'TX Freq Blocked')
             region = '2'
             self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Tune Finished')
             xit = '1'
-            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Invalid')
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'TX Freq Unknown')
         self.assertEqual(starts, ['AC111;', 'AC111;'])
 
     def test_ftx_retained_ars_uses_actual_transmit_mode(self):
@@ -177,9 +177,9 @@ class RegionTests(unittest.TestCase):
                                 model_id='0761', protocol='CAT', manufacturer_key='yaesu')
         with patch('modules.verify_settings.read', return_value='001'), \
              patch('modules.verify_settings._tuner_state', return_value='0'), \
-             patch.object(region_plan, 'permits_transmission', return_value=False), \
+             patch.object(region_plan, 'transmission_block', return_value='frequency'), \
              patch('modules.verify_settings._write') as write:
-            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'Invalid')
+            self.assertEqual(tuner_control.tune(yac, ROOT, radio, 'en'), 'TX Freq Blocked')
         write.assert_not_called()
 
     def test_missing_plan_and_unknown_frequency_block_rf(self):

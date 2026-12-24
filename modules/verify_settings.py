@@ -46,7 +46,7 @@ def band(yac, radio):
     return 0 if hz < 100_000_000 else 1 if hz < 300_000_000 else 2
 
 
-def read(yac, radio, spec, selected_band=0):
+def read(yac, radio, spec, selected_band=0, *, distinguish_rejection=False):
     if spec['protocol'] == 'kx2_nr':
         from modules.elecraft_kx2 import noise_reduction_state
         return noise_reduction_state(yac._cat_exchange, radio)
@@ -62,6 +62,10 @@ def read(yac, radio, spec, selected_band=0):
             response = yac._civ_exchange(radio, command[0], sub)
             data = yac._civ_response_data(response, radio.civ_address, command[0], sub)
         if data is None:
+            if distinguish_rejection:
+                rejection = bytes((0xFE, 0xFE, 0xE0, radio.civ_address, 0xFA, 0xFD))
+                if rejection in response:
+                    return 'rejected'
             return None
         if spec.get('encoding') == 'bcd':
             if len(data) not in spec.get('read_widths', (2,)) or any(b >> 4 > 9 or b & 15 > 9 for b in data):
@@ -108,10 +112,11 @@ def _states(spec, selected_band):
     return spec.get('band_states', {}).get(str(selected_band), spec.get('states', {}))
 
 
-def _tuner_state(yac, radio, spec):
-    value = read(yac, radio, spec)
-    if value is None:
-        return None
+def _tuner_state(yac, radio, spec, *, distinguish_rejection=False):
+    value = (read(yac, radio, spec, distinguish_rejection=True)
+             if distinguish_rejection else read(yac, radio, spec))
+    if value in (None, 'rejected'):
+        return value
     if spec.get('selection'):
         selection = read(yac, radio, spec['selection'])
         if selection not in spec['selection']['states']:
@@ -189,7 +194,7 @@ def _select_tuner(yac, radio, spec, current, target):
     return True
 
 
-def describe(yac, root, radio, language, name, spec):
+def describe(yac, root, radio, language, name, spec, *, verification=False):
     if name == 'tuner' and spec.get('kind') == 'ftx1':
         from modules import ftx_tuner
         return ftx_tuner.describe(yac, root, radio, language)
@@ -202,8 +207,11 @@ def describe(yac, root, radio, language, name, spec):
             return _label(yac, root, language, selection_label) + ', ' + _label(yac, root, language, state_label)
         return _label(yac, root, language, 'l128')
     selected_band = band(yac, radio) if spec.get('band_states') else 0
-    value = (_tuner_state(yac, radio, spec) if name == 'tuner' else
+    value = (_tuner_state(yac, radio, spec, distinguish_rejection=verification and spec.get('omit_rejected_in_verify'))
+             if name == 'tuner' else
              read(yac, radio, spec, selected_band) if selected_band is not None else None)
+    if name == 'tuner' and value == 'rejected':
+        return ''
     if name == 'power' and value is not None:
         if 'watts_at_zero' in spec:
             from modules.power_control import native_to_watts
@@ -225,8 +233,9 @@ def describe(yac, root, radio, language, name, spec):
 def verify(yac, root, radio, language):
     from modules import lock_control
     features = catalog(root, radio, yac)
-    responses = [describe(yac, root, radio, language, name, features[name])
+    responses = [describe(yac, root, radio, language, name, features[name], verification=True)
                  for name in ('attenuator', 'preamp', 'power', 'tuner') if name in features]
+    responses = [response for response in responses if response]
     lock = lock_control.active_status(yac, root, radio, language)
     if lock:
         responses.append(lock)

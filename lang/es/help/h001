@@ -32,6 +32,7 @@ p) Preamplificador
 q) Salir de YAC. Pulsa y para confirmar o n para cancelar.
 r) Ganancia RF o silenciador de FM
 t) Adaptar la antena conectada. Selecciona el acoplador en Ajustes con s t.
+Una frecuencia TX bloqueada o sin verificar impide la sintonización. Un fallo de sintonización indica que se rechazó o falló.
 u) Atenuador
 v) Verificar el estado
 w) ¿Dónde estoy? Leer señal, frecuencia y modo.

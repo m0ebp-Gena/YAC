@@ -1,0 +1,17 @@
+Pomoc Free D V
+FreeDV używa USB dla obu wersji RADE.
+B zatrzymuje odsłuch i wraca do menu głównego.
+D przełącza między RADE V1 i V2. Aktywny odsłuch wznawia się w wybranej wersji.
+G otwiera listę pasm. Cyfry wybierają te same pasma co w FT8, gdy jest dostępna częstotliwość.
+J otwiera Reporter.
+P otwiera Publikuj. Wybierz, co udostępniasz w FreeDV Reporter.
+S uruchamia lub zatrzymuje odsłuch. W razie potrzeby wybierz i zapisz urządzenie audio. B anuluje konfigurację.
+
+T otwiera podgląd TX.
+
+K rozpoczyna nadawanie. X kończy je i wznawia nasłuch.
+W odczytuje aktualne ustawienie strojenia radia.
+
+***
+Koniec pomocy
+***

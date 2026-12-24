@@ -147,21 +147,32 @@ class Radio:
             else:
                 if rig.state != b'\x00':
                     raise Invalid('Repeater operation')
+                if self.spec.get('main_only') and self.yac._icom_active_vfo(self.radio) != 0:
+                    raise Invalid('Main band not selected')
+                if any(low <= rig.rx < high for low, high in self.spec.get('tuner_off_ranges_hz', ())):
+                    if self.civ(0x1C, 0x01) != b'\x00':
+                        raise Invalid('External tuner off not confirmed')
             return rig.rx
         if self.radio.model_id == '019':
             try:
                 status = kenwood_split.status(self.yac, self.radio)
             except kenwood_split.Unavailable as error:
                 raise Invalid('Main simplex VFO unavailable') from error
-            if any(status[index] != '0' for index in (2, 3, 4, 6, 7, 8)) or status[0][30] not in '01':
+            if any(status[index] != '0' for index in (4, 6, 7, 8)) or status[0][30] not in '01':
                 raise Invalid('Memory, split, scan, offsets or TX active')
             info = status[0][2:-1]
         else:
             info = self.cat('IF;', r'IF([^;]{35});')
         rx = self.cat('FR;', r'FR([01]);')
         tx = self.cat('FT;', r'FT([01]);')
-        if rx != tx or info[21:23] != '00' or info[26] != '0' or info[29:31] != '00':
+        if rx != tx or info[26] != '0' or info[29:31] != '00':
             raise Invalid('Split, scan, offsets or TX active')
+        if info[21] == '1':
+            raise split_control.ClarifierActive('rit', None)
+        if info[22] == '1':
+            raise split_control.ClarifierActive('xit', None)
+        if info[21:23] != '00':
+            raise Invalid('Offset state unavailable')
         if self.side is not None and self.side != rx:
             raise Invalid('VFO changed')
         self.side = rx

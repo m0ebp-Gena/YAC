@@ -1,6 +1,7 @@
 Pomoc WSPR
 
-Zainstaluj pakiet Nexus przez s u. Zapisz urządzenia odbioru i odtwarzania przez d a.
+Zainstaluj Nexus przez s u. YAC otworzy brakujące ustawienia audio.
+Ustaw i zapisz brakujący poziom, po czym ponownie naciśnij k.
 
 WSPR otwiera się z bieżącą częstotliwością i trybem. Częstotliwości domyślne ustawiają oba parametry dla WSPR. Cykl odbioru trwa dwie minuty.
 

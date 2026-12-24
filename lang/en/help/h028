@@ -1,14 +1,7 @@
-Callsign help
+Name help
 
-Enter your amateur radio callsign, then press Enter to review it.
-YAC also accepts a name or a name and callsign together. The limit is 10 characters, including spaces.
-For FT8 or FT4, enter your amateur radio callsign by itself.
-
-h: at Continue Y/N?, read this help again, then return to the question.
-n: open a blank entry without saving.
-y: save the displayed entry. Space does not confirm.
-
-At the Maidenhead locator question, press y to add your locator or n to skip. Enter a four- or six-character locator such as IO83 or IO83PS and press Enter to review it. Use the same y, n and h keys at confirmation. An empty entry skips this step. The locator is used for FT8 and FT4 distances.
+Enter the name YAC should use when greeting you.
+Enter reviews the entry. Y saves. B cancels.
 
 ***
 End of help

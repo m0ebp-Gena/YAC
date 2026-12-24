@@ -112,13 +112,18 @@ Audio Setup
 Open Audio Setup with d a. Down Arrow or comma cycles Receive, Playback and
 Drive Set. Up Arrow or full stop goes in reverse. Enter opens the announced
 option. In Receive, use c to select a physical channel and v to measure one
-second of audio. In either device list, b stages the choice and returns to
-Audio Setup.
+second of audio. Enter keeps the device choice pending and returns to
+Audio Setup. B goes back without accepting the displayed choice.
 
 R opens Receive, p opens Playback and d opens Drive Set directly. Drive Set uses the selected or saved playback device. In Drive Set,
 c enables drive adjustment, t transmits the test and x stops it early.
-Enter in a device list or Drive Set asks Save Changes Y/N? Y saves and n
-discards. Both close Audio Setup and leave the Decoders menu open.
+Enter in Drive Set keeps the drive pending and returns to Audio Setup.
+B in Audio Setup asks Save Changes Y/N? if anything changed. Y validates
+and saves the pending changes together. N discards them. Both return to
+Decoders. B at the question or a failed save returns to Audio Setup with
+the changes pending. Changing playback without accepting a matching Drive
+Set value clears the old drive setting. Run the drive test at the chosen
+level before accepting it for a new playback device.
 
 H gives contextual help. Setup leaves the system audio defaults alone.
 Opening setup preserves existing audio CW capture. An explicit level check or

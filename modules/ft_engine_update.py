@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 
 from modules.ini_settings import read_settings
+from modules.build_info import record_bundle_release
 from modules.nexus_ft8 import (COUNTRY_FILES, LINUX_ENGINE_MACHINES, MACOS_ENGINE_MACHINES,
                               WINDOWS_ENGINE_MACHINES, WSPR_ENGINE, configured_engine, country_file,
                               downloaded_engine, engine_target, support_engine)
@@ -202,6 +203,7 @@ def install(root, target, assets, *, replace=False):
                 raise RuntimeError('Decoder startup check timed out.') from error
             if with_hamlib:
                 (stage / '.yac-bundle').write_text(_bundle_id(assets[0]) + '\n')
+            record_bundle_release(stage, assets[0])
             if replace and engine.is_file():
                 if _bundle_is_current(destination, assets[0]):
                     return

@@ -2,15 +2,19 @@ Help for audio device setup
 
 In long help, Space advances one page and Bravo closes help.
 
-Down Arrow or comma cycles Receive, Playback, and Drive Set. Up Arrow or full stop goes the other way. Enter opens the announced item. Romeo opens Receive, Papa opens Playback and Delta opens Drive Set directly.
-Bravo in a device list keeps the choice pending and returns to Audio Setup. Bravo in Audio Setup discards pending choices and returns to Decoders.
-Enter in a device list asks whether to save. Yankee saves the choices and returns to Decoders. November discards them and returns to Decoders. If saving fails, the list stays open.
+Audio Setup has Radio Audio and User Audio. Use the arrows to browse and Enter to open, or press A for Radio Audio and U for User Audio.
+In Radio Audio, browse Receive, Playback and Drive Set. R, P and D also open them directly from Audio Setup.
+O opens Routing from Audio Setup where supported.
+M opens the operator microphone. L opens Listen Output in User Audio.
+Enter or B keeps the device choice and goes back. B from Radio Audio or User Audio returns to Audio Setup.
+B from Audio Setup saves all changes and returns to Decoders. If saving fails, your choices stay in Audio Setup.
+In User Audio, T records with the selected microphone. P plays the latest test.
 
 Choose the recording input that carries your radio audio. YAC uses the device names supplied by your system, such as USB Audio CODEC. On Windows, compare with the Recording tab in Sound settings. A name containing USB does not prove it is the radio.
 
 Comma or Down Arrow selects the previous input. Full stop or Up Arrow selects the next. They stop at the ends. c changes the input channel. Channel numbers do not necessarily mean Main and Sub. Browsing does not open an input or save a choice.
 
-After confirmation, YAC checks the selected input format before saving. If the check or save fails, the selection stays open. h reads this help.
+h reads this help.
 
 v checks the selected channel for one second and reports its level without playing it. Receive a steady signal and compare the reading. This checks for audio, not correct decoding. Clipping means the input is too loud. An explicit check or save stops active audio CW capture; restart it with c from the decoder menu.
 
@@ -21,6 +25,8 @@ On Linux and Mac, this list includes FT inputs. One choice saves both decoders w
 Playback lists FT8/FT4 output devices. Use the same movement keys to choose the device connected to your radio. Playback level measurement is unavailable.
 
 In Playback, Tango opens Drive Set for the announced device. From Audio Setup, Drive Set uses your selected or saved playback device. If it is unavailable, choose a device in Playback.
+
+X clears the device assignment. Save from Audio Setup.
 
 ***
 End of help
