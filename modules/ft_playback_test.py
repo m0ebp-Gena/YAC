@@ -23,6 +23,17 @@ class FrequencyCheckFailed(Exception):
     pass
 
 
+def drive_mode_supported(family, mode, routed):
+    # FreeDV uses USB. Preserve the full mode for the second check before PTT.
+    if family == 'icom':
+        # CI-V 26 returns mode, data flag and filter. Both USB and USB-D work.
+        return (isinstance(mode, (bytes, bytearray)) and len(mode) == 3
+                and mode[0] == 1 and mode[1] in (0, 1) and mode[2] in (1, 2, 3))
+    if family == 'yaesu':
+        return mode in ('2', 'C') or (routed and mode == '1')
+    return False
+
+
 def offer_drive(manager, read_key):
     """Handle missing drive without continuing into the original TX request."""
     from modules.ft_reply import MODELS
@@ -151,9 +162,8 @@ def transmit_once(yac, root, radio, language, device, drive, read_timed_key, *, 
         dial = yac._current_frequency(root, radio)
         if dial is None or round(float(dial) * 1_000_000) != hz:
             raise FrequencyCheckFailed('m046')
-        if not (len(mode) >= 2 and mode[0] == 1 and mode[1] != 0 if rig.family == 'icom'
-                else mode == 'C' or (routed and mode in {'1', '2'})):
-            raise DataModeRequired('USB-D' if rig.family == 'icom' else 'DATA-U')
+        if not drive_mode_supported(rig.family, mode, routed):
+            raise DataModeRequired('USB')
         commands = audio_routing.COMMANDS.get(mode) if routed else None
         return dial, mode, commands
 

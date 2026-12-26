@@ -87,6 +87,11 @@ class PlaybackTest(unittest.TestCase):
         response.assert_any_call('Press T to test.')
 
     def test_icom_reports_meter_after_delayed_receive_confirmation(self):
+        for data in (0, 1):
+            with self.subTest(data=data):
+                self.check_icom_reading(data)
+
+    def check_icom_reading(self, data):
         app = Mock()
         app._read_settings.return_value = {}
         app._current_frequency.return_value = '14.100'
@@ -95,7 +100,7 @@ class PlaybackTest(unittest.TestCase):
                                 _yac_connection_watch=SimpleNamespace(lost=False))
         rig = ft_playback_test.swr_radio.Radio.__new__(ft_playback_test.swr_radio.Radio)
         rig.yac, rig.radio, rig.family = app, radio, 'icom'
-        rig.read = Mock(side_effect=lambda field: b'\x01\x01\x02' if field == 'mode' else 25)
+        rig.read = Mock(side_effect=lambda field: bytes((1, data, 2)) if field == 'mode' else 25)
         rig.tx_state = Mock(side_effect=[False, False, True, True, False])
         device = {'name': 'Radio', 'max_output_channels': 2, 'default_samplerate': 48000}
         audio = MagicMock()
@@ -131,7 +136,10 @@ class PlaybackTest(unittest.TestCase):
         app = Mock()
         app._read_settings.return_value = {}
         app._current_frequency.return_value = '14.100'
-        app._current_mode_code.return_value = mode
+        if isinstance(mode, tuple):
+            app._current_mode_code.side_effect = mode
+        else:
+            app._current_mode_code.return_value = mode
         radio = SimpleNamespace(is_dummy=False, manufacturer_key='yaesu',
                                 _yac_connection_watch=SimpleNamespace(lost=False))
         rig = Mock(family='yaesu')
@@ -191,9 +199,9 @@ class PlaybackTest(unittest.TestCase):
                 self.assertEqual(app._write_yac_value.call_count, int(answer == 'y'))
                 tx.assert_not_called()
 
-    def test_cw_mode_reports_required_data_mode_without_keying(self):
+    def test_cw_mode_reports_required_usb_without_keying(self):
         self.assertEqual(self.run_control(Mock(), mode='3',
-                                          expected='Select DATA-U before testing.'), [])
+                                          expected='Select USB before testing.'), [])
 
     def test_out_of_band_and_unconfirmed_frequencies_have_distinct_messages(self):
         for frequency, expected in ((14760700, 'Test frequency outside band.'),
@@ -201,6 +209,39 @@ class PlaybackTest(unittest.TestCase):
             with self.subTest(frequency=frequency):
                 self.assertEqual(self.run_control(Mock(), frequency=frequency,
                                                   expected=expected), [])
+
+    def test_drive_modes_across_radio_profiles(self):
+        profiles = sorted((ROOT / 'rad_cmds').glob('*/*/models/*'))
+        self.assertTrue(profiles)
+        for path in profiles:
+            if not path.is_dir():
+                continue
+            radio = SimpleNamespace(model_id=path.name, is_dummy=False,
+                                    radio_id_path=path.relative_to(ROOT))
+            with self.subTest(model=path.name):
+                routed = ft_playback_test.audio_routing.supported(radio)
+                try:
+                    family = ft_playback_test.swr_radio.profile(ROOT, radio)['family']
+                except ft_playback_test.swr_radio.Unsupported:
+                    continue
+                accepts = ft_playback_test.drive_mode_supported
+                if family == 'icom':
+                    for data in (0, 1):
+                        self.assertTrue(accepts(family, bytes((1, data, 2)), routed))
+                    for invalid in (None, b'', bytes((1, 0)), bytes((1, 2, 1)), bytes((0, 0, 1))):
+                        self.assertFalse(accepts(family, invalid, routed))
+                else:
+                    for mode in ('2', 'C'):
+                        self.assertEqual(accepts(family, mode, routed), family == 'yaesu')
+                    self.assertEqual(accepts(family, '1', routed), routed)
+                    self.assertFalse(accepts(family, '3', routed))
+
+    def test_usb_drive_without_automatic_routing(self):
+        self.assertEqual(self.run_control(Mock(return_value='x'), mode='2'), [True, False])
+
+    def test_usb_to_data_usb_change_blocks_keying(self):
+        self.assertEqual(self.run_control(Mock(), mode=('2', 'C'),
+                                          expected='Transmit frequency unconfirmed.'), [])
 
     def test_only_x_stops_the_test_and_releases_ptt(self):
         keys = iter(['q', 'x'])
