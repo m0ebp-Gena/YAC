@@ -129,6 +129,40 @@ class FreeDVTests(unittest.TestCase):
         self.assertEqual(show.call_args_list[-2:], [call('Free D V'), call('Top Level')])
         start.assert_called_once()
 
+    def test_manual_radio_input_confirmed_before_free_dv_ptt(self):
+        for model, protocol, address in [('0840', 'CAT', None), ('0800', 'CAT', None),
+                                         ('ic-7300', 'CI-V', 0x94)]:
+            for answer in ('y', 'n', 'b'):
+                with self.subTest(model=model, answer=answer):
+                    decoder = self.decoder()
+                    decoder.radio = SimpleNamespace(model_id=model, protocol=protocol,
+                                                    civ_address=address, is_dummy=False)
+                    decoder.yac._read_settings.return_value = {'ft_audio_output': 'Radio'}
+                    rig = Mock()
+                    rig.tx_state.return_value = False
+                    with patch('modules.swr_radio.Radio', return_value=rig), \
+                         patch('modules.freedv_tx.check_radio', return_value=('2', 14236000)) as check, \
+                         patch('modules.freedv_tx.Streaming') as stream, \
+                         patch('modules.freedv_tx.over') as over, \
+                         patch('modules.audio_routing.Routing') as routing, \
+                         patch.object(freedv_control.freedv_audio, 'Listening', return_value=Mock(active=True)), \
+                         patch('modules.chat_int.show_response'):
+                        freedv_control.control(decoder, iter(('k', answer, 'b')).__next__)
+                    routing.assert_not_called()
+                    self.assertEqual(check.call_count, 2 if answer == 'y' else 1)
+                    self.assertEqual(stream.call_count, int(answer == 'y'))
+                    self.assertEqual(over.call_count, int(answer == 'y'))
+
+    def test_production_transmit_profiles_and_dummy_guard(self):
+        from modules import ft_reply
+        for model in ft_reply.MODELS:
+            radio = SimpleNamespace(model_id=model.upper(), is_dummy=False)
+            self.assertTrue(freedv_control.transmit_supported(radio))
+            radio.is_dummy = True
+            self.assertFalse(freedv_control.transmit_supported(radio))
+        for model in ('ic-7110', '019', 'kx2', 'g90', 'unknown'):
+            self.assertFalse(freedv_control.transmit_supported(SimpleNamespace(model_id=model, is_dummy=False)))
+
     def test_interrupted_over_announces_receive_after_radio_confirms(self):
         decoder = self.decoder()
         decoder.radio.model_id, decoder.radio.is_dummy = '0761', False

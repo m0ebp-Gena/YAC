@@ -192,8 +192,14 @@ class Streaming:
 
 
 def check_radio(yac, root, radio, rig, settings):
-    mode = yac._current_mode_code(radio)
-    if mode != '2' or rig.tx_state() is not False:
+    if rig.family == 'icom':
+        # CI-V mode 01 alone cannot distinguish USB from USB-D.
+        mode = rig.read('mode')
+        usb = mode[:2] == bytes((1, 0))
+    else:
+        mode = yac._current_mode_code(radio)
+        usb = mode == '2'
+    if not usb or rig.tx_state() is not False:
         raise ValueError('Select USB with the radio in receive')
     if split_control.Radio(yac, root, radio).prepare().on:
         raise ValueError('Turn split off before FreeDV transmit')

@@ -54,11 +54,18 @@ def report_options(yac, root, language, read_key):
     label('l542')
 
 
+def transmit_supported(radio):
+    """Use production FT profiles, independently of automatic audio switching."""
+    from modules.ft_reply import MODELS
+    return not radio.is_dummy and getattr(radio, 'model_id', '').casefold() in MODELS
+
+
 def control(decoder, read_key):
     yac, root, language = decoder.yac, decoder.root, decoder.language
     radio = decoder.radio
     session = None
     route = None
+    confirmed_input = None
     ini = root / 'yac.ini'
     filters = freedv_reporter.Filters.from_settings(yac._read_settings(ini))
 
@@ -130,7 +137,7 @@ def control(decoder, read_key):
         report_config = desired
         if desired is not None:
             reporter = freedv_reporter.Publisher(call, grid, report_rx=preference == 'station_rx',
-                                                 rx_only=not audio_routing.supported(radio))
+                                                 rx_only=not transmit_supported(radio))
             refresh_reporter(force=True)
 
     def heard(call, snr):
@@ -257,10 +264,10 @@ def control(decoder, read_key):
                 route = None
 
     def transmit():
-        nonlocal report_tx, session, route
+        nonlocal report_tx, session, route, confirmed_input
         from modules import freedv_tx, swr_radio
 
-        if not audio_routing.supported(radio):
+        if not transmit_supported(radio):
             label('l129')
             return
         settings = yac._read_settings(root / 'yac.ini')
@@ -269,19 +276,30 @@ def control(decoder, read_key):
         over_attempted = False
         over_ended = False
         try:
+            from modules import ft_reply
+            ft_reply.verify_civ_transmit_target(yac, radio)
             rig = swr_radio.Radio(yac, root, radio)
             if rig.tx_state() is not False or not ensure_usb():
                 chat_int.show_response(hints.get_hint(root, language, 'm198'))
                 return
             dial = freedv_tx.check_radio(yac, root, radio, rig, settings)
+            automatic = audio_routing.supported(radio)
+            playback = settings.get('ft_audio_output')
+            if not automatic and (not playback or confirmed_input != playback):
+                chat_int.show_response(hints.get_hint(root, language, 'm200'))
+                if read_command(read_key, 'FreeDV audio source') != 'y':
+                    label('l542')
+                    return
+                confirmed_input = playback
             if session is not None:
                 session.close()
                 session = None
             stream = freedv_tx.Streaming(root, settings, decoder.freedv_version)
-            if route is None:
-                route = audio_routing.Routing(rig, audio_routing.COMMANDS[dial[0]], root, language)
-            if not route.prepare(read_key):
-                return
+            if automatic:
+                if route is None:
+                    route = audio_routing.Routing(rig, audio_routing.COMMANDS[dial[0]], root, language)
+                if not route.prepare(read_key):
+                    return
             if freedv_tx.check_radio(yac, root, radio, rig, settings) != dial:
                 raise ValueError('Transmit tuning changed')
             sync_reporting(True)

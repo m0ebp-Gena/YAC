@@ -1,0 +1,23 @@
+YAC 001, 26 December 2026, revision 1
+
+FreeDV transmit and Drive Set
+
+D A D now accepts ordinary USB for the drive test on supported Yaesu
+and Icom profiles. FT8, FT4 and WSPR still use their data modes.
+
+FreeDV K uses USB. The FT-DX10 retains automatic audio routing.
+On the FT-710, FTX-1, IC-705, IC-7300, IC-7300MK2, IC-7600, IC-7610
+and IC-9700, select computer audio for ordinary USB on the radio.
+Check that the selected playback device feeds the radio. Test drive
+at low power into a suitable dummy load before going on air.
+A saved drive setting belongs to the playback device. Check it again
+when changing radios.
+
+D D K asks you to confirm manual audio routing before the first over.
+Y confirms and starts the over after the final radio checks.
+N cancels. X ends the over. B leaves FreeDV.
+The routing menu remains specific to the FT-DX10.
+The new manual profiles have been tested in simulation only.
+Please report the radio model, audio input choice and test results.
+
+This release leaves the FT8 and FT4 transmit model list unchanged.

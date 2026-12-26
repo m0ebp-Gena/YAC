@@ -8,6 +8,23 @@ from modules import freedv_tx
 
 
 class FreeDVTransmitTests(unittest.TestCase):
+    def test_icom_usb_uses_ci_v_data_flag(self):
+        app = Mock()
+        rig = Mock(family='icom')
+        rig.tx_state.return_value = False
+        from unittest.mock import patch
+        with patch.object(freedv_tx.split_control, 'Radio') as split, \
+             patch.object(freedv_tx.region_plan, 'transmit_frequency', return_value=14236000), \
+             patch.object(freedv_tx.region_plan, 'selected', return_value='1'), \
+             patch.object(freedv_tx.region_plan, 'contains', return_value=True):
+            split.return_value.prepare.return_value.on = False
+            rig.read.return_value = bytes((1, 0, 2))
+            self.assertEqual(freedv_tx.check_radio(app, None, Mock(), rig, {})[1], 14236000)
+            for bad in (bytes((1, 1, 2)), bytes((0, 0, 2))):
+                rig.read.return_value = bad
+                with self.assertRaises(ValueError):
+                    freedv_tx.check_radio(app, None, Mock(), rig, {})
+
     def test_radio_callback_drains_tail_without_blocking_encoder(self):
         stream = freedv_tx.Streaming.__new__(freedv_tx.Streaming)
         stream.up = freedv_tx.Resampler(8000, 8000)

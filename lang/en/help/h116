@@ -10,6 +10,7 @@ S starts or stops live listening. If audio needs setup, select and save the devi
 T opens TX Preview.
 
 K starts a live over. X ends it and returns to listening.
+For manual routing, select computer audio on the radio in USB mode. Confirm with Y before the first over. N cancels.
 W reads the radio's current tuning.
 
 ***
