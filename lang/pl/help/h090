@@ -1,10 +1,15 @@
-Pomoc zmiany hasła
+Pomoc zmiany ustawień
 
-Y zmienia hasło. Wpisz obecne hasło i dwukrotnie nowe.
-Puste pole i Enter anulują. Hasła są ukryte.
-s przełącza logowanie SSH hasłem. Wpisz obecne hasło.
-Zmień hasło początkowe przed włączeniem SSH.
-N anuluje. Po zakończeniu YAC wraca na poziom główny.
+1) Hasło systemowe. Wpisz obecne hasło, potem dwukrotnie nowe.
+2) Logowanie SSH. Sprawdź, czy logowanie hasłem jest włączone.
+b) Wróć o jeden poziom.
+c) W opcji Logowanie SSH zmień stan. Podaj obecne hasło.
+h) Odczytaj tę pomoc.
+
+Przed włączeniem logowania SSH hasłem zmień hasło początkowe.
+Klucze SSH nadal działają. Na starszych obrazach może być tylko opcja 1.
+Hasła są ukryte. Enter w pustym polu anuluje operację.
+Po zmianie YAC wraca na poziom główny.
 
 ***
 Koniec pomocy

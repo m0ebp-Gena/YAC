@@ -1,10 +1,15 @@
-Change System Password help
+Change Settings help
 
-Y changes the password. Enter the current password, then the new one twice.
-A blank field and Enter cancel. Passwords stay hidden.
-s toggles SSH password sign-in. Enter your current password when asked.
-Change the starter password before enabling SSH.
-N cancels. Finishing returns to Top Level.
+1) System Password. Enter your current password, then the new one twice.
+2) SSH Login. Hear whether SSH password sign-in is on or off.
+b) Back one level.
+c) In SSH Login, change the setting. Enter your current password.
+h) Read this help.
+
+Change the starter password before enabling SSH password sign-in.
+SSH keys still work in either state. Older images may offer only 1.
+Passwords stay hidden. A blank entry and Enter cancel.
+Finishing a change returns to Top Level.
 
 ***
 End of help

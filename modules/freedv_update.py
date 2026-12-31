@@ -1,4 +1,4 @@
-"""Install the optional platform-specific FreeDV runtime."""
+"""Install FreeDV and Horizon together. Older updaters only recognise yac-freedv assets."""
 from contextlib import nullcontext
 import hashlib
 import io
@@ -26,7 +26,7 @@ WINDOWS_NOTICES = ('GCC-COPYING3.txt', 'GCC-COPYING.RUNTIME.txt')
 
 
 def asset_name(target):
-    return f'yac-freedv-{target}.zip'
+    return f'yac-voice-{target}.zip'
 
 
 def tools(target):
@@ -34,9 +34,23 @@ def tools(target):
     return ('rade_rx_wav' + suffix, 'rade_tx_wav' + suffix)
 
 
+# The native loaders read fixed-size weights. Reject truncated or mismatched
+# models before handing the files to them on any supported architecture.
+MODEL_DIGESTS = {
+    'nora2': 'f0582a627f22b99bd21629b6e9443be68f3c33dcb920acb25cd5d50af082ffe6',
+    'mondrian': '0ed4159a40a8af90926457c9a92584faaeaee7702bd1ce63cf22bf018a75a9aa',
+}
+
+
+def horizon_files(target):
+    suffix = {'windows': '.dll', 'macos': '.dylib', 'linux': '.so'}[target.split('-')[0]]
+    return tuple('horizon/' + engine + ext for engine in MODEL_DIGESTS
+                 for ext in (suffix, '.bin', '-LICENSE.txt'))
+
+
 def files(target):
     extra = WINDOWS_NOTICES if target.startswith('windows-') else ()
-    return (*LIBRARIES[target], *tools(target), *NOTICES, *extra)
+    return (*LIBRARIES[target], *tools(target), *NOTICES, *extra, *horizon_files(target))
 
 
 def bundle_id(asset):
@@ -47,7 +61,9 @@ def current(folder, target, asset):
     marker = folder / '.yac-bundle'
     return (not folder.is_symlink() and not marker.is_symlink() and marker.is_file()
             and marker.read_text(encoding='utf-8').strip() == bundle_id(asset)
-            and all((folder / name).is_file() for name in files(target)))
+            and not (folder / 'horizon').is_symlink()
+            and all((folder / name).is_file() and not (folder / name).is_symlink()
+                    for name in files(target)))
 
 
 def offer(root, release):
@@ -95,7 +111,7 @@ def install(root, target, assets, *, staging=False):
                        for entry in entries)):
             raise ValueError('Unexpected contents in FreeDV archive.')
         stage = Path(temporary) / 'freedv'
-        stage.mkdir()
+        (stage / 'horizon').mkdir(parents=True)
         for entry in entries:
             with package.open(entry) as source, (stage / entry.filename).open('wb') as output:
                 shutil.copyfileobj(source, output)
@@ -116,6 +132,20 @@ def install(root, target, assets, *, staging=False):
             if target.startswith('windows-'):
                 import _ctypes
                 _ctypes.FreeLibrary(engine._handle)
+        # Open both models before replacing any working installation.
+        from modules import horizon
+        for mode, expected in MODEL_DIGESTS.items():
+            library, weights = horizon.paths(stage.parent, mode)
+            if hashlib.sha256(weights.read_bytes()).hexdigest() != expected:
+                raise ValueError('Unexpected Horizon model.')
+            runtime = freedv_audio.load_engine(library)
+            try:
+                horizon.Codec(stage.parent, mode, runtime=runtime).close()
+            except AttributeError as error:
+                raise ValueError('Horizon runtime is missing a required function.') from error
+            finally:
+                if target.startswith('windows-'):
+                    _ctypes.FreeLibrary(runtime._handle)
         (stage / '.yac-bundle').write_text(bundle_id(archive) + '\n', encoding='utf-8')
         record_bundle_release(stage, archive)
         lock = nullcontext() if staging else application_lock(root, exclusive=True, filename='.freedv-update.lock')

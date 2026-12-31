@@ -7,7 +7,7 @@ import time
 from modules import audio_routing, audio_setup, chat_int, help_int, hints, mic_gain, region_plan, split_control, swr_radio
 
 LOG = logging.getLogger('yac')
-DURATION = 2.5
+DURATION = 5.0
 TONE_HZ = 1500
 
 
@@ -16,7 +16,10 @@ class TestExpired(Exception):
 
 
 class DataModeRequired(Exception):
-    pass
+    def __init__(self, mode, hz):
+        super().__init__(mode, hz)
+        self.mode = mode
+        self.hz = hz
 
 
 class FrequencyCheckFailed(Exception):
@@ -32,6 +35,42 @@ def drive_mode_supported(family, mode, routed):
     if family == 'yaesu':
         return mode in ('2', 'C') or (routed and mode == '1')
     return False
+
+
+def offer_usb(yac, root, radio, language, rig, mode, hz, watch, read_key):
+    """Y changes the radio mode only. T must start a new set of checks."""
+    icom = rig.family == 'icom'
+    code = mode[0] if icom else mode
+    try:
+        name = yac._mode_name(radio, code, root, language)
+    except (KeyError, ValueError, TypeError):
+        name = '?'
+    chat_int.show_response(hints.get_hint(root, language, 'm203', mode=name))
+    chat_int.show_response(chat_int.label(root, language, 'l632'))
+    while True:
+        try:
+            key = read_key().casefold()
+        except (EOFError, KeyboardInterrupt):
+            return
+        if key in ('n', 'b', ''):
+            return
+        if key == 'y':
+            try:
+                if (watch.lost or rig.tx_state() is not False or rig.context() != hz
+                        or rig.read('mode') != mode or rig.tx_state() is not False):
+                    raise ValueError('Radio changed during USB prompt')
+                if icom:
+                    # Select plain USB and preserve the filter.
+                    rig.write('mode', bytes((1, 0, mode[2])))
+                elif not yac._set_mode(radio, '2') or yac._current_mode_code(radio) != '2':
+                    raise ValueError('USB readback failed')
+            except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+                LOG.exception('Drive Set USB selection failed')
+                chat_int.show_response(yac._radio_error(root, radio, language))
+                return
+            chat_int.show_response('USB')
+            return
+        chat_int.show_invalid(root, language)
 
 
 def offer_drive(manager, read_key):
@@ -163,7 +202,7 @@ def transmit_once(yac, root, radio, language, device, drive, read_timed_key, *, 
         if dial is None or round(float(dial) * 1_000_000) != hz:
             raise FrequencyCheckFailed('m046')
         if not drive_mode_supported(rig.family, mode, routed):
-            raise DataModeRequired('USB')
+            raise DataModeRequired(mode, hz)
         commands = audio_routing.COMMANDS.get(mode) if routed else None
         return dial, mode, commands
 
@@ -185,7 +224,11 @@ def transmit_once(yac, root, radio, language, device, drive, read_timed_key, *, 
         say(str(error))
         return
     except DataModeRequired as error:
-        say('m044', mode=str(error))
+        if read_key is None or error.mode is None:
+            say('m044', mode='USB')
+        else:
+            offer_usb(yac, root, radio, language, rig, error.mode, error.hz, watch, read_key)
+            say('m154')
         return
     except split_control.ClarifierActive as error:
         if read_key is not None:
@@ -287,8 +330,8 @@ def transmit_once(yac, root, radio, language, device, drive, read_timed_key, *, 
     except FrequencyCheckFailed as error:
         say(str(error))
         return
-    except DataModeRequired as error:
-        say('m044', mode=str(error))
+    except DataModeRequired:
+        say('m044', mode='USB')
         return
     except Exception:
         LOG.exception('FT playback test failed')

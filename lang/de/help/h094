@@ -1,12 +1,14 @@
 Hilfe zum Sendepegel
 
 c) Pegel ändern. Punkt oder Pfeil aufwärts erhöht, Komma oder Pfeil abwärts senkt den Pegel.
-t) Bis zu 2,5 Sekunden senden. x stoppt vorzeitig.
+t) Bis zu 5 Sekunden senden. x stoppt vorzeitig.
 v) Letztes Ergebnis wiederholen.
 Enter oder B übernimmt den Sendepegel vorläufig. B in der Audioeinrichtung speichert die Änderungen.
 Öffnet ein Decoder den Sendepegel direkt, fragt Enter nach dem Speichern. B bricht ab.
 
 Wenn RIT oder XIT den Test blockiert, schaltet Y die Funktion aus. N oder B behält die Einstellung. Starte den Test erneut.
+
+Wenn das obere Seitenband nötig ist, wählt Y USB. USB bleibt eingestellt. N oder B behält die aktuelle Betriebsart. Drücke erneut T, um den Test zu senden.
 
 ***
 Ende der Hilfe

@@ -17,6 +17,8 @@ parser.add_argument("--date", default=date.today().isoformat())
 parser.add_argument("--stage-only", action="store_true", help="Create a checked local package without rotating release artifacts")
 parser.add_argument('--revision', type=int, default=0, help='Same-day release revision')
 parser.add_argument('--tag', help='GitHub release tag to record in the package')
+parser.add_argument('--private-for', help='Tester initials for a private staged build')
+parser.add_argument('--stage-dir', default='builds/.work/packages', help='Local staging folder within builds/.work')
 parser.add_argument('--nexus-linux-arm64', type=Path, help='Include a verified Linux ARM64 engine in a local test package')
 parser.add_argument('--nexus-linux-arm64-wspr', type=Path, help='Include a verified Linux ARM64 FT8, FT4 and WSPR engine')
 parser.add_argument('--nexus-linux-x86_64', type=Path, help='Include a verified Linux x64 FT8, FT4 and WSPR engine')
@@ -66,11 +68,22 @@ for directory in [root / "modules", root / "rad_cmds", root / "doc/supported-rad
     files.extend(path for path in directory.rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc")
 if not engines:
     files = [path for path in files if not path.is_relative_to(root / COUNTRY_DATA)]
-staging = root / 'builds/.work/packages'
+staging = (root / args.stage_dir).resolve()
+if not staging.is_relative_to((root / 'builds/.work').resolve()):
+    parser.error('Use a staging folder under builds/.work')
+if args.stage_dir != 'builds/.work/packages' and not args.stage_only:
+    parser.error('A separate staging folder requires --stage-only')
+if args.private_for and (not args.stage_only or not args.private_for.isascii()
+                         or not args.private_for.isalpha() or not args.private_for.isupper()
+                         or len(args.private_for) > 4 or args.stage_dir == 'builds/.work/packages'):
+    parser.error('Use one to four uppercase initials, --stage-only and a separate --stage-dir')
 staging.mkdir(parents=True, exist_ok=True)
 archive = staging / (folder + '.zip')
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
-    package.writestr(folder + '/release.json', json.dumps({'tag': args.tag or 'v001-' + args.date + release_suffix, 'published_at': args.date + 'T00:00:00Z'}))
+    metadata = {'tag': args.tag or 'v001-' + args.date + release_suffix, 'published_at': args.date + 'T00:00:00Z'}
+    if args.private_for:
+        metadata['private_for'] = args.private_for
+    package.writestr(folder + '/release.json', json.dumps(metadata))
     for target, engine in engines.items():
         bundled = bundle_paths[target]
         entry = zipfile.ZipInfo(folder + '/' + bundled.as_posix())

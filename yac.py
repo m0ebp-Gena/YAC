@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 from modules import debug_clipboard, elecraft_kx2, lang_sel
+from modules import elecraft_kx3, icom_7100
 from modules.build_info import private_build, yac_version
 from modules.ini_settings import IniError
 from modules.find_rad import RadioConnection, find_radios
@@ -379,6 +380,9 @@ TS2000_CTCSS = tuple(tone for tone in TS590_CTCSS if tone not in {"69.3", "206.5
 
 
 def _cat_exchange(radio: RadioConnection, command: str) -> str:
+    if elecraft_kx3.is_trial(radio) and command not in elecraft_kx3.READS:
+        DEBUG_LOG.warning("KX3 read-only test blocked CAT command %r", command)
+        return ""
     """Send a CAT command and return its semicolon-terminated response."""
     stream = getattr(radio, "_decoder_cat", None)
     if stream is not None:
@@ -425,6 +429,9 @@ def _radio_command_file(root: Path, radio: RadioConnection, group: str, key: str
 def _civ_exchange(radio: RadioConnection, command: int, subcommand: int | None = None,
                   *, data: bytes = b"") -> bytes:
     """Issue one read-only CI-V request and return its response frame."""
+    if icom_7100.is_trial(radio) and (data or (command, subcommand) not in icom_7100.READS):
+        DEBUG_LOG.warning("IC-7100 trial blocked CI-V command %02X", command)
+        return b""
     if radio.civ_address is None:
         return b""
     request = bytearray((0xFE, 0xFE, radio.civ_address, 0xE0, command))
@@ -456,6 +463,9 @@ def _civ_exchange(radio: RadioConnection, command: int, subcommand: int | None =
 
 def _civ_send(radio: RadioConnection, command: int, data: bytes) -> bytes:
     """Send a CI-V command with a data area and return the radio response."""
+    if icom_7100.is_trial(radio):
+        DEBUG_LOG.warning("IC-7100 trial blocked CI-V write %02X", command)
+        return b""
     if radio.civ_address is None:
         return b""
     request = bytearray((0xFE, 0xFE, radio.civ_address, 0xE0, command))
@@ -1376,6 +1386,8 @@ def _icom_band_change(radio: RadioConnection, direction: int) -> bool:
 
 def _current_frequency(root: Path, radio: RadioConnection, *, allow_sub=False) -> str | None:
     """Read and format the active VFO frequency for a supported radio."""
+    if icom_7100.is_trial(radio):
+        return icom_7100.frequency(sys.modules[__name__], root, radio)
     if _civ_supported(radio):
         response = _icom_read(radio, "frequency")
         return _civ_bcd_frequency(
@@ -1414,6 +1426,8 @@ def _current_frequency(root: Path, radio: RadioConnection, *, allow_sub=False) -
 
 def _current_mode(radio: RadioConnection) -> str | None:
     """Read the active mode as the compact key used by radio controls."""
+    if icom_7100.is_trial(radio):
+        return icom_7100.mode(sys.modules[__name__], project_root(), radio)
     if _civ_supported(radio):
         response = _icom_read(radio, "mode")
         data = _civ_response_data(response, radio.civ_address, 0x04)
@@ -1964,6 +1978,10 @@ def _set_frequency(
 
 
 def _radio_status(root: Path, radio: RadioConnection, language: str) -> str:
+    if icom_7100.is_trial(radio):
+        return icom_7100.read_status(sys.modules[__name__], root, radio, language)
+    if elecraft_kx3.is_trial(radio):
+        return elecraft_kx3.read_status(sys.modules[__name__], root, radio, language)
     if radio.manufacturer_key == "elecraft":
         frequency = _current_frequency(root, radio)
         mode = _current_mode(radio)
@@ -2093,6 +2111,13 @@ def _dispatch(
     root: Path, radio: RadioConnection, language: str, command: str,
     argument: str | None, original_frequency: str | None = None,
 ) -> str | None:
+    if elecraft_kx3.is_trial(radio) or icom_7100.is_trial(radio):
+        if command == 'w':
+            return _radio_status(root, radio, language)
+        if command == 'v':
+            trial = icom_7100 if icom_7100.is_trial(radio) else elecraft_kx3
+            return trial.verify(sys.modules[__name__], root, radio, language)
+        return _read_label(root, language, 'l620', 'Read Only')
     if command == "t":
         from modules import tuner_control
         return tuner_control.tune(sys.modules[__name__], root, radio, language)
@@ -2296,7 +2321,11 @@ def _main(argv: list[str] | None = None) -> int:
                     else:
                         chat_int.show_response(_read_label(root, language, 'l109', 'Reconnecting'))
                     continue
-                if key == "w":
+                if elecraft_kx3.is_trial(radio) or icom_7100.is_trial(radio):
+                    trial = icom_7100 if icom_7100.is_trial(radio) else elecraft_kx3
+                    response = trial.control(sys.modules[__name__], root, radio, language,
+                                                    key, read_radio_key, watch, decoders)
+                elif key == "w":
                     has_details = split_control.has_report(root, radio)
                     if radio.protocol == 'CAT' and radio.model_id == '019':
                         has_details = _cat_exchange(radio, 'DC;').strip() == 'DC00;'
@@ -2590,7 +2619,8 @@ def _main(argv: list[str] | None = None) -> int:
             restore_error = swr_control.recover(radio)
             if restore_error:
                 chat_int.show_response(_read_label(root, language, restore_error, 'Restore failed'))
-            if (confirmed_quit and not watch.lost and not restore_error
+            if (confirmed_quit and not elecraft_kx3.is_trial(radio) and not icom_7100.is_trial(radio)
+                    and not watch.lost and not restore_error
                     and radio_power.setting(_read_settings(root / 'yac.ini')) == 'stop'):
                 try:
                     radio_power.power_off(radio)

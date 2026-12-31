@@ -1,3 +1,4 @@
+from pathlib import Path
 from queue import Queue
 from threading import Event
 from types import SimpleNamespace
@@ -8,6 +9,54 @@ from modules import freedv_tx
 
 
 class FreeDVTransmitTests(unittest.TestCase):
+    def test_operator_voice_only_on_sixty_metres(self):
+        root = Path(__file__).resolve().parents[1]
+        for hz in (5_363_000, 5_368_500, 5_403_500):
+            self.assertTrue(freedv_tx.voice_frequency_allowed(root, 1, hz))
+            self.assertFalse(freedv_tx.region_plan.contains(root, 1, hz))
+        for hz in (0, 5_249_999, 5_447_001, 5_450_000, 6_000_000, 14_349_999):
+            self.assertFalse(freedv_tx.voice_frequency_allowed(root, 1, hz))
+        self.assertTrue(freedv_tx.voice_frequency_allowed(root, 1, 14_236_000))
+
+    def test_power_uses_native_or_scaled_value_without_writing(self):
+        rig = Mock(power={'encoding':'bcd', 'watts_at_full_scale':100})
+        rig.read.return_value = '0255'
+        self.assertEqual(freedv_tx.power_setting(rig), 100)
+        rig.power = {'encoding':'bcd', 'watts_at_full_scale':200}
+        self.assertGreater(freedv_tx.power_setting(rig), 100)
+        rig.power = {}
+        rig.read.return_value = '150'
+        self.assertEqual(freedv_tx.power_setting(rig), 150)
+        rig.write.assert_not_called()
+        rig.tx.assert_not_called()
+
+    def test_voice_sixty_keeps_usb_split_and_verified_dial_guards(self):
+        from unittest.mock import patch
+        root = Path(__file__).resolve().parents[1]
+        app = Mock()
+        app._current_mode_code.return_value = '2'
+        radio = Mock()
+        rig = Mock(family='yaesu')
+        rig.tx_state.return_value = False
+        with patch.object(freedv_tx.split_control, 'Radio') as split, \
+             patch.object(freedv_tx.region_plan, 'transmit_frequency', return_value=5_403_500) as dial:
+            split.return_value.prepare.return_value.on = False
+            def check():
+                return freedv_tx.check_radio(app, root, radio, rig, {'region':'1'})
+            self.assertEqual(check(), ('2', 5_403_500))
+            split.return_value.prepare.return_value.on = True
+            self.assertRaises(ValueError, check)
+            split.return_value.prepare.return_value.on = False
+            dial.return_value = None
+            self.assertRaises(ValueError, check)
+            dial.return_value = 5_363_000
+            app._current_mode_code.return_value = '1'
+            self.assertRaises(ValueError, check)
+            app._current_mode_code.return_value = '2'
+            rig.tx_state.return_value = True
+            self.assertRaises(ValueError, check)
+            rig.tx.assert_not_called()
+
     def test_icom_usb_uses_ci_v_data_flag(self):
         app = Mock()
         rig = Mock(family='icom')

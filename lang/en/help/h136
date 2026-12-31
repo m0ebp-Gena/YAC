@@ -1,0 +1,10 @@
+IC-7100 read-only test
+
+D V V reads the build details.
+Q then Y quits. H repeats this help.
+S J C copies the session log.
+V reads split, attenuator, preamp, noise blanker and noise reduction.
+W reads the selected frequency, mode and signal.
+***
+End of help
+***

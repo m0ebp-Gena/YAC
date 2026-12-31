@@ -2,10 +2,19 @@ Hilfe zur SWR-Messung
 
 Eine geeignete Antenne anschließen und prüfen, ob die Frequenz frei ist.
 
-g) Kurz senden, um das SWR zu messen. YAC stellt die Einstellungen wieder her, meldet das Ergebnis und kehrt zur Hauptebene zurück.
+g) Kurze SWR-Messung am Sender, einschließlich eines aktiven Tuners.
+
+t) Falls angeboten, auf Kurzwelle bis zu 30 Sekunden Träger für einen externen Tuner senden. Vorher Leistung mit S P prüfen. X oder B beendet vorzeitig. Die letzten Messwerte zählen.
+
+Wenn T angeboten wird, behalten G und T die gewählte Leistung bei und lassen den Tuner unverändert. YAC wählt die Trägerbetriebsart und stellt nach bestätigtem Empfang die Einstellungen wieder her. Bei geringer Leistung ist der Wert vorläufig. Schwankende Werte sind instabil. Ohne brauchbaren Wert ist das SWR nicht verfügbar.
+
+Nach dem Ergebnis misst G erneut. B führt zur Hauptebene zurück.
+
 b) Abbrechen und ohne zu senden zur Hauptebene zurückkehren.
 
 Wenn RIT oder XIT den Test blockiert, schaltet Y die Funktion aus. N oder B behält die Einstellung. Starte den Test erneut.
+
+G und T erlauben auf 60 m einen manuell gestarteten Träger. Örtliche Grenzen beachten. Bei einer Bandsperre fordert YAC kein TX an. Eine Ablehnung kommt vom Funkgerät. Bei unbestätigtem TX fehlt die Bestätigung. Bei unbestätigtem RX sofort das Funkgerät prüfen.
 
 ***
 Ende der Hilfe

@@ -203,6 +203,42 @@ class AudioSetupTests(unittest.TestCase):
         self.assertEqual(save.call_args.kwargs['freedv_mic_gain_db'], '4')
         show.assert_any_call('Mic OK')
 
+    def test_pi_listen_recovers_empty_first_scan_and_waits_before_validation(self):
+        events = []
+        speech = Mock()
+        speech.wait_until_spoken.side_effect = lambda timeout: events.append('quiet')
+        sd = Mock()
+        sd.query_devices.return_value = []
+        sd._terminate.side_effect = lambda: events.append('stop')
+        sd._initialize.side_effect = lambda: events.append('start')
+        sd.check_output_settings.side_effect = lambda **kw: events.append('check')
+        devices = {}
+
+        def scan(api):
+            events.append('scan')
+            if api._initialize.called:
+                return {'usb': ('USB speaker', 0, 48000)}
+            return {}
+
+        with patch('sys.platform', 'linux'), patch('sys.stdout', SimpleNamespace(speech=speech)), \
+                patch.dict('sys.modules', {'sounddevice': sd}), \
+                patch.object(audio_setup, 'listen_outputs', side_effect=scan), \
+                patch.object(yac, '_read_settings', return_value={}), patch('modules.chat_int.show_response'):
+            audio_setup.select_listen_output(yac, ROOT, 'en', iter(('up', '\r')).__next__, devices)
+            devices['listen'].validate()
+        self.assertEqual(events, ['quiet', 'scan', 'stop', 'start', 'scan', 'quiet', 'scan', 'check'])
+
+    def test_pi_listen_does_not_reset_portaudio_with_an_input_present(self):
+        sd = Mock()
+        sd.query_devices.return_value = [device('Microphone')]
+        with patch('sys.platform', 'linux'), patch('sys.stdout', SimpleNamespace(speech=Mock())), \
+                patch.dict('sys.modules', {'sounddevice': sd}), \
+                patch.object(audio_setup, 'listen_outputs', return_value={}), \
+                patch('modules.chat_int.show_response'):
+            audio_setup.select_listen_output(yac, ROOT, 'en', iter(('b',)).__next__, {})
+        sd._terminate.assert_not_called()
+        sd._initialize.assert_not_called()
+
     def test_user_listen_output_saves_separately_from_radio_playback(self):
         sd = Mock()
         sd.query_hostapis.return_value = [{'name': 'ALSA'}]

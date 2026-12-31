@@ -47,23 +47,42 @@ class Encoder:
         self.dll.yac_rade_tx_close(self.handle)
 
 
+def make_encoder(root, version, settings):
+    if isinstance(version, str):
+        from modules.horizon import Codec
+        codec = Codec(root, version)
+        try:
+            codec.identify(settings)
+        except Exception:
+            codec.close()
+            raise
+        return codec
+    return Encoder(engine_path(root), version)
+
+
+def radio_playback(sd, settings):
+    playback = settings['ft_audio_output']
+    drive = int(settings['ft_test_drive'])
+    if playback != settings.get('ft_test_drive_device') or not 1 <= drive <= 100:
+        raise ValueError('Save radio playback and drive before transmitting')
+    devices = sd.query_devices()
+    output_index = audio_setup.radio_output_index(sd, devices, playback)
+    output_rate = round(devices[output_index]['default_samplerate'])
+    channels = min(2, int(devices[output_index]['max_output_channels']))
+    if channels < 1 or output_rate <= 0:
+        raise ValueError('Invalid radio playback device')
+    return output_index, output_rate, channels, drive / 100
+
+
 class Streaming:
     def __init__(self, root, settings, version):
         import sounddevice as sd
 
-        playback = settings['ft_audio_output']
-        drive = int(settings['ft_test_drive'])
-        if playback != settings.get('ft_test_drive_device') or not 1 <= drive <= 100:
-            raise ValueError('Save radio playback and drive before transmitting')
+        output_index, output_rate, self.channels, self.drive = radio_playback(sd, settings)
         _, mic_index, mic_rate = audio_setup.user_microphones(sd, settings)[settings['freedv_mic_identity']]
-        devices = sd.query_devices()
-        output_index = audio_setup.radio_output_index(sd, devices, playback)
-        output_rate = round(devices[output_index]['default_samplerate'])
-        self.channels = min(2, int(devices[output_index]['max_output_channels']))
         self.down = Resampler(mic_rate, SPEECH_RATE)
         self.up = Resampler(MODEM_RATE, output_rate)
         self.mic_gain = 10 ** (saved_gain(settings) / 20)
-        self.drive = drive / 100
         self.queue = Queue(maxsize=20)
         self.playback = Queue(maxsize=24)
         self.playing = bytearray()
@@ -77,7 +96,7 @@ class Streaming:
         self.error = None
         self.input = self.output = self.encoder = self.worker = None
         try:
-            self.encoder = Encoder(engine_path(root), version)
+            self.encoder = make_encoder(root, version, settings)
             self.output = sd.RawOutputStream(device=output_index, channels=self.channels,
                                              samplerate=output_rate, dtype='float32',
                                              blocksize=output_rate // 50, callback=self.render,
@@ -191,6 +210,132 @@ class Streaming:
             self.encoder.close()
 
 
+class Prepared:
+    """Encode a bounded recording completely before allowing PTT."""
+
+    def __init__(self, root, settings, version, pcm):
+        import sounddevice as sd
+
+        index, rate, channels, gain = radio_playback(sd, settings)
+        if not 0 < len(pcm) <= 60 * SPEECH_RATE:
+            raise ValueError('Invalid FreeDV recording or radio output')
+        encoder = make_encoder(root, version, settings)
+        waveform = array('f')
+        try:
+            for offset in range(0, len(pcm), FRAME):
+                block = pcm[offset:offset + FRAME]
+                block.extend([0] * (FRAME - len(block)))
+                waveform.extend(encoder.encode(block))
+            waveform.extend(encoder.finish())
+        finally:
+            encoder.close()
+        if not waveform or len(waveform) > 65 * MODEM_RATE:
+            raise ValueError('Invalid FreeDV over length')
+        audio = Resampler(MODEM_RATE, rate).convert(waveform)
+        self.data = memoryview(array('f', (v * gain for v in audio for _ in range(channels)))).cast('B')
+        self.offset = 0
+        self.duration = len(audio) / rate
+        self.error = None
+        self.done = Event()
+        self.stop = sd.CallbackStop
+        self.abort = sd.CallbackAbort
+        self.output = sd.RawOutputStream(device=index, channels=channels, samplerate=rate,
+                                         dtype='float32', blocksize=rate // 50,
+                                         callback=self.render, finished_callback=self.done.set)
+
+    def render(self, buffer, frames, timing, status):
+        if status.output_underflow:
+            self.error = 'FreeDV recording underrun'
+            buffer[:] = bytes(len(buffer))
+            raise self.abort
+        chunk = self.data[self.offset:self.offset + len(buffer)]
+        self.offset += len(chunk)
+        buffer[:len(chunk)] = chunk
+        if self.offset == len(self.data):
+            buffer[len(chunk):] = bytes(len(buffer) - len(chunk))
+            raise self.stop
+
+    def start(self):
+        self.output.start()
+
+    def close(self):
+        try:
+            self.output.abort()
+        finally:
+            self.output.close()
+
+
+class _Drained(Exception):
+    """End the keyboard wait after the last sample has reached the device."""
+
+
+def cancel_pending(read_key):
+    """Consume commands queued during preparation before keying the rig."""
+    def idle():
+        raise _Drained
+
+    try:
+        read_key(idle)
+    except _Drained:
+        return False
+    return True
+
+
+def play_once(rig, stream, read_key, on_air):
+    watch = rig.radio._yac_connection_watch
+    deadline = time.monotonic() + stream.duration + 3
+    next_status = time.monotonic() + 1
+
+    def check():
+        nonlocal next_status
+        if stream.error or watch.lost:
+            raise RuntimeError(stream.error or 'FreeDV connection lost')
+        if stream.done.is_set():
+            if stream.offset != len(stream.data):
+                raise RuntimeError('Incomplete FreeDV over')
+            raise _Drained
+        now = time.monotonic()
+        if now >= deadline:
+            raise TimeoutError('FreeDV playback timed out')
+        if now >= next_status:
+            next_status = now + 1
+            if rig.tx_state() is not True:
+                raise RuntimeError('FreeDV transmit state lost')
+
+    try:
+        rig.tx(True)
+        stream.start()
+        on_air()
+        while True:
+            check()
+            if read_key(check).casefold() in {'x', 'b', ' ', ''}:
+                break
+    except _Drained:
+        pass
+    finally:
+        rig.tx(False)
+
+
+USB_WIDTH_HZ = 3_000
+
+
+def voice_frequency_allowed(root, region, hz):
+    # Only operator-started digital speech and one-shot voice recordings.
+    # Timed modes still use the regional plan without this exception.
+    if region_plan.on_60m(hz):
+        return hz + USB_WIDTH_HZ <= region_plan.BAND_60M[1]
+    return all(region_plan.contains(root, region, hz + offset) for offset in (0, USB_WIDTH_HZ))
+
+
+def power_setting(rig):
+    from modules import power_control
+    value = int(rig.read('power'))
+    watts = power_control.native_to_watts(rig.power, value)
+    if not 0 <= watts <= 10000:
+        raise ValueError('Invalid power reading')
+    return watts
+
+
 def check_radio(yac, root, radio, rig, settings):
     if rig.family == 'icom':
         # CI-V mode 01 alone cannot distinguish USB from USB-D.
@@ -205,8 +350,7 @@ def check_radio(yac, root, radio, rig, settings):
         raise ValueError('Turn split off before FreeDV transmit')
     hz = region_plan.transmit_frequency(yac, root, radio)
     region = region_plan.selected(settings)
-    if hz is None or not all(region_plan.contains(root, region, hz + offset)
-                             for offset in (0, 3000)):
+    if hz is None or not voice_frequency_allowed(root, region, hz):
         raise ValueError('FreeDV transmit frequency unavailable')
     return mode, hz
 

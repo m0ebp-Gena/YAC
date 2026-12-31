@@ -295,6 +295,15 @@ def user_microphone_command(yac, root, language, read_key, pending, recording, k
     return microphone.recording
 
 
+def wait_for_audio_prompt():
+    """On the Pi, aplay holds the USB speaker until speech finishes."""
+    speech = getattr(sys.stdout, 'speech', None)
+    if not sys.platform.startswith('linux') or speech is None:
+        return False
+    speech.wait_until_spoken(timeout=10)
+    return True
+
+
 def select_user_device(yac, root, language, read_key, pending, role, key_name,
                        enumerate_devices, direction, help_topic, *, microphone=None, keep_on_back=False):
     clear_values = {key_name: ''}
@@ -302,8 +311,15 @@ def select_user_device(yac, root, language, read_key, pending, role, key_name,
         from modules.user_microphone import GAIN_KEY
         clear_values[GAIN_KEY] = ''
     try:
+        spoken = wait_for_audio_prompt()
         import sounddevice as sd
         devices = enumerate_devices(sd)
+        if spoken and role == 'listen' and not devices and not sd.query_devices():
+            # PortAudio caches an empty first scan even after aplay exits.
+            # Only refresh if there are no device indices in use.
+            sd._terminate()
+            sd._initialize()
+            devices = enumerate_devices(sd)
     except Exception:
         LOG.exception('User audio device enumeration failed: %s', role)
         devices = {}
@@ -355,6 +371,7 @@ def select_user_device(yac, root, language, read_key, pending, role, key_name,
                 identity = identities[position]
 
                 def validate():
+                    wait_for_audio_prompt()
                     device = enumerate_devices(sd).get(identity)
                     if device is None:
                         raise ValueError(f'User audio device missing or ambiguous: {role}')

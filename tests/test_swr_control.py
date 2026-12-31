@@ -3,7 +3,7 @@ import io
 import unittest
 from contextlib import redirect_stdout
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import yac
 from modules import swr_control as swr, swr_radio, region_plan
@@ -285,12 +285,12 @@ class SWRTests(unittest.TestCase):
             self.assertFalse(transmitting)
             reject_tx = True
             with self.assertLogs('yac', level='ERROR'):
-                self.assertEqual(measure(), 'SWR unavailable')
+                self.assertEqual(measure(), 'Radio refused TX.')
             self.assertEqual(state, original)
             self.assertIsNone(radio._swr_pending)
             control = 'DC10;'
             writes.clear()
-            self.assertEqual(measure(), 'Invalid')
+            self.assertEqual(measure(), 'Check VFO, split and offsets.')
             self.assertEqual(writes, [])
 
     def test_near_unity_uses_label_and_good_match_hint(self):
@@ -340,7 +340,7 @@ class SWRTests(unittest.TestCase):
             rig = CarrierCat('0840')
             rig.state.update({'MD0': '4', 'OS0': shift})
             before = dict(rig.state)
-            self.assertEqual(self.measure_cat(rig), 'Invalid')
+            self.assertEqual(self.measure_cat(rig), 'Check VFO, split and offsets.')
             self.assertFalse(rig.tx_seen)
             self.assertEqual(rig.state, before)
 
@@ -454,6 +454,163 @@ class SWRTests(unittest.TestCase):
             self.assertIn((0x14, b'\x0a' + power), rig.sent)
             self.assertNotIn((0x1c, b'\x01\x02'), rig.sent)
 
+    def ic7110(self):
+        rig = CarrierCiv('IC-7110')
+        rig.state[(0x25, 0)] = yac._civ_frequency_bytes(7100000)
+        rig.state[(0x14, 0x0a)] = bytes.fromhex('0013')
+        rig.state[(0x15, 0x11)] = bytes.fromhex('0017')
+        return rig
+
+    def run_7110(self, rig, timer, **options):
+        before = dict(rig.state)
+        with patch.object(yac, '_civ_exchange', side_effect=rig.exchange) as queries, \
+             patch.object(yac, '_civ_send', side_effect=rig.send), \
+             patch.object(yac, '_icom_active_vfo', return_value=0), \
+             patch.object(swr.chat_int, 'show_response') as show:
+            result = swr.measure(yac, ROOT, rig.radio, 'en', clock=timer.time, sleep=timer.sleep, **options)
+        self.assertEqual(rig.state, before)
+        power_writes = [data for cmd, data in rig.sent if cmd == 0x14]
+        self.assertIn(power_writes, ([], [bytes([10]) + before[(0x14, 0x0a)]]))
+        self.assertFalse(any(c.args[1:] == (0x1c, 1) for c in queries.call_args_list))
+        self.assertIsNone(getattr(rig.radio, '_swr_pending', None))
+        return result, show
+
+    def test_7110_sixty_metre_spot_and_manual_tune(self):
+        for hz in (5_363_000, 5_367_500, 5_403_500):
+            for tune in (False, True):
+                with self.subTest(hz=hz, tune=tune):
+                    rig = self.ic7110()
+                    rig.state[(0x25, 0)] = yac._civ_frequency_bytes(hz)
+                    timer = Clock()
+                    result, show = self.run_7110(rig, timer, tune=tune, read_key=lambda poll: 'x')
+                    self.assertEqual(rig.tx_history, [bytes([1]), bytes([0])])
+                    self.assertTrue(result.startswith('SWR'), result)
+                    self.assertIn('100 W', str(show.call_args_list))
+                    self.assertLessEqual(timer.now, 2.5)
+                    self.assertFalse(region_plan.contains(ROOT, 1, hz))
+
+    def test_7110_blocks_outside_plan_without_sending_tx(self):
+        for tune, purpose in [(True, 'tune'), (False, 'SWR')]:
+            for hz in (5_250_000, 5_449_000, 6_000_000):
+                with self.subTest(tune=tune, hz=hz):
+                    rig = self.ic7110()
+                    rig.state[(0x25, 0)] = yac._civ_frequency_bytes(hz)
+                    result, _ = self.run_7110(rig, Clock(), tune=tune, read_key=lambda poll: 'x')
+                    self.assertEqual(result, f'YAC blocks {purpose} here: band limit.')
+                    self.assertEqual(rig.tx_history, [])
+
+    def test_7110_sixty_metre_deadline_and_power_are_preserved(self):
+        rig = self.ic7110()
+        rig.state[(0x25, 0)] = yac._civ_frequency_bytes(5_363_000)
+        timer = Clock()
+
+        def wait_for_cutoff(poll):
+            while timer.now < 31:
+                timer.sleep(.1)
+                poll()
+            self.fail('Carrier outlasted timeout')
+
+        result, _ = self.run_7110(rig, timer, tune=True, read_key=wait_for_cutoff)
+        self.assertAlmostEqual(timer.now, 30, delta=.11)
+        self.assertEqual(rig.tx_history, [bytes([1]), bytes([0])])
+        self.assertTrue(result.startswith('SWR'), result)
+
+    def test_7110_distinguishes_nak_from_no_ack_and_requests_receive(self):
+        for refused, expected in [(False, 'TX unconfirmed.'), (True, 'Radio refused TX.')]:
+            rig = self.ic7110()
+            send = rig.send
+
+            def reply(radio, command, payload):
+                result = send(radio, command, payload)
+                if command == 0x1c and payload == bytes([0, 1]):
+                    return bytes((254, 254, 224, radio.civ_address, 250, 253)) if refused else b''
+                return result
+            with patch.object(rig, 'send', side_effect=reply), self.assertLogs('yac', level='ERROR'):
+                result, _ = self.run_7110(rig, Clock())
+            self.assertEqual(result, expected)
+            self.assertEqual(rig.tx_history, [bytes([1]), bytes([0])])
+
+    def test_7110_spot_retains_selected_power_without_tuner_status(self):
+        rig = self.ic7110()
+        timer = Clock()
+        result, _ = self.run_7110(rig, timer)
+        self.assertTrue(result.startswith('SWR about 1.5'), result)
+        self.assertIn('provisional', result)
+        self.assertEqual(rig.tx_history, [b'\x01', b'\x00'])
+        self.assertIn((0x26, bytes.fromhex('00 04 00 02')), rig.sent)
+        self.assertIn((0x26, bytes.fromhex('00 01 01 03')), rig.sent)
+        self.assertLessEqual(timer.now, 2.5)
+
+    def test_7110_tuning_uses_final_match_and_returns_to_receive(self):
+        rig = self.ic7110()
+        timer = Clock()
+        def keys(poll):
+            while True:
+                timer.sleep(.1)
+                if timer.now < 26:
+                    rig.state[(0x15, 0x12)] = bytes.fromhex('0120')
+                else:
+                    rig.state[(0x15, 0x12)] = bytes.fromhex('0048')
+                poll()
+        result, show = self.run_7110(rig, timer, tune=True, read_key=keys)
+        self.assertTrue(result.startswith('SWR about 1.5'), result)
+        self.assertAlmostEqual(timer.now, 30, delta=.11)
+        self.assertEqual(rig.tx_history, [b'\x01', b'\x00'])
+        self.assertEqual(show.call_args_list[-1].args, ('Receive',))
+
+    def test_7110_tuning_x_and_back_unkey_without_waiting(self):
+        for key in ('x', 'b'):
+            rig = self.ic7110()
+            timer = Clock()
+            self.run_7110(rig, timer, tune=True, read_key=lambda poll: key)
+            self.assertEqual(timer.now, 0)
+            self.assertEqual(rig.tx_history, [b'\x01', b'\x00'])
+
+    def test_7110_rejects_tune_outside_hf_or_with_changed_power(self):
+        for hz, power in [(50150000, 13), (7100000, 51)]:
+            rig = self.ic7110()
+            rig.state[(0x25, 0)] = yac._civ_frequency_bytes(hz)
+            self.run_7110(rig, Clock(), tune=True, read_key=lambda poll: 'x', expected_power=power)
+            self.assertFalse(rig.sent)
+
+    def test_7110_menu_selects_tune_only_after_explicit_request(self):
+        rig = self.ic7110()
+        with patch.object(yac, '_civ_exchange', side_effect=rig.exchange), \
+             patch.object(yac, '_civ_send', side_effect=rig.send), \
+             patch.object(swr, 'measure', return_value='ok') as measure, \
+             patch.object(swr.chat_int, 'show_response') as show:
+            swr.control(yac, ROOT, rig.radio, 'en', iter('b').__next__)
+            measure.assert_not_called()
+            self.assertIn(call('Power 5 W'), show.call_args_list)
+            show.reset_mock()
+            swr.control(yac, ROOT, rig.radio, 'en', iter('tgb').__next__)
+            self.assertEqual([item.kwargs['tune'] for item in measure.call_args_list], [True, False])
+            self.assertEqual([item.kwargs['expected_power'] for item in measure.call_args_list], [13, 13])
+            self.assertEqual(show.call_args_list.count(call('G SWR T Tune B')), 3)
+        self.assertFalse(rig.sent)
+
+    def test_7110_unstable_and_interrupted_tuning(self):
+        for action in ('unstable', 'lost', 'timeout', 'power'):
+            rig = self.ic7110()
+            timer = Clock()
+            def keys(poll):
+                for v in ('0048', '0120', '0048'):
+                    timer.sleep(.6)
+                    rig.state[(0x15, 0x12)] = bytes.fromhex(v)
+                    if action == 'timeout':
+                        raise TimeoutError('CAT timeout')
+                    if action == 'lost':
+                        raise KeyboardInterrupt
+                    if action == 'power':
+                        rig.state[(0x14, 0x0a)] = bytes.fromhex('0020')
+                    poll()
+                return 'x'
+            with patch.object(swr.LOG, 'exception'):
+                result, _ = self.run_7110(rig, timer, tune=True, read_key=keys)
+            self.assertEqual(rig.tx_history, [b'\x01', b'\x00'])
+            self.assertEqual(result, {'unstable':'SWR unstable','lost':'Aborted',
+                                      'timeout':'SWR unavailable','power':'Test stopped. Radio settings changed.'}[action])
+
     def test_705_battery_does_not_silently_substitute_lower_power(self):
         rig = CarrierCiv('IC-705')
         rig.state[(0x1a, 0x0b)] = b'\x01'
@@ -472,7 +629,7 @@ class SWRTests(unittest.TestCase):
             rig = CarrierCat()
             rig.state['FA'] = f'{hz:09d}'
             before = dict(rig.state)
-            self.assertEqual(self.measure_cat(rig), 'Invalid')
+            self.assertEqual(self.measure_cat(rig), 'YAC blocks SWR here: band limit.')
             self.assertEqual(rig.state, before)
             self.assertNotIn('TX1;', rig.commands)
             self.assertFalse(any(c.startswith('MD') and len(c) > 4 for c in rig.commands))
@@ -631,11 +788,11 @@ class SWRTests(unittest.TestCase):
         self.assertIn('Invalid\nInvalid\nTop Level', out.getvalue())
         measure.assert_not_called()
 
-    def test_measurement_finishes_and_next_key_is_top_level_settings(self):
+    def test_measurement_stays_in_get_swr_until_back(self):
         from modules import lang_sel
         from modules.dummy_radio import create_dummy_radio
         radio = create_dummy_radio()
-        keys = iter(['g', 'g', 's', 'b', 'q', 'y'])
+        keys = iter(['g', 'g', 'b', 's', 'b', 'q', 'y'])
         with patch.object(yac, 'connect_radio', return_value=radio), \
              patch.object(yac, '_read_settings', return_value={'call': 'Test', 'lang': 'en'}), \
              patch.object(lang_sel, 'read_key', side_effect=lambda: next(keys)), \
@@ -643,7 +800,7 @@ class SWRTests(unittest.TestCase):
              redirect_stdout(io.StringIO()) as out:
             self.assertEqual(yac.main([]), 0)
         measure.assert_called_once()
-        self.assertIn('SWR about 1.1', out.getvalue())
+        self.assertIn('SWR about 1.1\nG or B', out.getvalue())
         self.assertIn('Top Level', out.getvalue())
         self.assertIn('Settings', out.getvalue())
 

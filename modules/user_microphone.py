@@ -65,7 +65,7 @@ class MicrophoneCheck:
                 else:
                     chat_int.show_invalid(self.root, self.language)
 
-    def capture(self, identity, seconds):
+    def capture(self, identity, seconds, *, stop_key=None):
         _, index, rate = self.inputs(self.sd)[identity]
         samples = array('f')
         size = rate * seconds * samples.itemsize
@@ -80,14 +80,19 @@ class MicrophoneCheck:
             if len(data) == size:
                 raise self.sd.CallbackStop
 
-        self.say('l562')
+        if stop_key is None:
+            self.say('l562')
         with self.sd.RawInputStream(device=index, samplerate=rate, channels=1, dtype='float32',
                                     callback=capture, finished_callback=finished.set) as stream:
-            if not finished.wait(seconds + 3):
+            if stop_key is not None:
+                if not wait_audio(finished, seconds + 3, stop_key, recording=True):
+                    stream.abort()
+                    return None
+            elif not finished.wait(seconds + 3):
                 stream.abort()
                 raise TimeoutError('Microphone recording did not finish')
         samples.frombytes(data)
-        if overflow or len(samples) != rate * seconds:
+        if overflow or not samples or (stop_key is None and len(samples) != rate * seconds):
             raise ValueError('Incomplete microphone recording')
         if not all(map(math.isfinite, samples)):
             raise ValueError('Invalid microphone samples')
@@ -123,7 +128,7 @@ class MicrophoneCheck:
         recorded_device, rate, samples, recorded_gain = self.recording
         self.play_samples(rate, samples, self.gains.get(recorded_device, recorded_gain))
 
-    def play_samples(self, source_rate, samples, gain_db=0):
+    def play_samples(self, source_rate, samples, gain_db=0, *, stop_key=None):
         output = (self.pending['listen'].values if 'listen' in self.pending else
                   self.settings).get('freedv_listen_identity')
         from modules.freedv_audio import Resampler
@@ -150,9 +155,40 @@ class MicrophoneCheck:
 
             with self.sd.RawOutputStream(device=index, samplerate=rate, channels=1, dtype='float32',
                                          callback=render, finished_callback=finished.set) as stream:
-                if not finished.wait(len(adjusted) / (rate * 4) + 3):
+                if stop_key is not None:
+                    if not wait_audio(finished, len(adjusted) / (rate * 4) + 3, stop_key):
+                        stream.abort()
+                    return True
+                elif not finished.wait(len(adjusted) / (rate * 4) + 3):
                     stream.abort()
                     raise TimeoutError('Microphone playback did not finish')
         except (OSError, ValueError, self.sd.PortAudioError):
             LOG.debug('Microphone playback failed', exc_info=True)
             self.say('l291')
+
+
+class _AudioFinished(Exception):
+    """Wake the terminal reader when PortAudio finishes without a key."""
+
+
+def wait_audio(finished, timeout, read_key, *, recording=False):
+    from time import monotonic
+    deadline = monotonic() + timeout
+
+    def poll():
+        if finished.is_set():
+            raise _AudioFinished
+        if monotonic() >= deadline:
+            raise TimeoutError('Audio device did not finish')
+
+    try:
+        while not finished.is_set():
+            poll()
+            key = read_key(poll).casefold()
+            if recording and key == ' ':
+                return True
+            if key in {' ', 'b', 'x', ''}:
+                return False
+    except _AudioFinished:
+        pass
+    return True

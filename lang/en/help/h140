@@ -1,0 +1,15 @@
+Horizon voice recordings help
+Use the selected engine. Slots are shared with FreeDV.
+B returns to Horizon.
+D asks Delete Y/N? Y deletes the recording and returns to Horizon. N or B keeps it and stays in the slot.
+H repeats this help.
+P previews the saved recording.
+R opens recording. Space starts the user microphone. Space again stops it. At 60 seconds recording stops automatically. B cancels the take.
+Y saves after playback and returns to Horizon. N or B keeps the previous recording and stays in the slot.
+T transmits the saved message once on the current frequency. X or B stops transmission. Listening resumes after the over.
+On 60 m check local limits and occupied bandwidth. UK Full limits are 100 W peak envelope power and 200 W EIRP. S P reads the radio setting. YAC does not change it.
+Choose Microphone and Listen Output in D A U. Before transmitting, set radio playback, drive and routing. For manual routing select computer audio in USB mode.
+
+***
+End of help
+***

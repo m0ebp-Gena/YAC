@@ -173,7 +173,8 @@ class FTReplyTests(unittest.TestCase):
             ['CQ EA3ABC JN01', None], [1, 2], target_call='EA3ABC', expected_call='EA3ABC',
         )
         self.assertIn('Waiting for CQ from EA3ABC.', reports)
-        self.assertNotIn('Replying to GM0ABC.', reports)
+        self.assertIn('Calling EA3ABC.', reports)
+        self.assertNotIn('Calling GM0ABC.', reports)
         self.assertIn('<CALL:6>EA3ABC', log)
 
     def test_stops_when_target_answers_someone_else(self):
@@ -209,22 +210,24 @@ class FTReplyTests(unittest.TestCase):
 
     def test_call_cq_stops_after_two_unanswered_transmissions(self):
         requests, reports, log = self.run_attempt(
-            [{}] * 7, [None] * 7, [14, 28, 46, 60, 74, 88, 107],
-            calling_cq=True, transmitting=[True, False, False, False, True, False, False],
-            expected_retry=60,
+            [{}] * 6, [None] * 6, [1, 15, 30, 33, 45, 64],
+            calling_cq=True, transmitting=[True, False, True, True, False, False],
+            cq_limit=None,
         )
-        self.assertEqual(requests.count('CALL_CQ'), 2)
+        self.assertEqual(requests.count('CALL_CQ'), 1)
+        self.assertEqual(requests.count('END_CQ'), 1)
         self.assertEqual(reports[-1], 'No reply to CQ.')
         self.assertIsNone(log)
 
-    def test_first_cq_queues_next_slot_while_retry_keeps_parity(self):
+    def test_nexus_repeats_without_second_request(self):
         requests, _, _ = self.run_attempt(
-            [{}] * 7, [None] * 7, [14, 28, 46, 60, 74, 88, 107],
-            calling_cq=True, transmitting=[True, False, False, False, True, False, False],
+            [{}] * 6, [None] * 6, [1, 15, 30, 33, 45, 64],
+            calling_cq=True, transmitting=[True, False, True, True, False, False],
             next_slot_cq=True,
         )
         self.assertEqual([r for r in requests if r.startswith('CALL_CQ')],
-                         ['CALL_CQ_NEXT', 'CALL_CQ'])
+                         ['CALL_CQ_NEXT'])
+        self.assertNotIn('END_CQ', requests)
 
     def test_first_cq_can_queue_while_current_slot_matches_original_parity(self):
         requests, _, _ = self.run_attempt(
@@ -242,6 +245,61 @@ class FTReplyTests(unittest.TestCase):
         self.assertEqual(requests.count('CALL_CQ'), 1)
         self.assertIn('Reply from GM0ABC.', reports)
         self.assertIn('<GRIDSQUARE:4>IO87', log)
+
+    def test_snapshot_count_recovers_missed_cq_during_slow_poll(self):
+        requests, reports, _ = self.run_attempt(
+            [{'cqRunning': True, 'txCount': 1}, {'cqRunning': True, 'txCount': 2}, {}],
+            [None] * 3, [15, 45, 64], calling_cq=True, next_slot_cq=True,
+        )
+        self.assertEqual(requests.count('CALL_CQ_NEXT'), 1)
+        self.assertEqual(reports[-1], 'No reply to CQ.')
+
+    def test_reply_after_automatic_second_cq(self):
+        requests, reports, log = self.run_attempt(
+            [{}, {}, {}, {}, {'dxcall': 'GM0ABC', 'state': 'Done', 'rxReport': -7}],
+            [None, None, None, 'M0EBP GM0ABC IO87', None], [1, 15, 30, 45, 60],
+            calling_cq=True, transmitting=[True, False, True, False, False],
+            next_slot_cq=True, expect_reply=True,
+        )
+        self.assertEqual(requests.count('CALL_CQ_NEXT'), 1)
+        self.assertNotIn('CALL_CQ', requests)
+        self.assertIn('Reply from GM0ABC.', reports)
+        self.assertIn('<GRIDSQUARE:4>IO87', log)
+
+    def test_cq_retry_waits_for_final_73_or_operator_stop(self):
+        # Replay the repeated R-report after our RR73. Nexus alone schedules
+        # the retry. A repeated report is not proof that the contact is done.
+        waiting = dict(dxcall='GM0ABC', state='Confirming', rxReport=-16, txCount=1)
+        repeat = dict(waiting, txNow='GM0ABC M0EBP RR73')
+        sent = dict(waiting, txCount=2, txNow=None)
+        for stop in (True, False):
+            with self.subTest(stop=stop):
+                states = [{}, {}, waiting, repeat, sent]
+                if not stop:
+                    states.append(dict(sent, state='Done'))
+                requests, _, log = self.run_attempt(
+                    states, [None, 'M0EBP GM0ABC IO87', 'M0EBP GM0ABC R-16',
+                             'M0EBP GM0ABC R-16', None, 'M0EBP GM0ABC 73'],
+                    [1, 15, 45, 58, 60, 90][:len(states)],
+                    calling_cq=True, transmitting=[True, False, False, False, True, False][:len(states)],
+                    next_slot_cq=True, expect_reply=True, stop='during' if stop else False,
+                )
+                self.assertEqual(requests.count('CALL_CQ_NEXT'), 1)
+                self.assertNotIn('SET_TX_ENABLED 1', requests)
+                if stop:
+                    self.assertIsNone(log)
+                else:
+                    self.assertEqual(log.count('<EOR>'), 1)
+                    self.assertIn('<RST_RCVD:3>-16', log)
+
+    def test_stop_during_either_cq(self):
+        for states in ([True], [True, False, True]):
+            requests, reports, _ = self.run_attempt(
+                [{}] * len(states), [None] * len(states), [1, 15, 30][:len(states)],
+                calling_cq=True, transmitting=states, next_slot_cq=True, stop='during',
+            )
+            self.assertEqual(requests.count('CALL_CQ_NEXT'), 1)
+            self.assertEqual(reports[-1], 'Reply stopped.')
 
     def test_call_cq_can_be_stopped_before_transmission(self):
         requests, reports, log = self.run_attempt([], [], [1], calling_cq=True, stop=True)
@@ -335,7 +393,7 @@ class FTReplyTests(unittest.TestCase):
         self.assertIsNone(manager.ft_clock_sample)
 
     def run_attempt(self, states, messages, elapsed_times, *, calling_cq=False,
-                    transmitting=None, expect_reply=False, stop=False, expected_retry=None,
+                    transmitting=None, expect_reply=False, stop=False, cq_limit=2,
                     model_id='0761', worked_filter='off', worked_band=None, expected_call='GM0ABC',
                     clock_offset=10, clock_sample=None, native_civ=False,
                     receiver=0, ic7110_tx=True, expect_block=False,
@@ -380,7 +438,7 @@ class FTReplyTests(unittest.TestCase):
                 radio['clockOwnerNote'] = 'no time server reachable and this clock has never been checked'
             tx_states = [False] * len(states) if transmitting is None else transmitting
             status = iter([{'radio': radio, 'yacNextCqSlot': next_slot_cq}, *(
-                {'radio': dict(radio, transmitting=tx), 'qso': state, 'yacNextCqSlot': next_slot_cq}
+                {'radio': dict(radio, transmitting=tx), 'qso': state, 'yacNextCqSlot': next_slot_cq, 'yacCqLimit': cq_limit}
                 for state, tx in zip(states, tx_states)
             )])
             decodes = iter(['CQ GM0ABC IO87', *messages])
@@ -389,8 +447,6 @@ class FTReplyTests(unittest.TestCase):
 
             def command(_engine, request):
                 requests.append(request)
-                if expected_retry is not None and request == 'CALL_CQ' and requests.count(request) == 2:
-                    self.assertEqual(elapsed[0], expected_retry)
                 if request == 'SNAPSHOT':
                     return json.dumps(next(status)).encode()
                 if request == 'CALL_CQ_NEXT':
@@ -415,7 +471,7 @@ class FTReplyTests(unittest.TestCase):
             elapsed = [0]
 
             def read_key(tick):
-                if stop:
+                if stop is True or (stop == 'during' and elapsed[0] == elapsed_times[-1]):
                     return 'x'
                 elapsed[0] = next(times)
                 tick()

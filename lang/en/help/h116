@@ -1,15 +1,17 @@
 Free D V help
-FreeDV uses USB for both RADE versions.
+Listening starts here in USB at the current frequency. Publish follows your saved choice.
 B stops listening and returns to Top Level.
 D switches between RADE V1 and V2. Active listening restarts in the selected version.
-G opens Free D V Bands. Digits tune directly to the same bands as in FT8, where there is a preset.
+G opens Free D V Bands. Inside Bands, use the FT8 band digits where available.
+1 to 9 and 0 open voice recordings. R records, P previews and T sends a saved recording once.
 J opens Reporter.
 P opens Publish to choose what you share with FreeDV Reporter.
-S starts or stops live listening. If audio needs setup, select and save the device. B cancels setup.
+S stops or restarts listening. Save any missing audio device to retry. B cancels setup and leaves listening off.
 
 T opens TX Preview.
 
 K starts a live over. X ends it and returns to listening.
+On 60 m check local limits and occupied bandwidth. UK Full limits are 100 W peak envelope power and 200 W EIRP. S P reads the radio setting. YAC does not change it.
 For manual routing, select computer audio on the radio in USB mode. Confirm with Y before the first over. N cancels.
 W reads the radio's current tuning.
 

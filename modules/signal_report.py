@@ -33,6 +33,8 @@ YAESU_FTX1_CALIBRATION: tuple[tuple[int, float], ...] = (
 CALIBRATIONS: dict[str, Sequence[tuple[int, float]]] = {
     "0761": YAESU_FTDX10_CALIBRATION,
     "0840": YAESU_FTX1_CALIBRATION,
+    # IC-7100 Advanced Instructions p. 20-4, S0/S9/S9+60.
+    "ic-7100": ((0, -54), (120, 0), (241, 60)),
     "ic-705": ICOM_IC705_CALIBRATION,
     # IC-7110 CI-V guide, p. 6. Interpolate only between Icom's stated points.
     "ic-7110": ((0, -54), (120, 0), (241, 60)),

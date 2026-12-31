@@ -16,6 +16,17 @@ Quit YAC. In this extracted folder, as your normal Pi login user, run:
 
   sh install.sh
 
+For an existing Pi installation that only needs the missing audio
+packages, quit YAC and run this from the extracted folder instead:
+
+  sh pi/install-user-audio.sh
+
+Use your normal login, with the Pi online. This installs PortAudio and
+Python sounddevice without changing your YAC settings or speech output.
+Restart YAC. Press D A U L for Listen Output. Use Up Arrow to find
+your speaker, press Enter, then B twice. Listen for Audio Saved.
+This works before downloading any decoder packages.
+
 This uses the normal source installer, with all four languages and its usual
 shortcut offers. It also installs the Pi launcher, speech/audio/Wi-Fi helpers,
 their sudo permissions and the speech-preference restore service. No Nano or

@@ -1,15 +1,17 @@
 Pomoc Free D V
-FreeDV używa USB dla obu wersji RADE.
+Odsłuch rozpoczyna się w USB na bieżącej częstotliwości. Publikowanie zależy od zapisanego wyboru.
 B zatrzymuje odsłuch i wraca do menu głównego.
 D przełącza między RADE V1 i V2. Aktywny odsłuch wznawia się w wybranej wersji.
-G otwiera listę pasm. Cyfry wybierają te same pasma co w FT8, gdy jest dostępna częstotliwość.
+G otwiera listę pasm. Na liście cyfry wybierają pasma jak w FT8, jeśli są dostępne.
+Cyfry od 1 do 9 i 0 otwierają pamięci głosowe. R nagrywa, P odtwarza, T nadaje nagranie raz.
 J otwiera Reporter.
 P otwiera Publikuj. Wybierz, co udostępniasz w FreeDV Reporter.
-S uruchamia lub zatrzymuje odsłuch. W razie potrzeby wybierz i zapisz urządzenie audio. B anuluje konfigurację.
+S zatrzymuje lub wznawia odsłuch. Zapisz brakujące urządzenie audio, aby ponowić próbę. B anuluje konfigurację i wyłącza odsłuch.
 
 T otwiera podgląd TX.
 
 K rozpoczyna nadawanie. X kończy je i wznawia nasłuch.
+Na 60 m sprawdź lokalne limity i zajmowane pasmo. W Wielkiej Brytanii licencja Full pozwala na 100 W mocy szczytowej i 200 W EIRP. S P odczytuje ustawienie mocy. YAC go nie zmienia.
 Przy ręcznym wyborze ustaw w radiu dźwięk z komputera w trybie USB. Przed pierwszym nadawaniem potwierdź klawiszem Y. N anuluje.
 W odczytuje aktualne ustawienie strojenia radia.
 

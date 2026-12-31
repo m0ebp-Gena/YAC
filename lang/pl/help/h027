@@ -1,20 +1,22 @@
 Pomoc: Aktualizacje YAC
 
 Aktualizacja YAC
-Wymagane jest połączenie z internetem. YAC sprawdza najnowszą wersję na GitHub. Jeśli jest dostępna nowsza wersja, możesz przeczytać jej opis i zdecydować, czy ją pobrać i zainstalować. Jeśli masz już najnowszą wersję, YAC ogłasza Brak zmian i wraca do menu głównego.
+Wymagane jest połączenie z internetem. YAC sprawdza nowe wersje i dodatkowe pakiety na GitHub. Przed instalacją możesz przeczytać opis zmian.
 
 Brak internetu: nie można połączyć się z GitHub; powrót do menu głównego.
 Brak zmian: brak nowszego wydania; powrót do menu głównego.
 Nowa wersja: pyta Opis Y/N?. Po przeczytaniu lub pominięciu opisu pyta Update Y/N?.
 Szukam: sprawdzanie aktualizacji.
 
-Gdy dostępne są dodatkowe pakiety, 1 wybiera Nexus do FT8, FT4 i WSPR, 2 wybiera FreeDV, a 3 wybiera oba. N pomija dodatkowe pakiety. Przed użyciem trybów skonfiguruj dźwięk przez D A.
+Gdy dostępne są dodatkowe pakiety, 1 wybiera Nexus do FT8, FT4 i WSPR, 2 wybiera FreeDV i Horizon, a 3 wybiera oba. N pomija dodatkowe pakiety. Przed użyciem trybów skonfiguruj dźwięk przez D A.
+
+Na Pi po komunikacie Brak zmian może paść pytanie o obsługę dźwięku. YAC sprawdza oprogramowanie do odsłuchu i FreeDV bez pobierania Nexus ani FreeDV.
 
 h: czytaj tę pomoc ponownie.
-n: pomiń opis przy Opis Y/N?; odmów instalacji i wróć do menu głównego przy Update Y/N?.
+n: pomiń opis, odrzuć aktualizację YAC lub pomiń obsługę dźwięku.
 b: anuluj sprawdzanie lub pytanie i wróć do poziomu głównego. W opisie wydania b wraca do pytania o aktualizację.
 r: czytaj opis wydania ponownie. Przy długim opisie Spacja przechodzi dalej, b wychodzi. Potem pojawia się Update Y/N?.
-y: czytaj opis przy Opis Y/N?. Przy Update Y/N? pobierz, sprawdź i zainstaluj, potem uruchom YAC ponownie.
+y: czytaj opis przy Opis Y/N?. Przy Update Y/N? pobierz, sprawdź i zainstaluj, potem uruchom YAC ponownie. Zainstaluj proponowaną obsługę dźwięku na Pi. Może to potrwać kilka minut. Jeśli brakuje PortAudio, wpisz bieżące hasło Pi i naciśnij Enter. Hasło jest ukryte. Pusty Enter anuluje naprawę. YAC sprawdza także sounddevice. W razie potrzeby powtórz S U.
 
 Radio pozostaje połączone do rozpoczęcia instalacji. Zapisane ustawienia są zachowane. Instalacja plików lokalnych jest niedostępna. Na Pi nie aktualizuje oddzielnych programów pomocniczych ani rozruchu.
 

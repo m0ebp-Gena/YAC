@@ -235,8 +235,8 @@ class NexusReceive:
         self.error = None
 
     def start(self):
-        if self.mode == 'MSK144' and self.radio_args is not None:
-            raise ValueError('MSK144 receive does not use CAT')
+        if self.mode in ('JS8', 'MSK144') and self.radio_args is not None:
+            raise ValueError(f'{self.mode} receive does not use CAT')
         if (not all((self.input_device, self.output_device, self.callsign, self.grid)) or
                 (not self.radio_args and self.input_device.casefold() == self.output_device.casefold())):
             raise ValueError('Configure radio input, non-radio output, callsign and grid')
@@ -279,7 +279,7 @@ class NexusReceive:
                 self.output_thread = threading.Thread(
                     target=log_process_output, args=(self.process.stdout, token), daemon=True)
                 self.output_thread.start()
-            deadline = time.monotonic() + 3
+            deadline = time.monotonic() + (10 if self.mode == "JS8" else 3)
             while self.process.poll() is None and time.monotonic() < deadline:
                 try:
                     snapshot = json.loads(control(control_port, 'SNAPSHOT'))
@@ -288,8 +288,10 @@ class NexusReceive:
                     continue
                 if snapshot.get('sessionToken') != token:
                     raise RuntimeError('Unexpected Nexus engine on the control port')
-                reply = control(control_port, f'SET_TIER {self.mode}')
-                if reply.split()[:2] != [b'OK', self.mode.encode('ascii')]:
+                if self.mode == 'JS8':
+                    from modules.js8_receive import enter
+                    enter(lambda line: control(control_port, line))
+                elif control(control_port, f'SET_TIER {self.mode}').split()[:2] != [b'OK', self.mode.encode('ascii')]:
                     raise RuntimeError('Nexus engine could not select the decode mode')
                 self.control_port = control_port
                 self.session_token = token

@@ -2,10 +2,19 @@ Ayuda de medición de ROE
 
 Conecta una antena adecuada y comprueba que la frecuencia esté libre.
 
-g) Transmitir brevemente para medir la ROE. YAC restaura los ajustes, anuncia el resultado y vuelve al nivel principal.
+g) Medición breve de la ROE que ve el transmisor, incluido el acoplador activo.
+
+t) Si está disponible en HF, emite una portadora de hasta 30 segundos para el acoplador externo. Comprueba la potencia con S P antes de empezar. X o B detienen la emisión. Se usan las últimas lecturas.
+
+Cuando se ofrece T, G y T mantienen la potencia elegida y dejan el acoplador como está. YAC selecciona el modo de portadora y restaura los ajustes al confirmar la recepción. Con poca potencia la lectura es provisional. Si las lecturas varían, la ROE es inestable. Sin datos fiables se indica que no está disponible.
+
+Tras el resultado, G repite la medición. B vuelve al nivel principal.
+
 b) Cancelar y volver al nivel principal sin transmitir.
 
 Si RIT o XIT bloquea la prueba, Y lo desactiva. N o B conserva el ajuste. Inicia de nuevo la prueba.
+
+G y T permiten una portadora manual en 60 m. Respete los límites locales. Si YAC bloquea la banda, no pide TX. Un rechazo indica una respuesta negativa del equipo. TX sin confirmar indica que no se pudo verificar la transmisión. Si no se confirma RX, compruebe el equipo de inmediato.
 
 ***
 Fin de la ayuda

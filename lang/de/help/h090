@@ -1,10 +1,15 @@
-Hilfe zur Passwortänderung
+Hilfe zum Ändern der Einstellungen
 
-Y ändert das Passwort. Geben Sie das aktuelle und zweimal das neue ein.
-Leeres Feld und Enter brechen ab. Die Passwörter bleiben verborgen.
-s schaltet den SSH-Passwortzugang um. Geben Sie Ihr aktuelles Passwort ein.
-Ändern Sie das Startpasswort vor dem Aktivieren von SSH.
-N bricht ab. Danach folgt die Hauptebene.
+1) Systempasswort. Aktuelles Passwort eingeben, dann das neue zweimal.
+2) SSH-Anmeldung. Status der Anmeldung mit Passwort abfragen.
+b) Eine Ebene zurück.
+c) Bei SSH-Anmeldung den Status ändern. Aktuelles Passwort eingeben.
+h) Diese Hilfe aufrufen.
+
+Vor dem Aktivieren der SSH-Anmeldung mit Passwort das Startpasswort ändern.
+SSH-Schlüssel funktionieren weiterhin. Ältere Images bieten eventuell nur 1 an.
+Passwörter bleiben verborgen. Ein leeres Feld und Enter brechen ab.
+Nach einer Änderung geht es zurück zur Hauptebene.
 
 ***
 Ende der Hilfe

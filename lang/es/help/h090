@@ -1,10 +1,15 @@
-Ayuda para cambiar la contraseña
+Ayuda para cambiar ajustes
 
-Y cambia la contraseña. Escriba la actual y dos veces la nueva.
-Pulse Intro con un campo vacío para cancelar. Las contraseñas se ocultan.
-s cambia el acceso SSH por contraseña. Escriba la contraseña actual.
-Cambie la contraseña inicial antes de activar SSH.
-N cancela. Al terminar, vuelve al nivel principal.
+1) Contraseña del sistema. Escriba la actual y dos veces la nueva.
+2) Acceso SSH. Indica si el acceso por contraseña está activo.
+b) Volver al nivel anterior.
+c) En Acceso SSH, cambiar el estado. Escriba su contraseña actual.
+h) Leer esta ayuda.
+
+Cambie la contraseña inicial antes de activar el acceso SSH por contraseña.
+Las claves SSH siguen funcionando. Las imágenes antiguas pueden ofrecer solo 1.
+Las contraseñas se ocultan. Pulse Intro con el campo vacío para cancelar.
+Al terminar, vuelve al nivel principal.
 
 ***
 Fin de la ayuda

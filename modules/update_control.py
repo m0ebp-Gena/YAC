@@ -8,7 +8,7 @@ import logging
 import threading
 import zipfile
 
-from modules import chat_int, freedv_update, ft_engine_update, help_int, hints
+from modules import chat_int, freedv_update, ft_engine_update, help_int, hints, pi_audio_update
 
 REQUEST = 75
 LOG = logging.getLogger('yac.update')
@@ -151,6 +151,8 @@ def confirm(root, language, read_key):
         return False
     if release is None:
         say('l358')
+        if not pi_audio_update.offer(root, language, read_key):
+            chat_int.show_done(root, language)
         return False
     import update_yac
     newer = update_yac.release_is_newer(root, release)
@@ -175,6 +177,9 @@ def confirm(root, language, read_key):
             engine = None
         if packages not in ('2', '3'):
             freedv = None
+    if (not newer or choice == 'y') and not pi_audio_update.offer(root, language, read_key):
+        chat_int.show_done(root, language)
+        return False
     if choice == 'y':
         _pending = (root.resolve(), release, language, engine, bool(refresh), freedv)
         return True

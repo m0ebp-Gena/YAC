@@ -37,9 +37,11 @@ class KX2Tests(unittest.TestCase):
             self.values['FA'] = '00010106000'
         return ''
 
-    def test_shared_id_requires_kx2_option_reply(self):
+    def test_shared_id_requires_exact_product_reply(self):
         for options, expected in [
-            (b'OM A---------01;', 'kx2'), (b'OM A-F-------02;', '017'),
+            (b'OM A---------01;', 'kx2'), (b'OM A-F-------02;', 'kx3'),
+            (b'OM ----------02;', 'kx3'), (b'OM A-F-------03;', '017'),
+            (b'OM A-F------02;', '017'), (b'OM A-F-------02;?;', '017'),
             (b'OM ----------;', '017'), (b'?;', '017'), (b'', '017'),
         ]:
             with self.subTest(options=options), patch.object(

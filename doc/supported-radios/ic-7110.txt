@@ -25,10 +25,26 @@ TUNER AND SWR
 
 V omits tuner status if the radio rejects the query with no external tuner.
 
-G uses Icom's spot procedure on Main. On HF and 50 MHz, switch any
-external tuner off first. Icom specifies forward power of at least
-30 W on HF and 50 MHz, 20 W on 70 MHz and 144 MHz, and 15 W on
-430 MHz. YAC identifies a reading taken below Icom's minimum.
+G G measures the match seen by the transmitter on Main. G T supplies
+up to 30 seconds of carrier on HF for an RF-sensing tuner. X or B stops
+the carrier early. Use a clear frequency, bypass any amplifier and
+choose suitable low power with S P before tuning. No control lead is
+needed for an RF-sensing tuner. A silent tuner does not prove a match.
+
+After a reading, stay in Get SWR. G repeats the spot measurement.
+T starts a new tuning carrier. B returns to Top Level.
+
+Both commands use the selected power. YAC temporarily selects RTTY,
+checks the frequency, mode and power before keying, then restores the
+previous mode, data setting and filter after confirming receive. The
+power setting is not a measurement of actual forward power. Neither
+command changes the tuner. To measure the antenna alone, bypass the
+tuner yourself. For a match through the tuner, leave it active.
+
+Icom's spot measurement specifies at least 30 W forward on HF and
+50 MHz, 20 W on 70 and 144 MHz and 15 W on 430 MHz. Treat a reading
+below that level as provisional. Do not increase power just to obtain
+a reading while the match is unknown.
 
 DIGITAL MODES
 

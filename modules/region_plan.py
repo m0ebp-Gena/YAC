@@ -7,6 +7,14 @@ import json
 import re
 
 
+BAND_60M = (5_250_000, 5_450_000)
+
+
+def on_60m(hz):
+    """YAC's 60 m tuning envelope, not a national licence allocation."""
+    return BAND_60M[0] <= hz < BAND_60M[1]
+
+
 def selected(settings):
     value = settings.get('region', '1')
     if value not in {'1', '2', '3'}:

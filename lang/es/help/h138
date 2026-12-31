@@ -1,0 +1,20 @@
+Ayuda de Horizon
+La escucha empieza en USB en la frecuencia actual. Publicar usa la opción guardada.
+B detiene la escucha y vuelve al nivel principal.
+D cambia el motor instalado. La escucha sigue la selección. Nora V2, Mondrian, RADE V2.
+G abre las bandas. Allí se usan las mismas cifras que en FT8 si hay una frecuencia predefinida.
+Las teclas 1 a 9 y 0 comparten grabaciones con FreeDV. Guardar y borrar afecta a ambos.
+J abre HamDV. Intro sintoniza y elige el motor.
+P abre Publicar para elegir qué compartir con FreeDV Reporter.
+S detiene o reinicia la escucha. Guarde el dispositivo de audio que falta para reintentar. B cancela y deja la escucha desactivada.
+
+T abre Vista TX.
+
+K inicia la transmisión. X la termina y vuelve a la escucha.
+En 60 m compruebe los límites locales y el ancho de banda ocupado. La licencia Full británica permite 100 W de potencia de cresta y 200 W de PIRE. S P lee la potencia. YAC no la cambia.
+Para la selección manual, elija el audio del ordenador en la radio en modo USB. Confirme con Y antes del primer cambio. N cancela.
+W lee la sintonía actual de la radio.
+
+***
+Fin de la ayuda
+***

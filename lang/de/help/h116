@@ -1,15 +1,17 @@
 Hilfe zu Free D V
-FreeDV verwendet USB für beide RADE-Versionen.
+Der Empfang startet in USB auf der aktuellen Frequenz. Veröffentlichen folgt der gespeicherten Auswahl.
 B stoppt den Empfang und kehrt zum Hauptmenü zurück.
 D schaltet zwischen RADE V1 und V2 um. Aktiver Empfang startet mit der gewählten Version neu.
-G öffnet die Bänder. Ziffern wählen wie bei FT8 das Band, wenn ein Preset verfügbar ist.
+G öffnet die Bänder. Dort gelten die Bandziffern wie bei FT8, sofern verfügbar.
+1 bis 9 und 0 öffnen Sprachspeicher. R nimmt auf, P spielt vor und T sendet die Aufnahme einmal.
 J öffnet Reporter.
 P öffnet Veröffentlichen. Wählen Sie, was Sie mit FreeDV Reporter teilen.
-S startet oder stoppt den Empfang. Wählen und speichern Sie bei Bedarf das Audiogerät. B bricht die Einrichtung ab.
+S stoppt oder startet den Empfang erneut. Fehlende Audiogeräte auswählen und speichern. B bricht ab, der Empfang bleibt aus.
 
 T öffnet die TX-Vorschau.
 
 K startet das Senden. X beendet es und schaltet auf Empfang.
+Auf 60 m örtliche Grenzen und belegte Bandbreite prüfen. In Großbritannien gelten für Full 100 W Spitzenleistung und 200 W EIRP. S P liest die eingestellte Leistung. YAC ändert sie nicht.
 Bei manueller Wahl im USB-Modus am Funkgerät den PC als Audioquelle wählen. Vor dem ersten Durchgang mit Y bestätigen. N bricht ab.
 W liest die aktuelle Abstimmung des Funkgeräts vor.
 

@@ -40,6 +40,10 @@ class FreeDVTests(unittest.TestCase):
         ]):
             self.assertEqual(freedv_reporter.snapshot(), [])
 
+    def setUp(self):
+        self.enterContext(patch.object(freedv_control.freedv_audio, 'Listening',
+                                       side_effect=lambda *args, **kwargs: Mock(active=True)))
+
     def decoder(self):
         app = Mock()
         app._frequency_ranges.return_value = [(1_800_000, 30_000_000)]
@@ -47,12 +51,45 @@ class FreeDVTests(unittest.TestCase):
         return SimpleNamespace(yac=app, root=ROOT, language='en', radio=Mock(), session=None,
                                freedv_version=1)
 
+    def test_auto_listen_stops_and_restarts_without_retuning(self):
+        decoder = self.decoder()
+        decoder.yac._read_settings.return_value = {}
+        initial, resumed = Mock(active=True), Mock(active=True)
+        with patch.object(freedv_control.freedv_audio, 'Listening', side_effect=[initial, resumed]), \
+             patch.object(freedv_reporter, 'Publisher') as publish, \
+             patch('modules.chat_int.show_response') as show:
+            freedv_control.control(decoder, iter('ssb').__next__)
+        initial.close.assert_called_once()
+        resumed.close.assert_called_once()
+        publish.assert_not_called()
+        decoder.yac._tune_dx_spot.assert_not_called()
+        self.assertEqual([c.args[0] for c in show.call_args_list],
+                         ['Free D V', 'RADE V1', 'Free D V On', 'Free D V Off', 'Free D V On', 'Top Level'])
+
+    def test_voice_power_reminder_only_once_per_band_visit(self):
+        decoder = self.decoder()
+        decoder.yac._read_settings.return_value = {}
+        decoder.yac._tune_dx_spot.return_value = 'USB'
+        decoder.yac._current_frequency.side_effect = ['5.4035', '5.4035', '5.363', '5.363',
+                                                      '7.177', '7.177', '5.4035', '5.4035']
+        rig = Mock(power={})
+        rig.read.side_effect = ['150', '100']
+        with patch('modules.swr_radio.Radio', return_value=rig), \
+             patch.object(freedv_control, 'transmit_supported', return_value=True), \
+             patch('modules.chat_int.show_response') as display:
+            freedv_control.control(decoder, iter('g343bb').__next__)
+        lines = [entry.args[0] for entry in display.call_args_list]
+        self.assertEqual(sum('PEP' in line for line in lines), 2)
+        self.assertEqual(sum('150 W' in line for line in lines), 1)
+        rig.tx.assert_not_called()
+        rig.write.assert_not_called()
+
     def test_version_switch_restarts_live_decode_without_retuning(self):
         decoder = self.decoder()
         v1, v2 = Mock(active=True), Mock(active=True)
         with patch.object(freedv_control.freedv_audio, 'Listening', side_effect=[v1, v2]) as start, \
              patch('modules.chat_int.show_response') as show:
-            freedv_control.control(decoder, iter(('s', 'd', 'b')).__next__)
+            freedv_control.control(decoder, iter(('d', 'b')).__next__)
         self.assertEqual([entry.args[-1] for entry in start.call_args_list], [1, 2])
         self.assertEqual(decoder.freedv_version, 2)
         v1.close.assert_called_once_with()
@@ -81,7 +118,7 @@ class FreeDVTests(unittest.TestCase):
         with patch.object(freedv_reporter, 'snapshot', return_value=rows), \
              patch.object(freedv_control.freedv_audio, 'Listening', return_value=live) as listen, \
              patch('modules.chat_int.show_response') as show:
-            freedv_control.control(decoder, iter(('s', 'w', 'j', '.', 'w', '\r', 'b', 'b')).__next__)
+            freedv_control.control(decoder, iter(('w', 'j', '.', 'w', '\r', 'b', 'b')).__next__)
         status_read = call(ROOT, decoder.radio, 'en', 'w', None)
         self.assertEqual(decoder.yac._dispatch.call_args_list, [status_read, status_read])
         self.assertEqual(show.call_args_list.count(call('7.177 USB')), 2)
@@ -95,7 +132,7 @@ class FreeDVTests(unittest.TestCase):
         decoder.yac._available_modes.return_value = [('2', 'USB')]
         with patch.object(freedv_control.freedv_audio, 'Listening', return_value=Mock(active=True)) as listen, \
              patch('modules.chat_int.show_response'):
-            freedv_control.control(decoder, iter(('4', 's', 'b')).__next__)
+            freedv_control.control(decoder, iter(('g', '4', 'b', 'b')).__next__)
         decoder.yac._tune_dx_spot.assert_called_once_with(ROOT, decoder.radio, 'en', '7.177', 'USB')
         decoder.yac._set_mode.assert_called_once_with(decoder.radio, '2')
         listen.assert_called_once()
@@ -108,12 +145,12 @@ class FreeDVTests(unittest.TestCase):
              patch.object(freedv_control.audio_setup, 'configure_freedv_device', return_value=True) as setup, \
              self.assertLogs(freedv_control.LOG, level='DEBUG') as diagnostics, \
              patch('modules.chat_int.show_response') as show:
-            freedv_control.control(decoder, iter(('s', 'b')).__next__)
-        self.assertEqual(show.call_args_list[0], call('Free D V'))
+            freedv_control.control(decoder, iter(('b',)).__next__)
+        self.assertEqual(show.call_args_list[:2], [call('Free D V'), call('RADE V1')])
         self.assertEqual(show.call_args_list[-2:], [call('Free D V On'), call('Top Level')])
         self.assertEqual([entry.args[-1] for entry in setup.call_args_list], ['recording', 'listen'])
         self.assertEqual([record.getMessage() for record in diagnostics.records], [
-            '* FreeDV: S', 'FreeDV needs recording audio setup',
+            'FreeDV needs recording audio setup',
             'FreeDV needs listen audio setup', '* FreeDV: B',
         ])
         self.assertTrue(all(record.exc_info is None for record in diagnostics.records))
@@ -124,10 +161,55 @@ class FreeDVTests(unittest.TestCase):
         with patch.object(freedv_control.freedv_audio, 'Listening', side_effect=DeviceError('listen')) as start, \
              patch.object(freedv_control.audio_setup, 'configure_freedv_device', return_value=False), \
              patch('modules.chat_int.show_response') as show:
-            freedv_control.control(self.decoder(), iter(('s', 'b')).__next__)
+            freedv_control.control(self.decoder(), iter(('b',)).__next__)
         self.assertNotIn(call('Free D V On'), show.call_args_list)
         self.assertEqual(show.call_args_list[-2:], [call('Free D V'), call('Top Level')])
         start.assert_called_once()
+
+
+    def test_slots_do_not_retune_or_transmit_during_preparation_cancel(self):
+        decoder = self.decoder()
+        decoder.radio = SimpleNamespace(model_id='0840', protocol='CAT', civ_address=None, is_dummy=False)
+        decoder.yac._read_settings.return_value = {'ft_audio_output': 'Radio'}
+        rig = Mock()
+        rig.tx_state.return_value = False
+        keys = iter('1tyxbb')
+        with patch('modules.swr_radio.Radio', return_value=rig), \
+             patch('modules.freedv_tx.check_radio', return_value=('2', 14236000)), \
+             patch('modules.freedv_macros.load', return_value=[250]*160), \
+             patch('modules.freedv_tx.Prepared') as prepared, \
+             patch('modules.freedv_tx.Streaming') as live, \
+             patch('modules.chat_int.show_response'):
+            freedv_control.control(decoder, lambda idle=None: next(keys))
+        decoder.yac._tune_dx_spot.assert_not_called()
+        prepared.return_value.close.assert_called_once()
+        live.assert_not_called()
+        rig.tx.assert_not_called()
+
+    def test_slot_send_once_rechecks_radio_and_resumes(self):
+        decoder = self.decoder()
+        decoder.radio = SimpleNamespace(model_id='0840', protocol='CAT', civ_address=None, is_dummy=False)
+        decoder.yac._read_settings.return_value = {'ft_audio_output': 'Radio'}
+        rig = Mock()
+        rig.tx_state.return_value = False
+        keys = iter('0tybb')
+        def next_key(idle=None):
+            if idle:
+                idle()
+            return next(keys)
+        with patch('modules.swr_radio.Radio', return_value=rig), \
+             patch('modules.freedv_tx.check_radio', return_value=('2', 14236000)) as check, \
+             patch('modules.freedv_macros.load', return_value=[250]*160), \
+             patch('modules.freedv_tx.Prepared') as prepared, \
+             patch('modules.freedv_tx.play_once') as play, \
+             patch.object(freedv_control.freedv_audio, 'Listening', return_value=Mock(active=True)) as listen, \
+             patch('modules.chat_int.show_response') as show:
+            freedv_control.control(decoder, next_key)
+        self.assertEqual(check.call_count, 2)
+        play.assert_called_once()
+        prepared.return_value.close.assert_called_once()
+        self.assertEqual(listen.call_count, 2)
+        self.assertIn(call('Receive'), show.call_args_list)
 
     def test_manual_radio_input_confirmed_before_free_dv_ptt(self):
         for model, protocol, address in [('0840', 'CAT', None), ('0800', 'CAT', None),
@@ -179,7 +261,7 @@ class FreeDVTests(unittest.TestCase):
             freedv_control.control(decoder, iter(('k', 'b')).__next__)
         self.assertIn(call('Receive'), show.call_args_list)
         stream.return_value.close.assert_called_once_with()
-        listen.assert_called_once()
+        self.assertEqual(listen.call_count, 2)
 
     def test_report_options_defaults_to_off_and_saves_only_on_enter(self):
         decoder = self.decoder()

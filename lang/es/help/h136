@@ -1,0 +1,10 @@
+Prueba de solo lectura IC-7100
+
+D V V lee los detalles de la versión.
+Q y después Y sale de YAC. H repite la ayuda.
+S J C copia el registro de la sesión.
+V lee dúplex, atenuador, preamplificador, supresor y reducción de ruido.
+W lee la frecuencia seleccionada, el modo y la señal.
+***
+Fin de la ayuda
+***

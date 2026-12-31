@@ -121,7 +121,12 @@ class Publisher:
         self.worker.start()
 
     def set_state(self, hz, sideband, version, transmitting=False):
-        self.state = (hz, sideband, f'RADEV{version}', transmitting)
+        if isinstance(version, str):
+            from modules.horizon import MODE_NAMES
+            mode = MODE_NAMES[version]
+        else:
+            mode = f'RADEV{version}'
+        self.state = (hz, sideband, mode, transmitting)
 
     def received(self, call, snr):
         state = self.state
@@ -281,11 +286,18 @@ def rade_version(mode):
 
 
 def control(root, language, read_key, tune, dial=None, *, live_frequency=None, selection=None,
-            country_region=None, select_version=None, where_am_i=None, save_filters=None):
+            country_region=None, select_version=None, where_am_i=None, save_filters=None, horizon_engines=None):
+    from modules import horizon
+
+    if horizon_engines is not None:
+        reporter_token = 'l639'
+    else:
+        reporter_token = 'l546' if live_frequency else 'l535'
+
     def say(token, **values):
         chat_int.show_response(hints.get_hint(root, language, token, **values))
 
-    reporter_label = chat_int.label(root, language, 'l546' if live_frequency else 'l535')
+    reporter_label = chat_int.label(root, language, reporter_token)
     chat_int.show_response(reporter_label)
     index = 0
     stations = []
@@ -345,7 +357,7 @@ def control(root, language, read_key, tune, dial=None, *, live_frequency=None, s
             except (TypeError, ValueError, OverflowError):
                 current_band = None
         try:
-            rows = snapshot()
+            rows = horizon.snapshot(horizon_engines) if horizon_engines is not None else snapshot()
         except (OSError, ValueError, KeyError, TypeError):
             rows = stations = []
             index = 0
@@ -410,7 +422,7 @@ def control(root, language, read_key, tune, dial=None, *, live_frequency=None, s
             return
         if key == 'h':
             if live_frequency:
-                help_int.show_paged(root, language, help_int.get_help(root, language, 'h117'), read_key)
+                help_int.show_paged(root, language, help_int.get_help(root, language, 'h139' if horizon_engines is not None else 'h117'), read_key)
             else:
                 chat_int.show_response(help_int.get_help(root, language, 'h115'))
         elif key == 'w' and where_am_i is not None:
@@ -431,7 +443,8 @@ def control(root, language, read_key, tune, dial=None, *, live_frequency=None, s
             announce()
         elif stations and key in {'\r', '\n'}:
             station = stations[index]
-            version = rade_version(station.get('mode'))
+            version = (horizon.MODES.get(station.get('mode')) if horizon_engines is not None
+                       else rade_version(station.get('mode')))
             sideband = 'USB'
             target = f"{station['freq'] / 1_000_000:.6f}"
             chat_int.show_response(tune(target, sideband))

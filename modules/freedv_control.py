@@ -18,7 +18,7 @@ ENTER = {'\r', '\n'}
 REPORTING = {'off': 'l571', 'station': 'l572', 'station_rx': 'l573'}
 
 
-def report_options(yac, root, language, read_key):
+def report_options(yac, root, language, read_key, *, title='l542'):
     path = root / 'yac.ini'
     current = yac._read_settings(path).get('freedv_reporting', 'off')
     choices = tuple(REPORTING)
@@ -51,7 +51,7 @@ def report_options(yac, root, language, read_key):
             label(REPORTING[choices[position]])
         else:
             chat_int.show_invalid(root, language)
-    label('l542')
+    label(title)
 
 
 def transmit_supported(radio):
@@ -60,12 +60,23 @@ def transmit_supported(radio):
     return not radio.is_dummy and getattr(radio, 'model_id', '').casefold() in MODELS
 
 
-def control(decoder, read_key):
+def control(decoder, read_key, *, horizon_engines=None):
+    from modules import horizon as digital
+
+    horizon = horizon_engines is not None
+    choices = horizon_engines if horizon else [1, 2]
+    version = decoder.horizon_version if horizon else decoder.freedv_version
+    title = 'l633' if horizon else 'l542'
+    name = 'Horizon' if horizon else 'FreeDV'
+    on, off = ('l634', 'l635') if horizon else ('l543', 'l544')
+
     yac, root, language = decoder.yac, decoder.root, decoder.language
     radio = decoder.radio
     session = None
     route = None
     confirmed_input = None
+    reminded = False
+    last_high = None
     ini = root / 'yac.ini'
     filters = freedv_reporter.Filters.from_settings(yac._read_settings(ini))
 
@@ -78,9 +89,16 @@ def control(decoder, read_key):
     report_tx = False
     next_radio_read = 0
     read_operator_key = read_key
+    if horizon:
+        LOG.debug('Horizon selected engine %s', version)
 
     def label(token):
         chat_int.show_response(chat_int.label(root, language, token))
+
+    def home():
+        label(title)
+        if horizon:
+            label(digital.LABELS[version])
 
     def help_page(token):
         help_int.show_paged(root, language, help_int.get_help(root, language, token), read_key)
@@ -90,6 +108,7 @@ def control(decoder, read_key):
 
     def where_am_i():
         chat_int.show_response(yac._dispatch(root, radio, language, 'w', None))
+        check_band()
 
     def refresh_reporter(force=False):
         nonlocal next_radio_read
@@ -102,7 +121,7 @@ def control(decoder, read_key):
         except (OSError, RuntimeError, TypeError, ValueError):
             hz, mode = 0, None
         if hz > 0 and mode == 'USB':
-            reporter.set_state(hz, mode, decoder.freedv_version, report_tx)
+            reporter.set_state(hz, mode, version, report_tx)
         else:
             reporter.state = None
 
@@ -145,13 +164,50 @@ def control(decoder, read_key):
         if target is not None:
             target.received(call, snr)
 
+    def power_advice(hz, rig=None):
+        nonlocal reminded, last_high
+        from modules import freedv_tx, swr_radio, region_plan
+        if not region_plan.on_60m(hz):
+            reminded = False
+            last_high = None
+            return
+        first = not reminded
+        if first:
+            chat_int.show_response(hints.get_hint(root, language, 'm215'))
+            reminded = True
+        if not first and rig is None:
+            return
+        try:
+            if rig is None:
+                if not transmit_supported(radio):
+                    return
+                rig = swr_radio.Radio(yac, root, radio)
+            watts = freedv_tx.power_setting(rig)
+        except (OSError, RuntimeError, TypeError, ValueError, KeyError, AttributeError):
+            LOG.debug('%s 60 m power unavailable', name, exc_info=True)
+            return
+        high = round(watts, 1) if watts > 100 else None
+        if high is not None and high != last_high:
+            chat_int.show_response(hints.get_hint(root, language, 'm216', watts=f'{high:g}'))
+        last_high = high
+
+    def check_band():
+        try:
+            dial = frequency()
+            if isinstance(dial, (int, float, str)):
+                power_advice(round(float(dial) * 1_000_000))
+        except (OSError, RuntimeError, TypeError, ValueError, OverflowError):
+            LOG.debug('%s band unavailable for reminder', name)
+
     def tune(target, sideband):
         if reporter is not None:
             reporter.state = None
         try:
-            return yac._tune_dx_spot(root, radio, language, target, sideband)
+            result = yac._tune_dx_spot(root, radio, language, target, sideband)
         finally:
             refresh_reporter(force=True)
+        check_band()
+        return result
 
     def ensure_usb():
         current = yac._current_mode(radio)
@@ -172,21 +228,27 @@ def control(decoder, read_key):
                  if any(low <= round(float(target) * 1_000_000) <= high for low, high in ranges)}
 
     def bands():
-        label('l545')
+        label('l636' if horizon else 'l545')
         current = frequency()
         if current is None:
             chat_int.show_response(yac._radio_error(root, radio, language))
-            label('l542')
+            home()
             return
         chat_int.show_response(current)
         presets = list(available.values())
         while True:
-            key = read_command(read_key, 'FreeDV bands')
+            key = read_command(read_key, name + ' bands')
             if key in ENTER | {'b', ''}:
-                label('l542')
+                home()
                 return
             if key == 'h':
-                help_page('h118')
+                help_page('h141' if horizon else 'h118')
+            elif key in '1234567890' and len(key) == 1:
+                if key in available:
+                    chat_int.show_response(tune(available[key], 'USB'))
+                    current = frequency() or current
+                else:
+                    label('l129')
             elif key in FORWARD | BACKWARD:
                 mhz = float(current)
                 low, high = next(((lo, hi) for lo, hi, _, name in yac.AMATEUR_BANDS
@@ -208,53 +270,60 @@ def control(decoder, read_key):
                 if decoder.session is not None:
                     decoder.stop()
                 if not ensure_usb():
-                    chat_int.show_response(hints.get_hint(root, language, 'm198'))
+                    chat_int.show_response(hints.get_hint(root, language, 'm212' if horizon else 'm198'))
                     return None
                 settings = yac._read_settings(root / 'yac.ini')
                 with freedv_audio.capture_startup_diagnostics():
-                    listening = freedv_audio.Listening(root, settings, decoder.freedv_version,
+                    listening = freedv_audio.Listening(root, settings, version,
                                                        on_heard=heard)
                 sync_reporting(True)
                 return listening
             except freedv_audio.DeviceError as error:
-                LOG.debug('FreeDV needs %s audio setup', error.role)
+                LOG.debug('%s needs %s audio setup', name, error.role)
                 hint = 'm162' if error.role == 'recording' else 'm163'
                 chat_int.show_response(hints.get_hint(root, language, hint))
                 if error.role in attempted:
                     return None
                 attempted.add(error.role)
                 configured = audio_setup.configure_freedv_device(yac, root, language, read_key, error.role)
-                label('l542')
+                home()
                 if not configured:
                     return None
-            except (ImportError, OSError, RuntimeError, AttributeError):
-                LOG.exception('FreeDV could not start')
-                chat_int.show_response(hints.get_hint(root, language, 'm149'))
+            except (ImportError, OSError, RuntimeError, AttributeError, ValueError):
+                LOG.exception('%s could not start with %s', name, version)
+                chat_int.show_response(hints.get_hint(root, language, 'm213' if horizon else 'm149'))
                 return None
 
-    def switch_version(version):
-        nonlocal session
-        if version == decoder.freedv_version:
+    def switch_version(target):
+        nonlocal session, version
+        if target == version:
+            if horizon:
+                label(digital.LABELS[version])
             return
         if reporter is not None:
             reporter.state = None
-        decoder.freedv_version = version
-        label('l574' if version == 1 else 'l575')
+        LOG.debug('%s engine %s', name, target)
+        version = target
+        if horizon:
+            decoder.horizon_version = target
+        else:
+            decoder.freedv_version = target
+        label(digital.LABELS[target] if horizon else ('l574' if target == 1 else 'l575'))
         if session is not None:
             session.close()
             session = start()
             if session is None:
                 sync_reporting(False)
-                label('l544')
+                label(off)
         refresh_reporter(force=True)
 
-    def select_reporter_version(version, target_hz, sideband):
-        if version == decoder.freedv_version:
+    def select_reporter_version(target, target_hz, sideband):
+        if target == version:
             return
         dial = frequency()
         if (dial is not None and round(float(dial) * 1_000_000) == target_hz
                 and yac._current_mode(radio) == sideband):
-            switch_version(version)
+            switch_version(target)
 
     def restore_route():
         nonlocal route
@@ -263,7 +332,7 @@ def control(decoder, read_key):
             if not route.original:
                 route = None
 
-    def transmit():
+    def transmit(recording=None):
         nonlocal report_tx, session, route, confirmed_input
         from modules import freedv_tx, swr_radio
 
@@ -280,43 +349,55 @@ def control(decoder, read_key):
             ft_reply.verify_civ_transmit_target(yac, radio)
             rig = swr_radio.Radio(yac, root, radio)
             if rig.tx_state() is not False or not ensure_usb():
-                chat_int.show_response(hints.get_hint(root, language, 'm198'))
+                chat_int.show_response(hints.get_hint(root, language, 'm212' if horizon else 'm198'))
                 return
             dial = freedv_tx.check_radio(yac, root, radio, rig, settings)
+            power_advice(dial[1], rig)
             automatic = audio_routing.supported(radio)
             playback = settings.get('ft_audio_output')
             if not automatic and (not playback or confirmed_input != playback):
                 chat_int.show_response(hints.get_hint(root, language, 'm200'))
-                if read_command(read_key, 'FreeDV audio source') != 'y':
-                    label('l542')
+                if read_command(read_key, name + ' audio source') != 'y':
+                    home()
                     return
                 confirmed_input = playback
             if session is not None:
                 session.close()
                 session = None
-            stream = freedv_tx.Streaming(root, settings, decoder.freedv_version)
+            if recording is None:
+                stream = freedv_tx.Streaming(root, settings, version)
+            else:
+                label('l626')
+                stream = freedv_tx.Prepared(root, settings, version, recording)
             if automatic:
                 if route is None:
                     route = audio_routing.Routing(rig, audio_routing.COMMANDS[dial[0]], root, language)
                 if not route.prepare(read_key):
                     return
+            if recording is not None and freedv_tx.cancel_pending(read_key):
+                return
             if freedv_tx.check_radio(yac, root, radio, rig, settings) != dial:
                 raise ValueError('Transmit tuning changed')
             sync_reporting(True)
             over_attempted = True
             def on_air():
                 nonlocal report_tx
-                label('l586')
+                label('l640' if horizon else 'l586')
                 report_tx = True
                 if reporter is not None and reporter.state is not None:
-                    reporter.set_state(*reporter.state[:2], decoder.freedv_version, True)
+                    reporter.set_state(*reporter.state[:2], version, True)
 
-            freedv_tx.over(rig, stream, read_key, on_air)
+            if recording is None:
+                freedv_tx.over(rig, stream, read_key, on_air)
+            else:
+                freedv_tx.play_once(rig, stream, read_key, on_air)
+            if recording is not None and rig.tx_state() is not False:
+                raise RuntimeError('FreeDV receive not confirmed')
             over_ended = True
             label('l076')
         except Exception:
-            LOG.exception('FreeDV over failed')
-            chat_int.show_response(hints.get_hint(root, language, 'm172'))
+            LOG.exception('%s over failed with %s', name, version)
+            chat_int.show_response(hints.get_hint(root, language, 'm214' if horizon else 'm172'))
             restore_route()
         finally:
             if report_tx:
@@ -335,23 +416,35 @@ def control(decoder, read_key):
                     session = start()
                     if session is None:
                         sync_reporting(False)
-                        label('l544')
+                        label(off)
                     elif not over_attempted:
-                        label('l543')
+                        label(on)
                 else:
                     sync_reporting(False)
                     chat_int.show_response(hints.get_hint(root, language, 'm042'))
 
-    label('l542')
+        return over_attempted
+
+    def start_listening():
+        nonlocal session
+        session = start()
+        if session is not None:
+            label(on)
+
+    home()
+    if not horizon:
+        label('l574' if version == 1 else 'l575')
     try:
+        start_listening()
+        check_band()
         while True:
-            key = read_command(read_key, 'FreeDV')
+            key = read_command(read_key, name)
             if session is not None and not session.active:
                 session.close()
                 session = None
                 sync_reporting(False)
-                chat_int.show_response(hints.get_hint(root, language, 'm149'))
-                label('l544')
+                chat_int.show_response(hints.get_hint(root, language, 'm213' if horizon else 'm149'))
+                label(off)
             if key in {'b', ''}:
                 if session is not None:
                     session.close()
@@ -359,45 +452,61 @@ def control(decoder, read_key):
                 chat_int.show_back(root, language)
                 return
             if key == 'h':
-                help_page('h116')
+                help_page('h138' if horizon else 'h116')
             elif key == 'w':
                 where_am_i()
             elif key == 'd':
-                switch_version(3 - decoder.freedv_version)
+                switch_version(choices[(choices.index(version) + 1) % len(choices)])
             elif key == 's':
                 if session is not None:
                     session.close()
                     session = None
                     restore_route()
                     sync_reporting(False)
-                    label('l544')
+                    label(off)
                 else:
-                    session = start()
-                    if session is not None:
-                        label('l543')
+                    start_listening()
             elif key == 'j':
                 freedv_reporter.control(root, language, read_key, tune, frequency(),
                                         live_frequency=frequency, selection=filters,
                                         country_region=country_region, select_version=select_reporter_version,
-                                        where_am_i=where_am_i, save_filters=save_filters)
-                label('l542')
+                                        where_am_i=where_am_i, save_filters=save_filters,
+                                        horizon_engines=choices if horizon else None)
+                home()
             elif key == 'p':
-                report_options(yac, root, language, read_key)
+                report_options(yac, root, language, read_key, title=title)
                 sync_reporting(session is not None)
             elif key == 't':
                 from modules import freedv_preview
-                freedv_preview.control(yac, root, language, read_key, decoder.freedv_version)
+                freedv_preview.control(yac, root, language, read_key, version, title=title)
             elif key == 'k':
                 transmit()
             elif key == 'x':
-                label('l543' if session is not None else 'l544')
+                label(on if session is not None else off)
             elif key == 'g':
                 bands()
             elif key in '1234567890' and len(key) == 1:
-                if key in available:
-                    chat_int.show_response(tune(available[key], 'USB'))
-                else:
-                    label('l129')
+                from modules import freedv_macros
+
+                def pause_audio():
+                    nonlocal session
+                    if session is None:
+                        return False
+                    session.close()
+                    session = None
+                    sync_reporting(False)
+                    return True
+
+                def resume_audio():
+                    nonlocal session
+                    session = start()
+                    sync_reporting(session is not None)
+                    if session is None:
+                        label(off)
+
+                freedv_macros.control(yac, root, language, read_key, version,
+                                      key, transmit, pause_audio, resume_audio)
+                home()
             else:
                 chat_int.show_invalid(root, language)
     finally:

@@ -111,7 +111,7 @@ class PlaybackTest(unittest.TestCase):
             nonlocal now
             now = 1
             check()
-            now = 2.5
+            now = 5.0
             check()
 
         with patch.dict('sys.modules', {'sounddevice': audio}), \
@@ -199,6 +199,66 @@ class PlaybackTest(unittest.TestCase):
                 self.assertEqual(app._write_yac_value.call_count, int(answer == 'y'))
                 tx.assert_not_called()
 
+    def test_usb_prompt_never_transmits_and_keeps_drive_setup(self):
+        for answer in ('y', 'n', 'b'):
+            app = Mock()
+            app._current_frequency.return_value = '10.125'
+            app._mode_name.return_value = 'LSB'
+            app._read_settings.return_value = {'ft_test_drive_device': 'Radio', 'ft_test_drive': '9'}
+            radio = SimpleNamespace(is_dummy=False, manufacturer_key='icom',
+                                    _yac_connection_watch=SimpleNamespace(lost=False))
+            rig = Mock(family='icom')
+            rig.tx_state.return_value = False
+            rig.context.return_value = 10125000
+            rig.read.return_value = bytes((0, 0, 2))
+            keys = iter(['t', answer, 'v', 'b'])
+            with self.subTest(answer=answer), patch.dict('sys.modules', {'sounddevice': MagicMock()}), \
+                 patch.object(ft_playback_test.swr_radio, 'Radio', return_value=rig), \
+                 patch.object(ft_playback_test.split_control, 'Radio') as split, \
+                 patch.object(ft_playback_test.region_plan, 'transmit_frequency', return_value=10125000), \
+                 patch.object(ft_playback_test.chat_int, 'show_response') as response:
+                split.return_value.prepare.return_value.on = False
+                ft_playback_test.run(app, ROOT, radio, 'en', 'Radio', keys.__next__, Mock())
+                rig.tx.assert_not_called()
+                if answer == 'y':
+                    rig.write.assert_called_once_with('mode', bytes((1, 0, 2)))
+                else:
+                    rig.write.assert_not_called()
+                self.assertEqual([c.args[0] for c in response.call_args_list][-4:],
+                                 ['USB mode Y/N?', 'USB', 'Press T to test.', 'Drive 9%.']
+                                 if answer == 'y' else
+                                 ['Radio in LSB', 'USB mode Y/N?', 'Press T to test.', 'Drive 9%.'])
+
+    def test_usb_prompt_refuses_changed_frequency_or_transmit(self):
+        for tx, hz in [(True, 10125000), (False, 10126000)]:
+            app = Mock()
+            app._mode_name.return_value = 'LSB'
+            rig = Mock(family='icom')
+            rig.tx_state.return_value = tx
+            rig.context.return_value = hz
+            with patch.object(ft_playback_test.chat_int, 'show_response'):
+                ft_playback_test.offer_usb(app, ROOT, Mock(), 'en', rig, bytes((0, 0, 2)),
+                                          10125000, SimpleNamespace(lost=False), lambda: 'y')
+                rig.write.assert_not_called()
+                rig.tx.assert_not_called()
+                app._radio_error.assert_called_once()
+
+    def test_yaesu_usb_selection_checks_readback_in_receive(self):
+        app = Mock()
+        app._mode_name.return_value = 'CW'
+        app._current_mode_code.return_value = '2'
+        radio = Mock()
+        rig = Mock(family='yaesu')
+        rig.tx_state.return_value = False
+        rig.context.return_value = 14100000
+        rig.read.return_value = '3'
+        with patch.object(ft_playback_test.chat_int, 'show_response'):
+            ft_playback_test.offer_usb(app, ROOT, radio, 'en', rig, '3', 14100000,
+                                      SimpleNamespace(lost=False), lambda: 'y')
+        app._set_mode.assert_called_once_with(radio, '2')
+        app._current_mode_code.assert_called_once_with(radio)
+        rig.tx.assert_not_called()
+
     def test_cw_mode_reports_required_usb_without_keying(self):
         self.assertEqual(self.run_control(Mock(), mode='3',
                                           expected='Select USB before testing.'), [])
@@ -252,11 +312,14 @@ class PlaybackTest(unittest.TestCase):
         elapsed = [0]
 
         def wait_for_key(check):
-            elapsed[0] = 2.5
+            elapsed[0] = 4.99
             check()
-            self.fail('PTT was still active at the 2.5-second deadline')
+            elapsed[0] = 5.0
+            check()
+            self.fail('PTT was still active at the 5-second deadline')
 
-        self.assertEqual(self.run_control(wait_for_key, clock=lambda: elapsed[0]),
+        self.assertEqual(self.run_control(wait_for_key, clock=lambda: elapsed[0],
+                                          expected_reading='Drive 1%. RF 25, ALC 0 raw.'),
                          [True, False])
 
     def test_meter_reading_is_retained_without_pressing_v(self):

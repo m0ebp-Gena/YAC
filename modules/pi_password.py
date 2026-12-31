@@ -1,4 +1,4 @@
-"""Change the local Pi login password using the Pi account helper."""
+"""Pi login settings. Only the installed Pi helpers make changes."""
 import getpass
 import os
 from pathlib import Path
@@ -10,6 +10,7 @@ from modules import chat_int, help_int, hints, wifi_control
 
 PASSWORD_HELPER = Path('/usr/local/libexec/yac-pi-password')
 SSH_HELPER = Path('/usr/local/libexec/yac-pi-ssh-password')
+SSH_CONFIG = Path('/etc/ssh/sshd_config.d/00-yac-password.conf')
 AUTH_TIMEOUT = 12
 SAVE_TIMEOUT = 60
 
@@ -41,6 +42,18 @@ def change_password(current, replacement):
                 command.kill()
 
 
+def ssh_status():
+    """Read the same two settings the installed Pi helper can switch."""
+    if SSH_CONFIG.is_symlink():
+        return None
+    try:
+        value = SSH_CONFIG.read_bytes()
+    except OSError:
+        return None
+    return {b'PasswordAuthentication yes\n': 'l644',
+            b'PasswordAuthentication no\n': 'l645'}.get(value)
+
+
 def control(root, language, read_key, watch):
     def say(label):
         chat_int.show_response(chat_int.label(root, language, label))
@@ -63,38 +76,65 @@ def control(root, language, read_key, watch):
             message('m093')
         elif result.returncode:
             message({2: 'm083', 3: 'm094', 4: 'm095', 5: 'm096'}.get(result.returncode, 'm085'))
+        elif lines[-1] in {b'on', b'off'}:
+            say('l644' if lines[-1] == b'on' else 'l645')
         else:
-            message({b'on': 'm084', b'off': 'm087'}.get(lines[-1], 'm085'))
+            message('m085')
+
+    def menu(title, choices):
+        lines = [chat_int.label(root, language, title)]
+        lines.extend(f'{key} {chat_int.label(root, language, label)}' for key, label in choices)
+        chat_int.show_response('\n'.join(lines))
+        key = read_key().casefold()
+        if watch.lost or key in {'\x03', '\x04', ''}:
+            raise EOFError
+        return key
+
+    def change_ssh(state):
+        wifi_control.bridge({'action': 'private-start'})
+        try:
+            password = prompt('m078')
+        finally:
+            wifi_control.bridge({'action': 'private-end'})
+        if not password or watch.lost:
+            say('l355')
+        elif not password.isprintable() or len(password.encode('utf-8')) > 256:
+            say('l356')
+        elif ssh_status() != state:
+            message('m094')
+        else:
+            toggle_ssh(password)
 
     key = ''
     try:
+        choices = [('1', 'l642')]
         if SSH_HELPER.is_file():
-            message('m086')
+            choices.append(('2', 'l643'))
+        choices.append(('B', 'l491'))
+        ssh = False
         while True:
-            message('m077')
-            key = read_key().casefold()
-            if watch.lost or key in {'n', '\x03', '\x04'}:
-                say('l355')
+            state = ssh_status() if ssh else None
+            if ssh and state is None:
+                message('m094')
+                ssh = False
+                continue
+            key = menu(state, [('B', 'l491'), ('C', 'l646')]) if ssh else menu('l641', choices)
+            if key == 'b':
+                if ssh:
+                    ssh = False
+                    continue
                 return
-            if key == 'q':
-                say('l356')
             if key == 'h':
                 help_text()
-            if key == 's' and SSH_HELPER.is_file():
-                wifi_control.bridge({'action': 'private-start'})
-                try:
-                    password = prompt('m078')
-                finally:
-                    wifi_control.bridge({'action': 'private-end'})
-                if not password or watch.lost:
-                    say('l355')
-                elif not password.isprintable() or len(password.encode('utf-8')) > 256:
-                    say('l356')
-                else:
-                    toggle_ssh(password)
+            elif ssh and key == 'c':
+                change_ssh(state)
                 return
-            if key == 'y':
+            elif not ssh and key == '1':
                 break
+            elif not ssh and key == '2' and SSH_HELPER.is_file():
+                ssh = True
+            else:
+                say('l356')
         wifi_control.bridge({'action': 'private-start'})
         try:
             current = prompt('m078')
@@ -117,4 +157,4 @@ def control(root, language, read_key, watch):
     except (EOFError, KeyboardInterrupt):
         say('l355')
     except (OSError, ValueError, subprocess.SubprocessError, getpass.GetPassWarning, wifi_control.WifiError):
-        message('m085' if key == 's' else 'm082')
+        message('m085' if ssh else 'm082')

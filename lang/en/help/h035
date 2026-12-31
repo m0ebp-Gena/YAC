@@ -2,10 +2,19 @@ Get SWR help
 
 Connect a suitable antenna and check that the frequency is clear.
 
-g) Transmit briefly to measure SWR. YAC restores your settings, reports the result and returns to Top Level.
+g) Brief SWR check. The radio measures the match it sees, including any active tuner.
+
+t) When offered on HF, send a steady carrier for up to 30 seconds for an external tuner. Check the power with S P first. X or B stops early. The last readings are used.
+
+Where T is offered, G and T keep the selected power and leave the tuner alone. YAC selects the carrier mode and restores your settings after receive is confirmed. A low-power reading is provisional. Unstable means the readings varied. Unavailable means no reliable result.
+
+After the result, G measures again. B returns to Top Level.
+
 b) Cancel and return to Top Level without transmitting.
 
 If RIT or XIT blocks the test, Y turns it off. N or B keeps it. Start the test again when ready.
+
+G and T allow a manual carrier on 60 m. Check local limits and keep the carrier inside your allocation. A YAC band limit stops the test before keying. Radio refused TX means an explicit rejection. TX unconfirmed means YAC could not verify transmission. If RX is unconfirmed, check the radio immediately.
 
 ***
 End of help

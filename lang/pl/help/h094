@@ -1,12 +1,14 @@
 Pomoc ustawiania poziomu TX
 
 c) Zmień poziom. Kropka lub strzałka w górę zwiększa poziom. Przecinek lub strzałka w dół go zmniejsza.
-t) Nadawaj do 2,5 sekundy. x kończy próbę wcześniej.
+t) Nadawaj do 5 sekund. x kończy próbę wcześniej.
 v) Powtórz ostatni wynik.
 Enter lub B zachowuje poziom ustawiony w konfiguracji audio. B w konfiguracji audio zapisuje zmiany.
 Gdy dekoder otworzy regulację poziomu bezpośrednio, Enter pyta o zapis, a B anuluje.
 
 Jeśli RIT lub XIT blokuje test, Y wyłącza tę funkcję. N lub B zachowuje ustawienie. Uruchom test ponownie.
+
+Jeśli potrzebna jest górna wstęga boczna, Y wybiera USB i pozostawia ten tryb. N lub B zachowuje bieżący tryb. Naciśnij T ponownie, aby nadać sygnał testowy.
 
 ***
 Koniec pomocy

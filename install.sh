@@ -26,6 +26,7 @@ for name in ('yac.py', 'modules/access_control.py', 'modules/wifi_control.py'):
 PY
 echo 'Installing Pi support...'
 sudo -v
+sh pi/install-user-audio.sh
 sudo /usr/sbin/visudo -cf "$policy" >/dev/null
 mkdir -p "$HOME/.local/bin" "$HOME/.config/yac"
 install -m 755 pi-launcher.py "$HOME/.local/bin/yac-pi"

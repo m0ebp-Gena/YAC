@@ -1,0 +1,15 @@
+Ayuda de memorias de voz de Horizon
+Se usa el motor elegido. Las memorias se comparten con FreeDV.
+B vuelve a Horizon.
+D pide confirmación. Y borra la grabación y vuelve a Horizon. N o B conserva la grabación y deja abierta la memoria.
+H repite esta ayuda.
+P reproduce la grabación.
+R abre la grabación. Pulsa Espacio para empezar a grabar con tu micrófono y otra vez para terminar. Se detiene a los 60 segundos. B cancela la toma.
+Tras la reproducción, Y guarda la grabación y vuelve a Horizon. N o B conserva la anterior y deja abierta la memoria.
+T transmite el mensaje una vez en la frecuencia actual. X o B detiene la transmisión. Después se reanuda la escucha.
+En 60 m compruebe los límites locales y el ancho de banda ocupado. La licencia Full británica permite 100 W de potencia de cresta y 200 W de PIRE. S P lee la potencia. YAC no la cambia.
+Elige el micrófono y la salida de escucha en D A U. Antes de transmitir, configura la reproducción de la radio, el nivel y la ruta de audio. En USB con selección manual, elige el audio del ordenador.
+
+***
+Fin de la ayuda
+***

@@ -1,12 +1,14 @@
 Drive Set help
 
 Charlie) Change drive. Full stop or Up Arrow increases it. Comma or Down Arrow decreases it.
-Tango) Transmit for up to 2.5 seconds. X-ray stops it early.
+Tango) Transmit for up to 5 seconds. X-ray stops it early.
 Victor) Repeat the last result.
 Enter or B keeps the drive adjustment when opened from Audio Setup. B from Audio Setup saves the changes.
 If a decoder takes you directly to Drive Set, Enter opens the save question and B cancels.
 
 If RIT or XIT blocks the test, Y turns it off. N or B keeps it. Start the test again when ready.
+
+If the radio needs upper sideband, Y selects USB and leaves it there. N or B keeps the current mode. Press T again to transmit the test.
 
 ***
 End of help

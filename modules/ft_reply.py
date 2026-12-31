@@ -24,11 +24,16 @@ CLOCK_MAX_OFFSET_MS = 1000
 IC7110_NATIVE_MODEL = 0x594143BA
 
 
+def _native_civ_selected(model_id, settings):
+    selection = settings.get('ft_native_civ_test', '').strip().casefold()
+    return selection == 'true' or (selection == 'ic-7110' and model_id == selection)
+
+
 def transmit_model(radio, settings):
     model_id = radio.model_id.casefold()
     if (model_id == 'ic-7110' and nexus_ft8.sys.platform == 'win32'
             and radio.protocol == 'CI-V'
-            and settings.get('ft_native_civ_test', '').casefold() == 'true'
+            and _native_civ_selected(model_id, settings)
             and settings.get('ft_ic7110_bench_tx', '').casefold() == 'true'):
         return IC7110_NATIVE_MODEL
     return MODELS.get(model_id)
@@ -49,7 +54,7 @@ def native_civ_for_transmit(radio, settings, engine):
     enabled = (nexus_ft8.sys.platform == 'win32'
                and radio.protocol == 'CI-V'
                and radio.model_id.casefold() in {'ic-705', 'ic-7110', 'ic-7300', 'ic-7610', 'ic-9700'}
-               and settings.get('ft_native_civ_test', '').casefold() == 'true')
+               and _native_civ_selected(radio.model_id.casefold(), settings))
     if enabled and not nexus_ft8.supports_native_civ(engine):
         raise ValueError('Nexus does not support the native CI-V test')
     return enabled
@@ -374,7 +379,7 @@ def run(manager, read_key, *, calling_cq=False, target_call=None):
     call = None
     answers = set()
     cq_count = 0
-    cq_started = False
+    cq_on_air = False
     cq_deadline = None
     cq_listen_until = None
 
@@ -385,7 +390,7 @@ def run(manager, read_key, *, calling_cq=False, target_call=None):
                 answers.add(answer)
             return
         if calling_cq:
-            match = cq_answer(message, current.callsign) if cq_listen_until is not None else None
+            match = cq_answer(message, current.callsign) if cq_count else None
         else:
             match = eligible(manager, message, current.callsign)
         if (match and (target_call is None or match[0] == target_call)
@@ -431,7 +436,7 @@ def run(manager, read_key, *, calling_cq=False, target_call=None):
 
         def tick():
             nonlocal next_poll, call, ready, contact_deadline, fields, answered, listen_until
-            nonlocal cq_count, cq_started, cq_deadline, cq_listen_until
+            nonlocal cq_count, cq_on_air, cq_deadline, cq_listen_until
             nonlocal reported_cached_clock
             now = time.monotonic()
             if now < next_poll:
@@ -473,14 +478,27 @@ def run(manager, read_key, *, calling_cq=False, target_call=None):
                     say('m196', call=target_call)
                 else:
                     say('m061')
-            if calling_cq and call is None and cq_count:
-                if not cq_started and station.get('transmitting') is True:
-                    cq_started = True
+            if calling_cq and call is None and cq_deadline is not None:
+                # Nexus owns the repeat slots. Its counter survives a missed
+                # status poll. Wait for RX before treating an over as complete.
+                tx = station.get('transmitting')
+                qso = status.get('qso') or {}
+                count = qso.get('txCount') if qso.get('cqRunning') else None
+                if tx is True and not cq_on_air:
+                    cq_on_air = True
+                    cq_count = max(cq_count + 1, count or 0)
                     log_cq_timing(current.mode, period, cq_count, 'Nexus reports transmit')
-                elif cq_started and station.get('transmitting') is False and cq_listen_until is None:
-                    cq_listen_until = now + period + 3
-                    log_cq_timing(current.mode, period, cq_count, 'Nexus reports receive',
-                                  listen_seconds=period + 3)
+                    if cq_count > 2:
+                        raise RuntimeError('Unexpected third CQ')
+                elif tx is False and (cq_on_air or (isinstance(count, int) and count > cq_count)):
+                    cq_on_air = False
+                    cq_count = max(cq_count, count or 0)
+                    log_cq_timing(current.mode, period, cq_count, 'Nexus reports receive')
+                    if cq_count >= 2 and cq_listen_until is None:
+                        # Pre-limit engines need an explicit stop while listening.
+                        if status.get('yacCqLimit') != 2 and engine.command('END_CQ').strip() != b'OK':
+                            raise RuntimeError('Nexus refused to end CQ')
+                        cq_listen_until = now + period + 3
             engine.poll()
             if engine.error:
                 raise RuntimeError(engine.error)
@@ -506,12 +524,12 @@ def run(manager, read_key, *, calling_cq=False, target_call=None):
                 return
             if call is None:
                 if calling_cq:
-                    if cq_listen_until is not None and now >= cq_listen_until and cq_count == 2:
+                    if cq_listen_until is not None and now >= cq_listen_until:
                         raise Finished('m073')
-                    if not cq_count or (cq_listen_until is not None and now >= cq_listen_until):
+                    if cq_deadline is None:
                         if station.get('transmitting') is not False:
                             raise RuntimeError('Radio is not in receive for CQ')
-                        use_next_slot = not cq_count and status.get('yacNextCqSlot') is True
+                        use_next_slot = status.get('yacNextCqSlot') is True
                         command = 'CALL_CQ_NEXT' if use_next_slot else 'CALL_CQ'
                         if not use_next_slot:
                             tx_even = station.get('txEven')
@@ -525,15 +543,12 @@ def run(manager, read_key, *, calling_cq=False, target_call=None):
                         accepted = re.fullmatch(rb'OK [0-9]+', reply) if use_next_slot else reply == b'OK'
                         if not accepted:
                             raise RuntimeError('Nexus refused Call CQ')
-                        cq_count += 1
-                        cq_started = False
-                        cq_listen_until = None
-                        cq_deadline = now + 4 * period
-                        if cq_count == 1:
-                            say('m072')
+                        # Watchdog only. It never schedules another transmission.
+                        cq_deadline = now + 5 * period
+                        say('m072')
                     elif cq_listen_until is None and now >= cq_deadline:
                         log_cq_timing(current.mode, period, cq_count, 'transmit timeout',
-                                      tx_started=cq_started, slot_refused=station.get('slotKeyRefused'))
+                                      transmitting=cq_on_air, slot_refused=station.get('slotKeyRefused'))
                         raise Finished('m067')
                 return
             qso = status.get('qso') or {}
@@ -585,6 +600,8 @@ def run(manager, read_key, *, calling_cq=False, target_call=None):
         outcome = result.message
         outcome_values = result.values
     except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+        if calling_cq and call is None:
+            outcome = 'm202'
         LOG.exception('FT contact failed')
     finally:
         if port_released:

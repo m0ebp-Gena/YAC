@@ -142,7 +142,7 @@ class Receiver:
 
 
 class Listening:
-    def __init__(self, root, settings, version=1, *, on_heard=None):
+    def __init__(self, root, settings, version=1, *, on_heard=None, receiver_factory=Receiver):
         import sounddevice as sd
 
         self.capture = Queue(maxsize=8)
@@ -177,7 +177,11 @@ class Listening:
             except (KeyError, TypeError, ValueError, OSError, sd.PortAudioError) as exc:
                 raise DeviceError('listen') from exc
 
-            self.receiver = Receiver(engine_path(root), version, on_heard=on_heard)
+            if isinstance(version, str):
+                from modules.horizon import Codec
+                self.receiver = Codec(root, version, on_heard=on_heard)
+            else:
+                self.receiver = receiver_factory(engine_path(root), version, on_heard=on_heard)
             self.worker = Thread(target=self.run, name='FreeDV receive', daemon=True)
             self.worker.start()
         except Exception:

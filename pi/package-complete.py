@@ -25,6 +25,8 @@ for file in ('install-braille-recovery.sh', 'braille-recovery.py', 'yac-braille-
     name = 'pi/' + file
     entries[name] = (root / name).read_bytes()
 entries['BUILD-INFO.txt'] = ('Pi beta build: ' + args.date + args.suffix + '\nIncludes the completed label and control review.\nAll four application languages included.\n').encode('utf-8')
+entries['pi/install-user-audio.sh'] = (root / 'pi/install-user-audio.sh').read_bytes()
+entries['requirements-decoders.txt'] = (root / 'requirements-decoders.txt').read_bytes().replace(b'\r\n', b'\n')
 entries['START-HERE.txt'] = (root / 'pi/doc/complete-install-start-here.txt').read_bytes()
 for name in ('checklist-core-template.txt', 'checklist-radio-template.txt'):
     entries[name] = (root / 'doc/checklists' / name).read_bytes()
@@ -50,6 +52,9 @@ with zipfile.ZipFile(target) as archive:
     script = archive.read(folder + '/install.sh').decode()
     assert not script.startswith('\ufeff') and '\r' not in script
     assert 'python3 install_yac.py --pi\n' in script
+    assert 'sh pi/install-user-audio.sh\n' in script
+    for item in ('pi/install-user-audio.sh', 'requirements-decoders.txt'):
+        assert archive.read(folder + '/' + item) == (root / item).read_bytes().replace(b'\r\n', b'\n')
     assert 'boot-speech.conf' not in script and 'cw-login-ready' not in script
 Path(str(target) + '.sha256').write_text(hashlib.sha256(target.read_bytes()).hexdigest() + '  ' + target.name + '\n', encoding='ascii')
 print(f'Created and checked {target}; {len(entries)} files; {target.stat().st_size} bytes')

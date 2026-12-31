@@ -1,0 +1,20 @@
+Horizon help
+Listening starts here in USB at the current frequency. Publish follows your saved choice.
+B stops listening and returns to Top Level.
+D cycles through installed engines. Listening follows your choice. Nora V2, Mondrian, RADE V2.
+G opens Horizon Bands. Inside Bands, use the FT8 band digits where available.
+Digits 1 to 9 and 0 share FreeDV recordings. Saving or deleting affects both.
+J opens HamDV. Enter tunes and selects the engine.
+P opens Publish to choose what you share with FreeDV Reporter.
+S stops or restarts listening. Save any missing audio device to retry. B cancels setup and leaves listening off.
+
+T opens TX Preview.
+
+K starts a live over. X ends it and returns to listening.
+On 60 m check local limits and occupied bandwidth. UK Full limits are 100 W peak envelope power and 200 W EIRP. S P reads the radio setting. YAC does not change it.
+For manual routing, select computer audio on the radio in USB mode. Confirm with Y before the first over. N cancels.
+W reads the radio's current tuning.
+
+***
+End of help
+***

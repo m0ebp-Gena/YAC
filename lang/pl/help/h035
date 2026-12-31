@@ -2,10 +2,19 @@ Pomoc pomiaru SWR
 
 Podłącz odpowiednią antenę i sprawdź, czy częstotliwość jest wolna.
 
-g) Nadaj krótko, aby zmierzyć SWR. YAC przywraca ustawienia, podaje wynik i wraca do poziomu głównego.
+g) Krótki pomiar SWR na wyjściu nadajnika z uwzględnieniem aktywnego tunera.
+
+t) Jeśli dostępne na KF, nadaje nośną do 30 sekund dla zewnętrznego tunera. Najpierw sprawdź moc w S P. X lub B kończy nadawanie wcześniej. Liczą się ostatnie odczyty.
+
+Gdy dostępne jest T, G i T zachowują ustawioną moc i nie zmieniają stanu tunera. YAC wybiera tryb nośnej i przywraca ustawienia po potwierdzeniu odbioru. Przy małej mocy wynik jest orientacyjny. Zmienne odczyty oznaczają niestabilny SWR. Bez wiarygodnych danych wynik jest niedostępny.
+
+Po wyniku G ponawia pomiar. B wraca na poziom główny.
+
 b) Anuluj i wróć do poziomu głównego bez nadawania.
 
 Jeśli RIT lub XIT blokuje test, Y wyłącza tę funkcję. N lub B zachowuje ustawienie. Uruchom test ponownie.
+
+G i T umożliwiają ręczne nadanie nośnej na 60 m. Przestrzegaj lokalnych limitów. Jeśli YAC blokuje pasmo, nie wysyła polecenia TX. Odmowa oznacza negatywną odpowiedź radia. Brak potwierdzenia TX oznacza niepewny stan nadawania. Jeśli nie potwierdzono RX, natychmiast sprawdź radio.
 
 ***
 Koniec pomocy

@@ -1,20 +1,22 @@
 Ayuda: Actualizaciones de YAC
 
 Actualizar YAC
-Se requiere una conexión a internet. YAC busca en GitHub la última versión. Si hay una versión más reciente, puede leer sus notas y decidir si desea descargarla e instalarla. Si ya tiene la última versión, YAC anuncia Sin novedades y vuelve al nivel principal.
+Se necesita internet. YAC busca nuevas versiones y paquetes opcionales en GitHub. Puede leer las notas antes de instalar.
 
 Buscando: comprobando si hay actualización.
 Nueva versión: pregunta Notas Y/N?. Tras leer u omitir las notas, pregunta Update Y/N?.
 Sin internet: no se pudo acceder a GitHub; vuelve al nivel principal.
 Sin novedades: no hay versión posterior; vuelve al nivel principal.
 
-Si hay paquetes adicionales, 1 selecciona Nexus para FT8, FT4 y WSPR, 2 selecciona FreeDV y 3 selecciona ambos. N omite los paquetes adicionales. Configura el audio con D A antes de usar los modos.
+Si hay paquetes adicionales, 1 selecciona Nexus para FT8, FT4 y WSPR, 2 selecciona FreeDV y Horizon y 3 selecciona ambos. N omite los paquetes adicionales. Configura el audio con D A antes de usar los modos.
+
+En la Pi, tras Sin novedades, YAC puede ofrecer instalar el audio. Comprueba el software de escucha y de FreeDV sin descargar Nexus ni FreeDV.
 
 h: leer esta ayuda de nuevo.
-n: omitir notas en Notas Y/N?; rechazar instalación y volver al nivel principal en Update Y/N?.
+n: omitir notas, rechazar la actualización de YAC u omitir el audio.
 b: cancelar la búsqueda o la pregunta y volver al nivel principal. En las notas, b vuelve a la pregunta de actualización.
 r: leer las notas otra vez. En notas largas, Espacio avanza y b sale. Después aparece Update Y/N?.
-y: leer notas en Notas Y/N?. En Update Y/N?, descargar, verificar e instalar, y reiniciar YAC.
+y: leer notas en Notas Y/N?. En Update Y/N?, descargar, verificar e instalar, y reiniciar YAC. Instalar el soporte de audio de la Pi si se ofrece. Puede tardar unos minutos. Si falta PortAudio, escriba la contraseña actual de la Pi y pulse Intro. La contraseña queda oculta. Intro en blanco cancela la reparación. YAC también comprueba sounddevice. Si hace falta, repita S U.
 
 La radio sigue conectada hasta iniciar la instalación. Se conservan los ajustes. No permite instalar archivos locales. En el Pi no actualiza auxiliares separados ni el arranque.
 

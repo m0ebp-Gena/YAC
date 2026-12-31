@@ -1,0 +1,111 @@
+YAC 001, 31 December 2026, revision 2
+
+Updating from the Christmas release
+
+Press S then U and accept the YAC update. If you are updating from
+Christmas, let YAC restart, then press S then U again. Even if you
+hear No Update, wait for the additional packages.
+
+Choose 2 for FreeDV and Horizon, even if you already have FreeDV.
+Choose 3 if you also want Nexus and both packages are offered.
+Your saved settings are kept. Press D then O for Oscar to listen.
+
+What we tested with Horizon
+
+Windows: We heard intelligible speech from stations on the air using
+Nora V2 and RADE V2. We have yet to confirm a live Mondrian decode.
+
+Mac: The Intel and Apple silicon builds passed bench checks without
+a radio. Horizon on both Macs is experimental. We have yet to test
+reception or transmission with a radio on either Mac.
+
+Linux: We built Horizon for the Debian 13 miniPC and the Raspberry Pi
+500. We heard the test tones through headphones on the miniPC.
+We have yet to confirm a live Horizon decode on either machine.
+
+The Windows listening results cover reception only. We would welcome
+reports of Horizon transmission and reception. Please tell us which
+computer, radio and voice mode you used.
+
+Raspberry Pi audio
+
+If you use the YAC Raspberry Pi image, you can install missing audio
+software without leaving YAC or rewriting your SD card. After updating
+YAC, press S then U again. Even if you hear No Update, wait for the
+audio question. If you hear Install Pi audio support, press Y.
+
+If asked, enter your current Pi password and press Enter. The password
+is hidden. Installation may take a few minutes. When you hear Pi audio
+ready, press D A U L to select where you want to hear decoded speech.
+
+Horizon digital voice
+
+Press D then O for Oscar. Horizon selects USB and starts listening on
+your current frequency. Press D to hear the next installed mode. The
+choices are Nora V2, Mondrian and RADE V2. FreeDV remains on D D for
+RADE V1 and V2.
+
+To find a station, press J for Juliet in Horizon. Browse the HamDV list
+with full stop and comma or the Up and Down Arrows. Press Enter to tune
+to the selected station and switch to its listed mode. You stay in the
+list, so you can try another station straight away. F opens Filters.
+W reads the radio's tuning. B returns to Horizon.
+
+In Horizon, S stops or restarts listening. K starts a live over and
+X returns to receive. B leaves Horizon and stops listening.
+
+Ten voice recordings shared by FreeDV and Horizon
+
+Record a CQ or a description of your station once. You can use the same
+recording in either mode. YAC uses the digital voice mode you have
+selected when you play the recording or transmit it.
+
+First choose your microphone and listening device in D A U. In FreeDV
+or Horizon, press a digit from 1 to 9 or 0 to open a recording slot.
+
+R opens recording. Press Space to start and Space again to stop.
+Recording stops automatically after one minute.
+Listen back. Y saves and returns to FreeDV or Horizon.
+N keeps the previous recording and lets you try again.
+
+Press the digit again to open the saved recording.
+P plays it locally without transmitting.
+T transmits it once on the current frequency. X stops it early.
+D asks whether to delete it. Y deletes it from both modes.
+
+Audio Setup
+
+Press D A. Choose A for radio audio, U for your microphone and listen
+output, or O for routing on radios that support it.
+
+Use B to go back after choosing a device or adjusting drive. Your
+changes stay together until you press B from Audio Setup. That final
+B saves them and returns you to Decoders. If you change the radio
+playback device, set the drive again for the new device.
+
+FT8 and FT4
+
+In D F, press J for Juliet to browse stations calling CQ. Select a
+station and press Enter. YAC waits for that station to call CQ again
+before replying. To wait for any CQ matching your filters instead,
+press R at the FT8 or FT4 level. X stops the attempt.
+
+Icom IC-7110
+
+Press S V, then M for Main or S for Sub. S V D opens Dualwatch.
+With Dualwatch on, W tells you which receiver you are controlling.
+Press W again for more detail, including frequency, mode and whether
+you are using simplex, a repeater or split. Select Sub first if you
+want to hear the Sub receiver's details.
+
+Icom IC-7100 and Elecraft KX3 read-only trials
+
+YAC now looks for both radios at startup. We would welcome help
+checking detection and readback on the radios themselves.
+
+W reads frequency, mode and signal strength. On the KX3 it reads VFO A.
+V reads the settings available on your radio. These trials do not
+change radio settings or put the radio into transmit.
+
+If you try either radio, please tell us which model YAC announced
+and what you heard when you pressed W and V.

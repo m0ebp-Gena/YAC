@@ -11,6 +11,10 @@ class Unavailable(RuntimeError):
     pass
 
 
+class TXRefused(Unavailable):
+    """The radio explicitly rejected the request to key."""
+
+
 class Invalid(Unavailable):
     pass
 
@@ -149,9 +153,6 @@ class Radio:
                     raise Invalid('Repeater operation')
                 if self.spec.get('main_only') and self.yac._icom_active_vfo(self.radio) != 0:
                     raise Invalid('Main band not selected')
-                if any(low <= rig.rx < high for low, high in self.spec.get('tuner_off_ranges_hz', ())):
-                    if self.civ(0x1C, 0x01) != b'\x00':
-                        raise Invalid('External tuner off not confirmed')
             return rig.rx
         if self.radio.model_id == '019':
             try:
@@ -194,7 +195,9 @@ class Radio:
             answer = self.yac._civ_send(self.radio, 0x1c, bytes((0, int(on))))
             ack = bytes((254, 254, 224, self.radio.civ_address, 251, 253))
             if ack not in answer:
-                raise Unavailable('TX/RX command rejected')
+                if on and ack[:-2] + b'\xfa\xfd' in answer:
+                    raise TXRefused('CI-V negative acknowledgement')
+                raise Unavailable('TX/RX acknowledgement missing')
             if not on:
                 # Some Icom radios acknowledge the setter before RX settles.
                 # Poll status without sending another PTT command.
@@ -227,7 +230,7 @@ class Radio:
                     # status frame. Keep the setter and status reads separate.
                     answer = self.yac._cat_exchange(self.radio, 'TX;' if on else 'RX;').strip()
                     if on and answer in {'?;', 'E;', 'O;'}:
-                        raise Unavailable('TX command rejected')
+                        raise TXRefused('TX command rejected')
                     for attempt in range(3):
                         if self.tx_state() is on:
                             return

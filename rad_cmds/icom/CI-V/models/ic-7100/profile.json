@@ -1,0 +1,27 @@
+{
+  "default_address": 136,
+  "modes": {
+    "00": "LSB",
+    "01": "USB",
+    "02": "AM",
+    "03": "CW",
+    "04": "RTTY",
+    "05": "FM",
+    "06": "WFM",
+    "07": "CW-R",
+    "08": "RTTY-R",
+    "17": "DV"
+  },
+  "command_files": {
+    "read": [
+      "frequency",
+      "mode",
+      "signal",
+      "split",
+      "attenuator",
+      "preamp",
+      "nb",
+      "nr"
+    ]
+  }
+}

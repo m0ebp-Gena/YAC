@@ -8,6 +8,7 @@ if [ "$(id -u)" = 0 ]; then
 fi
 sudo apt-get install python3-venv alsa-utils espeak-ng espeakup cw
 sh install-yac.sh
+sh pi/install-user-audio.sh
 mkdir -p "$HOME/.local/bin" "$HOME/.config/yac"
 if [ -f "$HOME/.local/bin/yac-pi" ]; then
     cp -p "$HOME/.local/bin/yac-pi" "$HOME/.local/bin/yac-pi.before-audio-beta"

@@ -67,16 +67,6 @@
       450000001
     ]
   ],
-  "tuner_off_ranges_hz": [
-    [
-      1800000,
-      30000000
-    ],
-    [
-      50000000,
-      54000000
-    ]
-  ],
   "band_power": [
     {
       "minimum_hz": 70000000,
@@ -120,5 +110,7 @@
     "https://www.icomeurope.com/wp-content/uploads/2026/12/IC-7110_ENG_CI-V_0.pdf",
     "https://www.icomeurope.com/wp-content/uploads/2026/12/IC-7110_ENG_Advanced_0.pdf"
   ],
-  "notes": "Icom spot procedure uses RTTY with at least 30 W on HF/50 MHz, 20 W on 70/144 MHz, and 15 W on 430 MHz. Above SWR 3.0, the reference gives no further calibration."
+  "notes": "Icom spot procedure uses RTTY with at least 30 W on HF/50 MHz, 20 W on 70/144 MHz, and 15 W on 430 MHz. Above SWR 3.0, the reference gives no further calibration. G reads the match at the transmitter, including any active tuner. No tuner control or automatic power setting. T supplies an HF carrier for an external RF-sensing tuner.",
+  "operator_power": true,
+  "tune_hf_seconds": 30
 }

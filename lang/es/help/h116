@@ -1,15 +1,17 @@
 Ayuda de Free D V
-FreeDV usa USB para ambas versiones de RADE.
+La escucha empieza en USB en la frecuencia actual. Publicar usa la opción guardada.
 B detiene la escucha y vuelve al nivel principal.
 D cambia entre RADE V1 y V2. Si la escucha está activa, se reinicia con la versión elegida.
-G abre las bandas. Los dígitos seleccionan las mismas bandas que en FT8 cuando hay una frecuencia predefinida.
+G abre las bandas. Allí se usan las mismas cifras que en FT8 si hay una frecuencia predefinida.
+Las cifras del 1 al 9 y el 0 abren las memorias de voz. R graba, P reproduce y T transmite una vez.
 J abre Reporter.
 P abre Publicar para elegir qué compartir con FreeDV Reporter.
-S inicia o detiene la escucha. Seleccione y guarde el dispositivo de audio si es necesario. B cancela la configuración.
+S detiene o reinicia la escucha. Guarde el dispositivo de audio que falta para reintentar. B cancela y deja la escucha desactivada.
 
 T abre Vista TX.
 
 K inicia la transmisión. X la termina y vuelve a la escucha.
+En 60 m compruebe los límites locales y el ancho de banda ocupado. La licencia Full británica permite 100 W de potencia de cresta y 200 W de PIRE. S P lee la potencia. YAC no la cambia.
 Para la selección manual, elija el audio del ordenador en la radio en modo USB. Confirme con Y antes del primer cambio. N cancela.
 W lee la sintonía actual de la radio.
 
